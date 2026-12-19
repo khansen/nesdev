@@ -10,9 +10,8 @@ and runs them in offscreen NTSC FCEUX to verify:
     cut command and directly in cut_tick), and biased groove rows (tick=255).
   - Instrument vibrato delay (zero, two and three ticks on new notes, held notes
     and instrument changes, including after portamento and arpeggio) and
-    arpeggio phase policies (default side effect, isolated set_period,
-    fresh-trigger reset preserving repeated held commands, and reset on
-    every arpeggio command).
+    arpeggio phase continuity through vibrato, repeated commands and
+    new notes in both standard and groove timing.
 """
 
 from __future__ import annotations
@@ -645,41 +644,31 @@ emu.exit()
 
         # Instrument delay applies to a new note (7), a repeated vibrato
         # command (8) and an instrument's default effect on a held note (9).
+        groove = "-DSOUND_TICK_BIAS" in flags
         for row, delay in ((7, 3), (8, 3), (9, 2)):
-            counters = [3, 2, 1, 0, 0] if delay == 3 else [2, 1, 0, 0, 0]
+            ticks = 6 if groove and row == 7 else 5
+            counters = [max(0, delay - tick) for tick in range(ticks)]
             assert [t["pre_b6"] for t in by_row[row]] == counters, (
                 f"[{label}] row {row} delay counters wrong: {by_row[row]}"
             )
             phase = 0 if row == 7 else by_row[row - 1][-1]["b7"]
-            steps = [0, 0, 0, 7, 14] if delay == 3 else [0, 0, 7, 14, 21]
+            steps = [7 * max(0, tick + 1 - delay) for tick in range(ticks)]
             assert [t["b7"] for t in by_row[row]] == [phase + step for step in steps], (
                 f"[{label}] row {row} vibrato phase wrong: {by_row[row]}"
             )
 
-        if "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD" not in flags:
-            # Default: vibrato calls set_period -> mutates b5 (arp.pos) across row 1!
-            assert by_row[1][-1]["b5"] == 4, f"[{label}] expected default set_period side effect b5=4: {by_row[1]}"
-        else:
-            # Isolated set_period: vibrato NEVER touches b5 (arp.pos stays 5 across row 1)!
-            assert all(t["b5"] == 5 for t in by_row[1]), (
-                f"[{label}] isolated set_period still mutated b5: {by_row[1]}"
+        # Vibrato must leave the arpeggio at position 5 for the entire row.
+        assert all(t["pre_b5"] == t["b5"] == 5 for t in by_row[1]), (
+            f"[{label}] vibrato changed arpeggio position: {by_row[1]}"
+        )
+        # Resume after vibrato, repeat on a held note, then play a new note.
+        # The groove adds a sixth tick on row 3, advancing one extra position.
+        for row, start in ((2, 5), (3, 4), (4, 4 if groove else 3)):
+            ticks = 6 if groove and row == 3 else 5
+            positions = [(start + tick) % 6 for tick in range(ticks)]
+            assert [t["pre_b5"] for t in by_row[row]] == positions, (
+                f"[{label}] row {row} arpeggio phase wrong: {by_row[row]}"
             )
-            # Precedence: SOUND_ARPEGGIO_RESET_CMD takes precedence over SOUND_ARPEGGIO_RESET_FRESH!
-            if "-DSOUND_ARPEGGIO_RESET_CMD" in flags:
-                # Row 2, Row 3 (repeated held!), Row 4 (new note): ALL reset to pre_b5 == 0!
-                assert by_row[2][0]["pre_b5"] == 0, f"[{label}] row 2 did not reset: {by_row[2][0]}"
-                assert by_row[3][0]["pre_b5"] == 0, f"[{label}] row 3 repeated held did not reset: {by_row[3][0]}"
-                assert by_row[4][0]["pre_b5"] == 0, f"[{label}] row 4 new note did not reset: {by_row[4][0]}"
-            elif "-DSOUND_ARPEGGIO_RESET_FRESH" in flags:
-                # Row 2 (fresh transition from vibrato): starts at pre_b5 == 0
-                assert by_row[2][0]["pre_b5"] == 0, f"[{label}] fresh arp did not reset: {by_row[2][0]}"
-                # Row 3 (repeated held $E5): preserves phase (5) from end of row 2!
-                assert by_row[3][0]["pre_b5"] == 5, f"[{label}] repeated held arp did not preserve phase: {by_row[3][0]}"
-                # Row 4 (new note with arp): resets to 0!
-                assert by_row[4][0]["pre_b5"] == 0, f"[{label}] new note arp did not reset: {by_row[4][0]}"
-            else:
-                # Isolated set_period only (no reset policy): Row 2 enters with preserved b5 == 5!
-                assert by_row[2][0]["pre_b5"] == 5, f"[{label}] isolated-only row 2 entry wrong: {by_row[2][0]}"
 
         return {
             "label": label,
@@ -705,14 +694,7 @@ def main() -> None:
         res = build_and_run_cut_suite(flags, label, args.fceux)
         print(f"PASS cut     {label:20s}: {res}")
 
-    vib_arp_configs = [
-        ("common-default", []),
-        ("common-iso-sp", ["-DSOUND_ISOLATE_VIBRATO_SET_PERIOD"]),
-        ("common-arp-fresh", ["-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH"]),
-        ("common-arp-cmd", ["-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_CMD"]),
-        ("common-arp-fresh+cmd", ["-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH", "-DSOUND_ARPEGGIO_RESET_CMD"]),
-    ]
-    for label, flags in vib_arp_configs:
+    for label, flags in configs:
         res = build_and_run_vibrato_arp_suite(flags, label, args.fceux)
         print(f"PASS vib/arp {label:20s}: {res}")
 

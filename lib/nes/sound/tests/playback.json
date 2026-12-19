@@ -656,7 +656,7 @@
     "dmc_events_sha256": "9d1d8a52943f800ea2ffbcf04fc30ceca2d2352aa3a2ae9d27e67c5b4494f086",
     "frames": 12395,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "57d05641aa0faf16f4b9e4c97cdb0d5ae354e5a8c3a4ffcf7c32c9099635e6e8",
+    "ordered_apu_sha256": "5ea5cbde9d71226af4a51acc30767edb87e6370c5a94bebef130660262493c4d",
     "passes": [
       {
         "dmc_starts": 237,
@@ -667,7 +667,7 @@
       }
     ],
     "state_sha256": "9928d02e64b3d1ef9b6389740b98ee897d451b4080acb601204e422787841a88",
-    "timed_writes_sha256": "65b5d3762cb418d8f48591dceeb139c78a67986402cab452de0a441caac48974"
+    "timed_writes_sha256": "3effdff75838e48c10d68f20e9b8e57652d768170faa8af5f39c7695401ffe63"
   },
   "super-castlevania-iv-stage-2": {
     "dmc_events_sha256": "2279fbf80f9e4279f733e75318fc10d9afcf96f70827e2da128985729a93554f",

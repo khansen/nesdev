@@ -37,6 +37,9 @@ records the behavior of the [shared Game Boy player at `7776494`](https://github
 Matching its new-note rule would change nine NES songs. The reset
 alternatives above remain available for future listening tests.
 
+The two shared players agree on [volume envelope timing](envelope.md#game-boy-compatibility),
+including the first step on a new point and release during a hold.
+
 ### Effect state
 
 | Event | NES (7b-1) | Game Boy |

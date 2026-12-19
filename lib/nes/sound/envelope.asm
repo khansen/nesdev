@@ -1,12 +1,7 @@
-; Description:
-; Real-time volume envelope processing.
-; Only useful for channels 0, 1 and 3.
-; Volume envelope format:
-; Byte 0: Start volume (0..240)
-; Series of 3-byte tuples: step, end volume, hold length
-; Until integer part of step = $FF
-; If next byte is also $FF, it's really the end
-; Otherwise the envelope is looped from that offset (point)
+; Software volume envelopes on the two pulses, triangle (gate) and noise.
+; See envelope.md for timing, release and worked examples.
+; Start volume, then (step, destination, hold) triples.
+; A step of $FF introduces a byte offset to loop to, or $FF to stop.
 
 .include "mixer.h"
 
@@ -24,7 +19,7 @@ env .ptr
 .extrn mixer:mixer_state
 
 ; Copies current volume envelope data pointer to local pointer.
-; Params:  X = channel number
+; Params:  X = byte offset of the channel in mixer.envelopes
 .macro set_env_ptr
     lda     mixer.envelopes.ptr.lo,x
     sta     env.lo
@@ -40,7 +35,7 @@ env .ptr
 .endm
 
 ; Does one tick of envelope processing.
-; Params:  X = channel number
+; Params:  X = byte offset of the channel in mixer.envelopes
 
 .proc envelope_tick
     lda     mixer.envelopes.phase,x
@@ -74,7 +69,7 @@ env .ptr
     tya
     sta     mixer.envelopes.pos,x
     bne     @@process
-    ; End of envelope reached (step.int = FF)
+    ; End of envelope reached (step = $FF)
     @@env_end:
     fetch_env_byte  ; if FF, definitely end... otherwise loop
     cmp     #$FF

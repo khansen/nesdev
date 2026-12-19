@@ -34,14 +34,14 @@ dry runs, queries, partial builds, and failed builds remain accurate).
 - `-DNO_SFX`: omit SFX mixer dispatch
 - `-DSOUND_TICK_BIAS`: enable Live and Learn's 5, 5, 5, 6 groove (`14`-byte `track_state` / `tonal_state` / `envelope_state` stride; standard is `13` bytes)
 - `-DSONG1_END_ORDER=N -DSONG2_END_ORDER=M`: configure the two-part transition thresholds shared via `song-switch.inc` (used by `mega-jean-trooper` and `wishmaster` for both ROM and NSF builds)
-- `NSF_ONLY = 1`: marks a standalone NSF-only project (`deadlock`, `inferiority-complex`, `satellite-one`, `super-mario-land-ending`) so default `make` builds `$(NSF_FILE)` without a ROM target
+- Empty `BINFILE` (omitted or `BINFILE =`): marks a standalone NSF-only project (`deadlock`, `inferiority-complex`, `satellite-one`, `super-mario-land-ending`) so `lib/nes/nsf.mk` sets `.DEFAULT_GOAL := $(NSFFILE)` (`$(PROGRAM).nsf`) without a ROM target
 - `NSF_NTSC_PERIOD`: optional NTSC playback period in microseconds (`16600`–`16700`, default `16639`; set to `16666` for the four standalone NSF-only projects)
 
 ### Standalone NSF Output (`make nsf`)
 
 `lib/nes/nsf.mk` (included by `lib/nes/sound.mk`) adds `make nsf` to every music
-project without changing the default `make` ROM target (and makes `nsf` the
-default target when `NSF_ONLY = 1`):
+project without changing the default `make` ROM target (and makes `$(NSFFILE)`
+the default target when `BINFILE` is empty):
 
 ```sh
 cd music/wishmaster
@@ -137,6 +137,7 @@ jq -S '.projects | map_values({
   ordered_apu_sha256, timed_writes_sha256, dmc_events_sha256
 })' "$out/capture/summary.json" > "$out/playback.json"
 diff -u lib/nes/sound/tests/playback.json "$out/playback.json"
+python3 lib/nes/sound/tools/test_nsf.py test-build --root .
 xvfb-run -a python3 lib/nes/sound/tools/test_nsf.py test-playback \
   --root . --rom-capture "$out/capture" \
   --nsf-ref lib/nes/sound/tests/nsf-playback.json \
@@ -146,15 +147,18 @@ xvfb-run -a python3 lib/nes/sound/tools/test_nsf.py test-playback \
 ### Historical Baseline Comparison
 
 ```sh
+orig9=bob-omb-battlefield,dire-dire-docks,is-it-scary,live-and-learn,mega-jean-trooper,merry-xmas-everybody,there-must-be-an-angel,welcome-to-paradise,wishmaster
+
 # 1. Export and build the pinned pre-migration baseline into a new/empty directory
 python3 lib/nes/sound/tools/verify_sound.py build-reference \
   --repo . \
   --ref 02771053f2560602419c96600e479f706ff2424a \
   --out ../nesdev-worktrees/reference-0277105
 
-# 2. Capture all 9 ROMs / 11 songs into a new/empty directory (pass --overwrite only to replace an existing verified capture)
+# 2. Capture all 9 original ROMs / 11 songs into a new/empty directory (pass --overwrite only to replace an existing verified capture)
 python3 lib/nes/sound/tools/verify_sound.py capture \
   --root ../nesdev-worktrees/reference-0277105 \
+  --projects "$orig9" \
   --out ../nesdev-worktrees/evidence/ref-0277105
 
 # 2b. Verify the reference capture against linked-images.csv, fingerprints.csv, and songs.csv
@@ -163,15 +167,16 @@ python3 lib/nes/sound/tools/verify_sound.py check-ref \
   --plan-dir ~/Downloads/nesdev-sound-review-0277105-plan \
   --orig-dir ~/Downloads/nesdev-sound-review-0277105
 
-# 3. Build and capture the current worktree
+# 3. Build and capture the original 9 projects from the current worktree
 python3 lib/nes/sound/tools/verify_sound.py capture \
-  --root . --build --clean \
+  --root . --build --clean --projects "$orig9" \
   --out ../nesdev-worktrees/evidence/candidate
 
 # 4. Compare candidate against reference (modes: exact-rom, exact-audio, exact-registers, report-diff)
 python3 lib/nes/sound/tools/verify_sound.py compare \
   --ref ../nesdev-worktrees/evidence/ref-0277105 \
   --cand ../nesdev-worktrees/evidence/candidate \
+  --projects "$orig9" \
   --mode report-diff
 ```
 

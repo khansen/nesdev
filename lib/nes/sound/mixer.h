@@ -15,7 +15,7 @@ master_vol  .byte
 
 ; Exported symbols.
 .extrn mixer_tick:proc
-.extrn mixer_rese:proct
+.extrn mixer_reset:proc
 .ifndef NO_MUTABLE_CHANNELS
 .extrn mixer_get_muted_channels:proc
 .extrn mixer_set_muted_channels:proc

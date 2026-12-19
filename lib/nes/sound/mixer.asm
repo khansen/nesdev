@@ -296,7 +296,7 @@
     tax
     bpl -
 ; zap tonals
-    ldx #3*sizeof effect_state
+    ldx #3*sizeof tonal_state
   - lda #0
     sta mixer.tonals.effect.kind,x
     sta mixer.tonals.period_index,x
@@ -304,7 +304,7 @@
     sta mixer.tonals.period.hi,x
     txa
     sec
-    sbc #sizeof effect_state
+    sbc #sizeof tonal_state
     tax
     bpl -
 .ifndef NO_SFX

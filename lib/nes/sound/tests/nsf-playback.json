@@ -9,7 +9,7 @@
     "dmc_events_sha256": "e665ac1bc30f60d381c4e7a05099271d4748a5ae7d5dc49906882780c0c661ad",
     "dmc_starts": 1135,
     "play_calls": 13000,
-    "play_writes_sha256": "c5e0155f32dbf8f8ae37f2854021a0c2eef9c5485d7e41332071575a801700af"
+    "play_writes_sha256": "12f4e8e50b098606a161adff498fb4ada4dbe39b0ba2bd5ee8549c29df8fe7d8"
   },
   "satellite-one": {
     "dmc_events_sha256": "3aa96d77b8bfe5fcb0b82f2622375a3710eab4dbec3bd685e2f0aa515facc42c",

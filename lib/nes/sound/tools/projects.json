@@ -520,6 +520,122 @@
       },
       "note_callback": false,
       "uses_gfx_tools": false
+    },
+    "levva-livet": {
+      "rom": "LevvaLivet.nes",
+      "nsf": "LevvaLivet.nsf",
+      "title": "Levva Livet",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "the-ocean": {
+      "rom": "TheOcean.nes",
+      "nsf": "TheOcean.nsf",
+      "title": "The Ocean",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "ripe-seeds-praying-hands": {
+      "rom": "RipeSeedsPrayingHands.nes",
+      "nsf": "RipeSeedsPrayingHands.nsf",
+      "title": "Ripe Seeds + Praying Hands",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "legend-of-the-black-shawarma": {
+      "rom": "LegendOfTheBlackShawarma.nes",
+      "nsf": "LegendOfTheBlackShawarma.nsf",
+      "title": "Legend of the Black Shawarma",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "max_frames": 28000
+    },
+    "countdown-to-extinction": {
+      "rom": "CountdownToExtinction.nes",
+      "nsf": "CountdownToExtinction.nsf",
+      "title": "Countdown to Extinction",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
     }
   }
 }

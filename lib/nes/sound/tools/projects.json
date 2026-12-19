@@ -726,6 +726,51 @@
       "controls": null,
       "note_callback": false,
       "uses_gfx_tools": false
+    },
+    "commando-rambo-combo": {
+      "rom": "CommandoRamboCombo.nes",
+      "nsf": "CommandoRamboCombo.nsf",
+      "title": "Combo (Commando + Rambo)",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "end-of-a-long-road": {
+      "rom": "EndOfALongRoad.nes",
+      "nsf": "EndOfALongRoad.nsf",
+      "title": "End of a Long Road",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "road-to-confrontation": {
+      "rom": "RoadToConfrontation.nes",
+      "nsf": "RoadToConfrontation.nsf",
+      "title": "Road to Confrontation",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
     }
   }
 }

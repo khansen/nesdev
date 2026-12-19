@@ -5,6 +5,7 @@
 .include <common/ptr.h>
 .include <common/ldc.h>
 .include "mixer.h"
+.include "track.h"
 
 .dataseg
 
@@ -22,12 +23,15 @@
 .public pause_music
 .public unpause_music
 .public is_music_paused
+.public sound_get_current_song
+.public sound_get_order_pos
 
 .extrn sequencer_tick:proc
 .extrn sequencer_load:proc
 .extrn mixer_tick:proc
 .extrn mixer_reset:proc
 .extrn mixer_invalidate_period_save:proc
+.extrn tracks:track_state
 
 ; The song table must be defined by each program that uses the sound
 ; engine. It must be a table of pointers to the songs that can be
@@ -93,6 +97,16 @@
     beq +
     jmp start_song
   + rts
+.endp
+
+.proc sound_get_current_song
+    lda current_song
+    rts
+.endp
+
+.proc sound_get_order_pos
+    lda tracks.order.pos
+    rts
 .endp
 
 .end

@@ -14,6 +14,10 @@ and runs them in offscreen NTSC FCEUX to verify:
     new notes in both standard and groove timing.
   - Volume envelope timing, release, looping and mixer output on all four
     tonal tracks, in both standard and groove timing.
+  - Volume slide upward saturation to $FE (both on 8-bit carry overflow and
+    on odd-master $FF), bit-0 note-volume override preservation, mixed-nibble
+    parameter masking, and downward clamping to $00, in both standard and
+    groove timing.
 """
 
 from __future__ import annotations
@@ -738,6 +742,202 @@ emu.exit()
         return {"label": label, "ticks": len(actual) // 4, "channels": 4, "passed": True}
 
 
+VOLUME_SLIDE_HARNESS_ASM = TEST_DRIVER_ASM + r"""
+; Constant full-volume envelope so $4000 directly reflects mixer.envelopes[0].master >> 4.
+test_env:
+.db $F0, $00,$F0,$FF, $F0,$00,$00, $FF,$FF
+
+test_instruments:
+.dw test_env
+.db 0, 0, 0, 0, 0, 0
+
+test_song:
+.db 0, 5
+.db $FF
+.db $FF
+.db $FF
+.db $FF
+.dw test_instruments
+.dw test_patterns
+.db 0, $FF
+
+test_patterns:
+.dw pat0
+
+pat0:
+.db 8, $FF
+; Row 0: instr 0, vol 14 ($E0), slide up +$08 ($20), note $18 -> overflows $F8+$08 -> $FE
+.db $B0, $DE, $E6, $20, $18
+; Row 1: fresh note $18 (no explicit vol) + slide down -$04 ($01) -> proves bit 0 was 0 ($F0-$04=$EC)
+.db $E6, $01, $18
+; Row 2: fresh note $18 ($F0) + max slide up +$3C ($F0) -> $FE every tick
+.db $E6, $F0, $18
+; Row 3 (6 ticks in groove): vol 14 ($E0), slide up +$18 ($60, Live & Learn step), note $18 -> $F8, $FE...
+.db $DE, $E6, $60, $18
+; Row 4: vol 2 ($20), slide down -$0C ($03), note $18 -> $14, $08, $00, $00, $00
+.db $D2, $E6, $03, $18
+; Row 5: vol 8 ($80), clear effect, note $18 -> steady $80
+.db $D8, $E0, $18
+; Row 6: held note + slide $00 -> steady $80
+.db $E6, $00, $F3
+; Row 7 (6 ticks in groove): held note + mixed-nibble slide $1F -> upper nibble +$04 only ($84, $88, ...)
+.db $E6, $1F, $F3
+.end
+"""
+
+
+def expected_volume_slide_rows(groove: bool) -> list[list[int]]:
+    row3_extra = [0xFE] if groove else []
+    row7_extra = [0x98] if groove else []
+    return [
+        [0xE8, 0xF0, 0xF8, 0xFE, 0xFE],
+        [0xEC, 0xE8, 0xE4, 0xE0, 0xDC],
+        [0xFE, 0xFE, 0xFE, 0xFE, 0xFE],
+        [0xF8, 0xFE, 0xFE, 0xFE, 0xFE] + row3_extra,
+        [0x14, 0x08, 0x00, 0x00, 0x00],
+        [0x80, 0x80, 0x80, 0x80, 0x80],
+        [0x80, 0x80, 0x80, 0x80, 0x80],
+        [0x84, 0x88, 0x8C, 0x90, 0x94] + row7_extra,
+    ]
+
+
+def build_and_run_volume_slide_suite(flags: list[str], label: str, fceux_path: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix=f"volslide_test_{label}_") as td:
+        info = build_test_rom(td, VOLUME_SLIDE_HARNESS_ASM, flags, label)
+        syms = info["syms"]
+        tracks = syms["tracks"]
+        mixer = syms["mixer"]
+        stride = info["stride"]
+        master_addr = mixer + 4 * stride + 8  # mixer.envelopes[0].master
+        off = info["track_offsets"]
+        row_addr = tracks + off["row"]
+        tick_addr = tracks + off["tick"]
+        ord_addr = tracks + off["order_pos"]
+        out_json = os.path.join(td, "trace.json")
+
+        direct_cases = [
+            # (name, start_master, amount, expected_master)
+            ("odd_exact_ff_clamp", 0xFB, 0x10, 0xFE),
+            ("odd_carry_overflow", 0xFB, 0x20, 0xFE),
+            ("even_exact_fe", 0xFA, 0x10, 0xFE),
+            ("odd_below_fe_no_overclamp", 0xF9, 0x10, 0xFD),
+            ("max_mixed_param_ff", 0xF0, 0xFF, 0xFE),
+            ("saturated_stays_fe", 0xFE, 0x10, 0xFE),
+            ("down_preserves_param", 0x10, 0x03, 0x04),
+        ]
+        lua_cases = ", ".join(
+            f'{{name="{name}", start={start}, amount={amt}}}'
+            for name, start, amt, _ in direct_cases
+        )
+
+        lua = f"""
+local rows = {{}}
+local direct = {{}}
+local saw_active = false
+local tested_direct = false
+local apu4000 = -1
+memory.registerwrite(0x4000, 1, function(addr, size, val)
+  apu4000 = val
+end)
+
+local cases = {{{lua_cases}}}
+
+emu.speedmode("maximum")
+for frame = 1, 90 do
+  local ord_pre = memory.readbyte({ord_addr})
+  if ord_pre >= 1 and ord_pre < 250 then saw_active = true end
+  if saw_active and not tested_direct and ord_pre == 0xFF then
+    for _, c in ipairs(cases) do
+      memory.writebyte({mixer + 3}, 6) -- VOLUME_SLIDE_EFFECT
+      memory.writebyte({mixer + 4}, c.amount)
+      memory.writebyte({master_addr}, c.start)
+      apu4000 = -1
+      emu.frameadvance()
+      local got_master = memory.readbyte({master_addr})
+      local got_amount = memory.readbyte({mixer + 4})
+      direct[#direct + 1] = string.format(
+        '{{"name":"%s","master":%d,"amount":%d,"apu":%d}}',
+        c.name, got_master, got_amount, apu4000
+      )
+    end
+    tested_direct = true
+    break
+  end
+
+  apu4000 = -1
+  emu.frameadvance()
+  local ord = memory.readbyte({ord_addr})
+  local row = memory.readbyte({row_addr})
+  local tick = memory.readbyte({tick_addr})
+  local master = memory.readbyte({master_addr})
+  if ord >= 1 and ord < 250 then
+    rows[#rows + 1] = string.format(
+      '{{"f":%d,"row":%d,"tick":%d,"master":%d,"apu":%d}}',
+      frame, row, tick, master, apu4000
+    )
+  end
+end
+
+local jf = assert(io.open({out_json!r}, "w"))
+jf:write('{{"tested_direct":' .. tostring(tested_direct) .. ',"ticks":[' .. table.concat(rows, ",") .. '],"direct":[' .. table.concat(direct, ",") .. ']}}\\n')
+jf:close()
+emu.exit()
+"""
+        verify_sound.run_fceux(fceux_path, info["rom_path"], lua, timeout=60)
+        with open(out_json, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        assert data["tested_direct"], f"[{label}] failed to run direct volume-slide boundary tests"
+
+        groove = "-DSOUND_TICK_BIAS" in flags
+        expected_rows = expected_volume_slide_rows(groove)
+        by_row = {}
+        for t in data["ticks"]:
+            by_row.setdefault(t["row"], []).append(t)
+
+        assert sorted(by_row.keys()) == list(range(len(expected_rows))), (
+            f"[{label}] unexpected volume-slide row set: {sorted(by_row.keys())}"
+        )
+        for row_idx, want_masters in enumerate(expected_rows):
+            rt = by_row[row_idx]
+            got_masters = [t["master"] for t in rt]
+            assert got_masters == want_masters, (
+                f"[{label}] row {row_idx} master mismatch: "
+                f"expected {[hex(v) for v in want_masters]}, got {[hex(v) for v in got_masters]}"
+            )
+            want_apus = [0x30 | (v >> 4) for v in want_masters]
+            got_apus = [t["apu"] for t in rt]
+            assert got_apus == want_apus, (
+                f"[{label}] row {row_idx} $4000 mismatch: "
+                f"expected {[hex(v) for v in want_apus]}, got {[hex(v) for v in got_apus]}"
+            )
+
+        got_direct = {d["name"]: d for d in data["direct"]}
+        for name, start, amt, want_master in direct_cases:
+            got = got_direct[name]
+            assert got["master"] == want_master, (
+                f"[{label}] direct {name} (start={hex(start)}, amt={hex(amt)}): "
+                f"expected master {hex(want_master)}, got {hex(got['master'])}"
+            )
+            assert got["amount"] == amt, (
+                f"[{label}] direct {name} clobbered slide.amount: "
+                f"expected {hex(amt)}, got {hex(got['amount'])}"
+            )
+            want_apu = 0x30 | (want_master >> 4)
+            assert got["apu"] == want_apu, (
+                f"[{label}] direct {name} $4000 mismatch: "
+                f"expected {hex(want_apu)}, got {hex(got['apu'])}"
+            )
+
+        return {
+            "label": label,
+            "rows_checked": len(expected_rows),
+            "ticks": len(data["ticks"]),
+            "direct_cases": len(direct_cases),
+            "passed": True,
+        }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run synthetic 6502/FCEUX effect unit tests")
     ap.add_argument("--fceux", default=verify_sound.DEFAULT_FCEUX)
@@ -758,6 +958,10 @@ def main() -> None:
     for label, flags in configs:
         res = build_and_run_envelope_suite(flags, label, args.fceux)
         print(f"PASS env     {label:20s}: {res}")
+
+    for label, flags in configs:
+        res = build_and_run_volume_slide_suite(flags, label, args.fceux)
+        print(f"PASS volslide {label:19s}: {res}")
 
     print("ALL SYNTHETIC EFFECT AND ENVELOPE TESTS PASSED!")
 

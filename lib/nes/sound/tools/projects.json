@@ -966,6 +966,159 @@
       "controls": null,
       "note_callback": true,
       "uses_gfx_tools": false
+    },
+    "mr-brownstone": {
+      "rom": "MrBrownstone.nes",
+      "nsf": "MrBrownstone.nsf",
+      "title": "Mr Brownstone",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "libertango": {
+      "rom": "Libertango.nes",
+      "nsf": "Libertango.nsf",
+      "title": "Libertango",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "pyt": {
+      "rom": "PYT.nes",
+      "nsf": "PYT.nsf",
+      "title": "P.Y.T. (Pretty Young Thing)",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "smooth-criminal": {
+      "rom": "SmoothCriminal.nes",
+      "nsf": "SmoothCriminal.nsf",
+      "title": "Smooth Criminal",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "wanna-be-startin-somethin": {
+      "rom": "WannaBeStartinSomethin.nes",
+      "nsf": "WannaBeStartinSomethin.nsf",
+      "title": "Wanna Be Startin' Somethin'",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "the-swing-of-things": {
+      "rom": "TheSwingOfThings.nes",
+      "nsf": "TheSwingOfThings.nsf",
+      "title": "The Swing of Things",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 63744,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "puppies-are-forever": {
+      "rom": "PuppiesAreForever.nes",
+      "nsf": "PuppiesAreForever.nsf",
+      "title": "Puppies Are Forever",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 61952,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
     }
   }
 }

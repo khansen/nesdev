@@ -97,26 +97,7 @@ tp .ptr
     jmp progbuf_push
 .endp
 
-.proc maybe_switch_song
-    jsr sound_get_current_song
-    cmp #1
-    beq @@check_end_of_song1
-    jsr sound_get_order_pos
-    cmp #34
-    beq @@play_song1
-    rts
-    @@play_song1:
-    lda #1
-    jmp start_song
-    @@check_end_of_song1:
-    jsr sound_get_order_pos
-    cmp #42
-    beq @@play_song2
-    rts
-    @@play_song2:
-    lda #2
-    jmp start_song
-.endp
+.include <sound/song-switch.inc>
 
 .proc mute_or_unmute_channels
     jsr mixer_get_muted_channels

@@ -102,8 +102,10 @@ sound.o: $(SHARED_SOUND_DIR)/sound.asm $(SOUND_DEPS)
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
+SOUND_SWITCH_INC := $(SHARED_SOUND_DIR)/song-switch.inc
+
 # Consumers that include shared sound headers.
-main.o: $(SOUND_HDRS)
+main.o: $(SOUND_HDRS) $(SOUND_SWITCH_INC)
 
 # Remove only generated build products and per-target flag stamps (preserving song*.inc
 # and any unrelated hidden files).

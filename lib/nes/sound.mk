@@ -1,0 +1,112 @@
+# Shared NES sound engine build fragment.
+#
+# Expected variables from including project Makefile:
+#   SHARED_NES_LIB  - path to lib/nes (e.g. ../../lib/nes)
+#   BASESRCDIR      - path to project local src directory (contains common/)
+#   AFLAGS          - assembler flags (must include -I$(SHARED_NES_LIB) first)
+#   XASM            - assembler invocation (xasm $(AFLAGS))
+#   COMMON_OBJS     - project common object list (optional)
+
+SHARED_SOUND_DIR := $(SHARED_NES_LIB)/sound
+
+# Prevent stale project-local sound headers from shadowing lib/nes/sound.
+ifneq ($(wildcard $(BASESRCDIR)/sound),)
+$(error Local $(BASESRCDIR)/sound directory would shadow $(SHARED_SOUND_DIR); remove it)
+endif
+ifneq ($(wildcard sound),)
+$(error Local ./sound directory would shadow $(SHARED_SOUND_DIR); remove it)
+endif
+
+SOUND_HDRS := \
+    $(SHARED_SOUND_DIR)/apu.h \
+    $(SHARED_SOUND_DIR)/effect.h \
+    $(SHARED_SOUND_DIR)/envelope.h \
+    $(SHARED_SOUND_DIR)/mixer.h \
+    $(SHARED_SOUND_DIR)/sequencer.h \
+    $(SHARED_SOUND_DIR)/sfx.h \
+    $(SHARED_SOUND_DIR)/sound.h \
+    $(SHARED_SOUND_DIR)/square.h \
+    $(SHARED_SOUND_DIR)/tonal.h \
+    $(SHARED_SOUND_DIR)/track.h
+
+SOUND_COMMON_HDRS := \
+    $(BASESRCDIR)/common/fixedpoint.h \
+    $(BASESRCDIR)/common/int16.h \
+    $(BASESRCDIR)/common/ldc.h \
+    $(BASESRCDIR)/common/ptr.h \
+    $(BASESRCDIR)/common/tablecall.h
+
+# Per-target flag stamps: read-only at parse time (so make -n / make -q have no
+# side effects) and written only after each compile or link succeeds (so partial
+# or failed builds can never mark unbuilt objects or the ROM as up to date).
+SOUND_FLAGGED_OBJS := $(OBJS)
+SOUND_FLAGS_KEY := flags:$(strip $(XASM))
+SOUND_FLAGS_FILE := .sound_flags $(foreach f,$(SOUND_FLAGGED_OBJS) $(BINFILE),.$(f).flags .$(f).flags.tmp)
+SOUND_STAMP_CMD = @printf '%s\n' '$(SOUND_FLAGS_KEY)' > .$@.flags.tmp && mv -f .$@.flags.tmp .$@.flags
+
+.PHONY: .sound_flags_force
+
+ifeq ($(filter clean clean-build,$(MAKECMDGOALS)),)
+define _SOUND_CHECK_OBJ_FLAGS
+ifneq ($$(strip $$(shell cat .$(1).flags 2>/dev/null)),$$(SOUND_FLAGS_KEY))
+$(1): .sound_flags_force
+$(BINFILE): .sound_flags_force
+endif
+endef
+$(foreach obj,$(SOUND_FLAGGED_OBJS),$(eval $(call _SOUND_CHECK_OBJ_FLAGS,$(obj))))
+
+ifneq ($(strip $(shell cat .$(BINFILE).flags 2>/dev/null)),$(SOUND_FLAGS_KEY))
+$(BINFILE): .sound_flags_force
+endif
+endif
+
+SOUND_DEPS := $(SOUND_HDRS) $(SOUND_COMMON_HDRS)
+
+periodtable.o: $(SHARED_SOUND_DIR)/periodtable.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+volumetable.o: $(SHARED_SOUND_DIR)/volumetable.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+envelope.o: $(SHARED_SOUND_DIR)/envelope.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+effect.o: $(SHARED_SOUND_DIR)/effect.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+tonal.o: $(SHARED_SOUND_DIR)/tonal.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+dmc.o: $(SHARED_SOUND_DIR)/dmc.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+sfx.o: $(SHARED_SOUND_DIR)/sfx.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+sequencer.o: $(SHARED_SOUND_DIR)/sequencer.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+mixer.o: $(SHARED_SOUND_DIR)/mixer.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+sound.o: $(SHARED_SOUND_DIR)/sound.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+# Consumers that include shared sound headers.
+main.o: $(SOUND_HDRS)
+
+# Remove only generated build products and per-target flag stamps (preserving song*.inc
+# and any unrelated hidden files).
+.PHONY: clean-build
+clean-build:
+	-rm -f $(BINFILE) $(OBJS) $(SOUND_FLAGS_FILE) $(CLEAN_EXTRA_OUTPUTS)

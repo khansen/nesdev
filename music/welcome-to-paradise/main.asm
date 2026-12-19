@@ -1,5 +1,6 @@
 .include <common/progbuf.h>
 .include <common/joypad.h>
+.include <sound/sound.h>
 .include <common/ppu.h>
 .include <common/ppubuffer.h>
 .include <common/ldc.h>
@@ -22,12 +23,9 @@ tp .ptr
 .public genesis
 
 .extrn screen_on:proc
-.extrn set_play_note_callback:proc
-.extrn start_song:proc
 .extrn set_palette:proc
 .extrn write_palette:proc
 .extrn reset_sprites:proc
-.extrn sound_status:byte
 .extrn frame_count:byte
 
 .proc genesis
@@ -51,6 +49,7 @@ tp .ptr
 
     ldcay noop
     jsr set_play_note_callback
+    jsr sound_init
     lda #1
     jsr start_song
 
@@ -98,39 +97,26 @@ tp .ptr
 .endp
 
 .proc mute_or_unmute_channels
+    jsr mixer_get_muted_channels
+    tay
     lda joypad0_posedge
     and #JOYPAD_BUTTON_UP
-    beq @@up_not_pressed
-    ; toggle channel 1
-    lda sound_status
-    eor #1
-    sta sound_status
-    @@up_not_pressed:
-    lda joypad0_posedge
+    beq +
+    tya : eor #1 : tay
+  + lda joypad0_posedge
     and #JOYPAD_BUTTON_DOWN
-    beq @@down_not_pressed
-    ; toggle channel 2
-    lda sound_status
-    eor #2
-    sta sound_status
-    @@down_not_pressed:
-    lda joypad0_posedge
+    beq +
+    tya : eor #2 : tay
+  + lda joypad0_posedge
     and #JOYPAD_BUTTON_LEFT
-    beq @@left_not_pressed
-    ; toggle channel 3
-    lda sound_status
-    eor #4
-    sta sound_status
-    @@left_not_pressed:
-    lda joypad0_posedge
+    beq +
+    tya : eor #4 : tay
+  + lda joypad0_posedge
     and #JOYPAD_BUTTON_RIGHT
-    beq @@right_not_pressed
-    ; toggle channel 4
-    lda sound_status
-    eor #8
-    sta sound_status
-    @@right_not_pressed:
-    rts
+    beq +
+    tya : eor #8 : tay
+  + tya
+    jmp mixer_set_muted_channels
 .endp
 
 .proc noop

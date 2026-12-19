@@ -2,9 +2,10 @@
 
 # the path to the directory that contains the shared source code
 BASESRCDIR = ./src
+SHARED_NES_LIB = ../../lib/nes
 
 # assembler (xasm) flags
-AFLAGS = --debug -I. -I$(BASESRCDIR) -DNO_SFX -DNO_DMC -DNO_SPEED_ADJUSTMENT
+AFLAGS = --debug -I$(SHARED_NES_LIB) -I. -I$(BASESRCDIR) -DNO_SFX -DNO_DMC -DNO_SPEED_ADJUSTMENT $(EXTRA_AFLAGS)
 
 # linker (xlnk) flags
 LFLAGS = 
@@ -58,86 +59,83 @@ BINFILE = $(PROGRAM).nes
 
 $(BINFILE): $(OBJS) $(SCRIPTFILE)
 	$(XLNK) $(SCRIPTFILE)
+	$(SOUND_STAMP_CMD)
 
-periodtable.o: $(BASESRCDIR)/sound/periodtable.asm
-	$(XASM) $< -o $@
-
-volumetable.o: $(BASESRCDIR)/sound/volumetable.asm
-	$(XASM) $< -o $@
-
-envelope.o: $(BASESRCDIR)/sound/envelope.asm
-	$(XASM) $< -o $@
-
-effect.o: $(BASESRCDIR)/sound/effect.asm
-	$(XASM) $< -o $@
-
-tonal.o: $(BASESRCDIR)/sound/tonal.asm
-	$(XASM) $< -o $@
-
-sequencer.o: $(BASESRCDIR)/sound/sequencer.asm
-	$(XASM) $< -o $@
-
-mixer.o: $(BASESRCDIR)/sound/mixer.asm
-	$(XASM) $< -o $@
-
-sound.o: $(BASESRCDIR)/sound/sound.asm
-	$(XASM) $< -o $@
+include $(SHARED_NES_LIB)/sound.mk
 
 progbuf.o: $(BASESRCDIR)/common/progbuf.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 bitmasktable.o: $(BASESRCDIR)/common/bitmasktable.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 sprite.o: $(BASESRCDIR)/common/sprite.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 tablecall.o: $(BASESRCDIR)/common/tablecall.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 joypad.o: $(BASESRCDIR)/common/joypad.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 palette.o: $(BASESRCDIR)/common/palette.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 ppu.o: $(BASESRCDIR)/common/ppu.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 ppuwrite.o: $(BASESRCDIR)/common/ppuwrite.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 ppubuffer.o: $(BASESRCDIR)/common/ppubuffer.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 irq.o: $(BASESRCDIR)/common/irq.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 nmi.o: $(BASESRCDIR)/common/nmi.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 reset.o: $(BASESRCDIR)/common/reset.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 vectors.o: $(BASESRCDIR)/common/vectors.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 main.o: main.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 songtable.o: songtable.asm
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 song.o: song.asm song.inc
 	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 song.inc: song.xm instruments.map
-	xm2nes --channels=0,1,2,3 --instruments-map=instruments.map $< > $@
+	@echo "xm2nes --channels=0,1,2,3 --instruments-map=instruments.map $< > $@"
+	@tmp="$@.tmp.$$$$"; rm -f "$$tmp"; \
+	if xm2nes --channels=0,1,2,3 --instruments-map=instruments.map $< > "$$tmp"; then mv -f "$$tmp" $@; else rm -f "$$tmp"; exit 1; fi
 
 .PHONY: clean
 
 clean:
-	-rm -f $(BINFILE) $(OBJS) song.inc
+	-rm -f $(BINFILE) $(OBJS) song.inc $(SOUND_FLAGS_FILE)
 
 play: $(BINFILE)
 	fceux $(BINFILE)

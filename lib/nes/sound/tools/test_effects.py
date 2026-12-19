@@ -41,7 +41,7 @@ INES_HEADER = bytes([
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ])
 
-TEST_HARNESS_ASM = r"""
+TEST_DRIVER_ASM = r"""
 .include <common/ptr.h>
 .include <common/ldc.h>
 .include <sound/sound.h>
@@ -59,8 +59,6 @@ frame_done .byte
 .public dmc_sample_table
 
 .extrn clear_ram:proc
-.extrn set_play_note_callback:proc
-.extrn mixer_reset:proc
 
 .proc reset
     sei
@@ -80,7 +78,7 @@ frame_done .byte
 
     ldcay noop
     jsr set_play_note_callback
-    jsr mixer_reset
+    jsr sound_init
     lda #1
     jsr start_song
 
@@ -118,6 +116,9 @@ song_table:
 .dw 0
 .dw test_song
 
+"""
+
+CUT_HARNESS_ASM = TEST_DRIVER_ASM + r"""
 ; Instrument 0: constant full volume envelope, 0 vibrato delay, no default effect
 test_env:
 .db $F0, $00, $01, $FF
@@ -229,49 +230,53 @@ bank{size=$2000}
 """
 
 
+def build_test_rom(td: str, source: str, flags: list[str], label: str) -> dict:
+    with open(os.path.join(td, "header.bin"), "wb") as f:
+        f.write(INES_HEADER)
+    with open(os.path.join(td, "test_main.asm"), "w", encoding="utf-8") as f:
+        f.write(source)
+    with open(os.path.join(td, "link.s"), "w", encoding="utf-8") as f:
+        f.write(LINK_S)
+
+    inc_common_parent = os.path.dirname(COMMON_DIR)
+    inc_sound_parent = os.path.dirname(SOUND_DIR)
+    aflags = [
+        "xasm", "--debug",
+        f"-I{inc_sound_parent}",
+        f"-I{td}",
+        f"-I{inc_common_parent}",
+        "-DNO_SFX", "-DNO_DMC", "-DNO_SPEED_ADJUSTMENT",
+    ] + flags
+
+    sources = [
+        ("bitmasktable.o", os.path.join(COMMON_DIR, "bitmasktable.asm")),
+        ("tablecall.o", os.path.join(COMMON_DIR, "tablecall.asm")),
+        ("clearram.o", os.path.join(COMMON_DIR, "clearram.asm")),
+        ("vectors.o", os.path.join(COMMON_DIR, "vectors.asm")),
+        ("periodtable.o", os.path.join(SOUND_DIR, "periodtable.asm")),
+        ("volumetable.o", os.path.join(SOUND_DIR, "volumetable.asm")),
+        ("envelope.o", os.path.join(SOUND_DIR, "envelope.asm")),
+        ("effect.o", os.path.join(SOUND_DIR, "effect.asm")),
+        ("tonal.o", os.path.join(SOUND_DIR, "tonal.asm")),
+        ("mixer.o", os.path.join(SOUND_DIR, "mixer.asm")),
+        ("sequencer.o", os.path.join(SOUND_DIR, "sequencer.asm")),
+        ("sound.o", os.path.join(SOUND_DIR, "sound.asm")),
+        ("test_main.o", os.path.join(td, "test_main.asm")),
+    ]
+    for obj, src in sources:
+        res = subprocess.run(aflags + [src, "-o", os.path.join(td, obj)], capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"[{label}] xasm failed on {src}:\n{res.stdout}\n{res.stderr}")
+    res = subprocess.run(["xlnk", "link.s"], cwd=td, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"[{label}] xlnk failed:\n{res.stdout}\n{res.stderr}")
+
+    return xorobj2.resolve_project(td)
+
+
 def build_and_run_cut_suite(flags: list[str], label: str, fceux_path: str) -> dict:
     with tempfile.TemporaryDirectory(prefix=f"cut_test_{label}_") as td:
-        with open(os.path.join(td, "header.bin"), "wb") as f:
-            f.write(INES_HEADER)
-        with open(os.path.join(td, "test_main.asm"), "w", encoding="utf-8") as f:
-            f.write(TEST_HARNESS_ASM)
-        with open(os.path.join(td, "link.s"), "w", encoding="utf-8") as f:
-            f.write(LINK_S)
-
-        inc_common_parent = os.path.dirname(COMMON_DIR)
-        inc_sound_parent = os.path.dirname(SOUND_DIR)
-        aflags = [
-            "xasm", "--debug",
-            f"-I{inc_sound_parent}",
-            f"-I{td}",
-            f"-I{inc_common_parent}",
-            "-DNO_SFX", "-DNO_DMC", "-DNO_SPEED_ADJUSTMENT",
-        ] + flags
-
-        sources = [
-            ("bitmasktable.o", os.path.join(COMMON_DIR, "bitmasktable.asm")),
-            ("tablecall.o", os.path.join(COMMON_DIR, "tablecall.asm")),
-            ("clearram.o", os.path.join(COMMON_DIR, "clearram.asm")),
-            ("vectors.o", os.path.join(COMMON_DIR, "vectors.asm")),
-            ("periodtable.o", os.path.join(SOUND_DIR, "periodtable.asm")),
-            ("volumetable.o", os.path.join(SOUND_DIR, "volumetable.asm")),
-            ("envelope.o", os.path.join(SOUND_DIR, "envelope.asm")),
-            ("effect.o", os.path.join(SOUND_DIR, "effect.asm")),
-            ("tonal.o", os.path.join(SOUND_DIR, "tonal.asm")),
-            ("mixer.o", os.path.join(SOUND_DIR, "mixer.asm")),
-            ("sequencer.o", os.path.join(SOUND_DIR, "sequencer.asm")),
-            ("sound.o", os.path.join(SOUND_DIR, "sound.asm")),
-            ("test_main.o", os.path.join(td, "test_main.asm")),
-        ]
-        for obj, src in sources:
-            res = subprocess.run(aflags + [src, "-o", os.path.join(td, obj)], capture_output=True, text=True)
-            if res.returncode != 0:
-                raise RuntimeError(f"[{label}] xasm failed on {src}:\n{res.stdout}\n{res.stderr}")
-        res = subprocess.run(["xlnk", "link.s"], cwd=td, capture_output=True, text=True)
-        if res.returncode != 0:
-            raise RuntimeError(f"[{label}] xlnk failed:\n{res.stdout}\n{res.stderr}")
-
-        info = xorobj2.resolve_project(td)
+        info = build_test_rom(td, CUT_HARNESS_ASM, flags, label)
         syms = info["syms"]
         tracks = syms["tracks"]
         mixer = syms["mixer"]
@@ -404,81 +409,7 @@ emu.exit()
         return {"label": label, "rows_checked": len(by_row), "direct_gt_period": data["direct_gt_period"], "passed": True}
 
 
-VIBRATO_AND_ARP_HARNESS_ASM = r"""
-.include <common/ptr.h>
-.include <common/ldc.h>
-.include <sound/sound.h>
-.include <sound/mixer.h>
-.include <sound/track.h>
-
-.dataseg
-frame_done .byte
-
-.codeseg
-.public reset
-.public nmi
-.public irq
-.public song_table
-.public dmc_sample_table
-
-.extrn clear_ram:proc
-
-.proc reset
-    sei
-    cld
-    ldx #$FF
-    txs
-    lda #$00
-    sta $2000
-    sta $2001
-    lda #$40
-    sta $4017
-  - bit $2002
-    bpl -
-    jsr clear_ram
-  - bit $2002
-    bpl -
-
-    ldcay noop
-    jsr set_play_note_callback
-    jsr sound_init
-    lda #1
-    jsr start_song
-
-    lda #$80
-    sta $2000
-  loop:
-    lda frame_done
-    beq loop
-    lda #0
-    sta frame_done
-    jmp loop
-.endp
-
-.proc nmi
-    pha : txa : pha : tya : pha
-    jsr update_sound
-    lda #1
-    sta frame_done
-    pla : tay : pla : tax : pla
-    rti
-.endp
-
-.proc irq
-    rti
-.endp
-
-.proc noop
-    rts
-.endp
-
-dmc_sample_table:
-.db 0,0,0,0
-
-song_table:
-.dw 0
-.dw test_song
-
+VIBRATO_AND_ARP_HARNESS_ASM = TEST_DRIVER_ASM + r"""
 test_env:
 .db $F0, $00, $01, $FF
 
@@ -538,47 +469,7 @@ pat0:
 
 def build_and_run_vibrato_arp_suite(flags: list[str], label: str, fceux_path: str) -> dict:
     with tempfile.TemporaryDirectory(prefix=f"vibarp_test_{label}_") as td:
-        with open(os.path.join(td, "header.bin"), "wb") as f:
-            f.write(INES_HEADER)
-        with open(os.path.join(td, "test_main.asm"), "w", encoding="utf-8") as f:
-            f.write(VIBRATO_AND_ARP_HARNESS_ASM)
-        with open(os.path.join(td, "link.s"), "w", encoding="utf-8") as f:
-            f.write(LINK_S)
-
-        inc_common_parent = os.path.dirname(COMMON_DIR)
-        inc_sound_parent = os.path.dirname(SOUND_DIR)
-        aflags = [
-            "xasm", "--debug",
-            f"-I{inc_sound_parent}",
-            f"-I{td}",
-            f"-I{inc_common_parent}",
-            "-DNO_SFX", "-DNO_DMC", "-DNO_SPEED_ADJUSTMENT",
-        ] + flags
-
-        sources = [
-            ("bitmasktable.o", os.path.join(COMMON_DIR, "bitmasktable.asm")),
-            ("tablecall.o", os.path.join(COMMON_DIR, "tablecall.asm")),
-            ("clearram.o", os.path.join(COMMON_DIR, "clearram.asm")),
-            ("vectors.o", os.path.join(COMMON_DIR, "vectors.asm")),
-            ("periodtable.o", os.path.join(SOUND_DIR, "periodtable.asm")),
-            ("volumetable.o", os.path.join(SOUND_DIR, "volumetable.asm")),
-            ("envelope.o", os.path.join(SOUND_DIR, "envelope.asm")),
-            ("effect.o", os.path.join(SOUND_DIR, "effect.asm")),
-            ("tonal.o", os.path.join(SOUND_DIR, "tonal.asm")),
-            ("mixer.o", os.path.join(SOUND_DIR, "mixer.asm")),
-            ("sequencer.o", os.path.join(SOUND_DIR, "sequencer.asm")),
-            ("sound.o", os.path.join(SOUND_DIR, "sound.asm")),
-            ("test_main.o", os.path.join(td, "test_main.asm")),
-        ]
-        for obj, src in sources:
-            res = subprocess.run(aflags + [src, "-o", os.path.join(td, obj)], capture_output=True, text=True)
-            if res.returncode != 0:
-                raise RuntimeError(f"[{label}] xasm failed on {src}:\n{res.stdout}\n{res.stderr}")
-        res = subprocess.run(["xlnk", "link.s"], cwd=td, capture_output=True, text=True)
-        if res.returncode != 0:
-            raise RuntimeError(f"[{label}] xlnk failed:\n{res.stdout}\n{res.stderr}")
-
-        info = xorobj2.resolve_project(td)
+        info = build_test_rom(td, VIBRATO_AND_ARP_HARNESS_ASM, flags, label)
         syms = info["syms"]
         tracks = syms["tracks"]
         mixer = syms["mixer"]

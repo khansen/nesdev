@@ -104,8 +104,9 @@ sound.o: $(SHARED_SOUND_DIR)/sound.asm $(SOUND_DEPS)
 
 SOUND_SWITCH_INC := $(SHARED_SOUND_DIR)/song-switch.inc
 
-# Consumers that include shared sound headers.
+# Consumers that include shared sound or common headers.
 main.o: $(SOUND_HDRS) $(SOUND_SWITCH_INC)
+tablecall.o: $(BASESRCDIR)/common/ptr.h
 
 include $(SHARED_NES_LIB)/nsf.mk
 

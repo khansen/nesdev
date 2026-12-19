@@ -133,9 +133,11 @@ def _assert_zero_padded_ascii(raw: bytes, expected: str, field_name: str, proj: 
     exp_bytes = expected.encode("ascii")
     if len(exp_bytes) > 31:
         raise RuntimeError(f"{proj}: expected {field_name} exceeds 31 bytes")
-    if raw != exp_bytes.ljust(32, b"\x00"):
+    expected_raw = exp_bytes.ljust(32, b"\x00")
+    if raw != expected_raw:
         raise RuntimeError(
-            f"{proj}: {field_name} bytes mismatch: got {raw!r}, expected {exp_bytes.ljust(32, b'\\x00')!r}"
+            f"{proj}: {field_name} bytes mismatch: "
+            f"got {raw!r}, expected {expected_raw!r}"
         )
 
 
@@ -405,6 +407,13 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
         if open(nsf_b, "rb").read() != orig_nsf_bytes:
             raise RuntimeError("Restoring default metadata did not reproduce original NSF!")
 
+        # Verify _assert_zero_padded_ascii mismatch diagnostic raises RuntimeError (not TypeError).
+        try:
+            _assert_zero_padded_ascii(b"Wrong" + b"\x00" * 27, "Right", "title", "self-test")
+            raise AssertionError("_assert_zero_padded_ascii did not reject mismatched bytes!")
+        except RuntimeError as exc:
+            assert "bytes mismatch" in str(exc), f"Unexpected mismatch error: {exc}"
+
         # Failed linker build must preserve previous good NSF and stamp, and retry must succeed!
         res_fail = _run(
             ["make", "-o", "song.inc", "nsf", "XLNK=false", "NSF_TITLE=Should Not Publish"],
@@ -424,6 +433,80 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
         verify_nsf_binary("bob-omb-battlefield", nsf_b, expected_title="Recovered Title")
         _run(["make", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
         report["failed_build_preserves_nsf"] = "ok"
+
+        # Late publication failures (through real Make with .DELETE_ON_ERROR active):
+        #   (a) failing stamp publish (different second and same second)
+        #   (b) failing final NSF publish after stamp publish (verifying stamp rollback)
+        #   (c) failing final NSF publish when no prior stamp existed (verifying stamp removal)
+        stamp_b = os.path.join(bdir, f".{spec_b['nsf']}.flags")
+        orig_stamp_bytes = open(stamp_b, "rb").read()
+        fail_driver = os.path.join(td, "fail_publish_driver.py")
+        with open(fail_driver, "w", encoding="utf-8") as f:
+            f.write(
+                "import os, runpy, sys\n"
+                "suffix = os.environ['NSF_FAIL_REPLACE_SUFFIX']\n"
+                "orig = os.replace\n"
+                "def wrapped(src, dst):\n"
+                "    if dst.endswith(suffix):\n"
+                "        raise PermissionError('simulated late publish failure: ' + dst)\n"
+                "    return orig(src, dst)\n"
+                "os.replace = wrapped\n"
+                "sys.argv = sys.argv[1:]\n"
+                "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+            )
+        fail_wrapper = os.path.join(td, "fail_publish_python.sh")
+        with open(fail_wrapper, "w", encoding="utf-8") as f:
+            f.write(f"#!/bin/sh\nexec {sys.executable!r} {fail_driver!r} \"$@\"\n")
+        os.chmod(fail_wrapper, 0o755)
+
+        time.sleep(1.1)  # Ensure later second so touching nsf_b would trigger Make's .DELETE_ON_ERROR
+        for label, suffix, bad_title in (
+            ("stamp_publish_diff_sec", f".{spec_b['nsf']}.flags", "Late Fail Stamp 1"),
+            ("stamp_publish_same_sec", f".{spec_b['nsf']}.flags", "Late Fail Stamp 2"),
+            ("nsf_publish_rollback", spec_b["nsf"], "Late Fail NSF Rollback"),
+        ):
+            env_f = os.environ.copy()
+            env_f["NSF_FAIL_REPLACE_SUFFIX"] = suffix
+            res_lp = _run(
+                [
+                    "make", "-o", "song.inc", "nsf",
+                    f"NSF_TITLE={bad_title}",
+                    f"NSF_PYTHON={fail_wrapper}",
+                ],
+                cwd=bdir,
+                env=env_f,
+            )
+            if res_lp.returncode == 0:
+                raise RuntimeError(f"Late publish failure ({label}) unexpectedly succeeded!")
+            if not os.path.isfile(nsf_b) or open(nsf_b, "rb").read() != orig_nsf_bytes:
+                raise RuntimeError(f"Late publish failure ({label}) deleted or corrupted previous NSF!")
+            if not os.path.isfile(stamp_b) or open(stamp_b, "rb").read() != orig_stamp_bytes:
+                raise RuntimeError(f"Late publish failure ({label}) left mismatched stamp!")
+            if [f for f in os.listdir(bdir) if f.startswith(".nsf_stage_")]:
+                raise RuntimeError(f"Leftover staging dir after late publish failure ({label})!")
+            if _run(["make", "-q", "-o", "song.inc", spec_b["nsf"]], cwd=bdir).returncode != 0:
+                raise RuntimeError(f"After {label}, default NSF should still be up-to-date!")
+            if _run(["make", "-q", "-o", "song.inc", spec_b["nsf"], f"NSF_TITLE={bad_title}"], cwd=bdir).returncode != 1:
+                raise RuntimeError(f"After {label}, failed title {bad_title!r} wrongly reported up-to-date!")
+
+        # Case (c): no prior NSF/stamp -> failed final NSF publish must remove the newly published stamp
+        os.unlink(nsf_b)
+        os.unlink(stamp_b)
+        env_c = os.environ.copy()
+        env_c["NSF_FAIL_REPLACE_SUFFIX"] = spec_b["nsf"]
+        res_clean_fail = _run(
+            ["make", "-o", "song.inc", "nsf", f"NSF_PYTHON={fail_wrapper}"],
+            cwd=bdir,
+            env=env_c,
+        )
+        if res_clean_fail.returncode == 0:
+            raise RuntimeError("Late NSF publish failure from clean state unexpectedly succeeded!")
+        if os.path.exists(nsf_b) or os.path.exists(stamp_b):
+            raise RuntimeError("Late NSF publish failure from clean state left NSF or orphan stamp behind!")
+        _run(["make", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
+        if open(nsf_b, "rb").read() != orig_nsf_bytes:
+            raise RuntimeError("Clean rebuild after late publish failure did not match original NSF!")
+        report["late_publish_failures_safe"] = "ok"
 
         # Missing NSF file recovery (even while .flags stamp exists)
         os.unlink(nsf_b)
@@ -478,6 +561,39 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
         if open(nsf_b, "rb").read() != orig_nsf_bytes:
             raise RuntimeError("Restoring Kirby_$FE80.dmc did not restore original NSF bytes!")
         report["external_dmc_sample_dependency"] = "ok"
+
+        # Common header dependency: modifying src/common/ptr.h (included by tablecall.asm)
+        # MUST trigger incremental NSF rebuild matching a clean NSF build!
+        ptr_h_path = os.path.join(bdir, "src", "common", "ptr.h")
+        ptr_h_orig = open(ptr_h_path, "r", encoding="utf-8").read()
+        ptr_h_swapped = ptr_h_orig.replace(
+            "lo  .byte   ; low byte\nhi  .byte   ; high byte",
+            "hi  .byte   ; high byte\nlo  .byte   ; low byte",
+        )
+        assert ptr_h_swapped != ptr_h_orig, "Failed to mutate ptr.h layout for dependency test"
+        try:
+            time.sleep(1.1)
+            open(ptr_h_path, "w", encoding="utf-8").write(ptr_h_swapped)
+            if _run(["make", "-q", "-o", "song.inc", spec_b["nsf"]], cwd=bdir).returncode != 1:
+                raise RuntimeError("Modifying src/common/ptr.h did not mark NSF out of date!")
+            _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
+            inc_ptr_bytes = open(nsf_b, "rb").read()
+            if inc_ptr_bytes == orig_nsf_bytes:
+                raise RuntimeError("Modifying src/common/ptr.h did not change incremental NSF output!")
+            _run(["make", "clean-build"], cwd=bdir, check=True)
+            _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
+            clean_ptr_bytes = open(nsf_b, "rb").read()
+            if inc_ptr_bytes != clean_ptr_bytes:
+                raise RuntimeError(
+                    "Incremental NSF build after ptr.h change diverged from clean NSF build!"
+                )
+        finally:
+            time.sleep(1.1)
+            open(ptr_h_path, "w", encoding="utf-8").write(ptr_h_orig)
+            _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
+        if open(nsf_b, "rb").read() != orig_nsf_bytes:
+            raise RuntimeError("Restoring src/common/ptr.h did not restore original NSF bytes!")
+        report["ptr_h_incremental_matches_clean"] = "ok"
 
         # Unsupported link.s layouts (missing DMC pad, multiple PRG banks) must fail cleanly!
         link_p = os.path.join(bdir, "link.s")
@@ -868,38 +984,49 @@ def run_playback_tests(
 
     if run_negative_controls:
         neg: Dict[str, dict] = {}
-        # 1) Shifted tick (using disposable tick list from a DMC project)
-        dmc_proj = next((p for p in ("bob-omb-battlefield", "wishmaster", "dire-dire-docks") if p in rom_cache), projects[0])
-        base_ticks = [list(t) for t in rom_cache[dmc_proj]["ticks"]]
-        shifted = [[]] + base_ticks[:-1]
+        # 1) Shifted tick (using disposable tick list from the first requested project)
+        shift_proj = projects[0]
+        shift_ticks = [list(t) for t in rom_cache[shift_proj]["ticks"]]
+        shifted = [[]] + shift_ticks[:-1]
         try:
-            compare_nsf_vs_rom_ticks(dmc_proj, rom_cache[dmc_proj], shifted)
+            compare_nsf_vs_rom_ticks(shift_proj, rom_cache[shift_proj], shifted)
             raise AssertionError("Shifted tick negative control was not detected!")
         except RuntimeError as exc:
             msg = str(exc)
-            assert dmc_proj in msg and "PLAY" in msg and "ROM frame" in msg, f"Incomplete error: {msg}"
-            neg["shifted_tick"] = {"detected": True, "diagnostic": msg}
+            assert shift_proj in msg and "PLAY" in msg and "ROM frame" in msg, f"Incomplete error: {msg}"
+            neg["shifted_tick"] = {"detected": True, "project": shift_proj, "diagnostic": msg}
 
-        # 2) Dropped DMC sample start (remove first 4015=1F write)
-        dropped = [list(t) for t in base_ticks]
-        removed_play = None
-        for idx, ws in enumerate(dropped):
-            if "4015=1F" in ws:
-                ws.remove("4015=1F")
-                removed_play = idx + 1
-                break
-        if removed_play is None:
-            raise RuntimeError(f"No 4015=1F found in {dmc_proj} for negative control")
-        try:
-            compare_nsf_vs_rom_ticks(dmc_proj, rom_cache[dmc_proj], dropped)
-            raise AssertionError("Dropped DMC sample start was not detected!")
-        except RuntimeError as exc:
-            msg = str(exc)
-            assert f"PLAY {removed_play}" in msg and "4015=1F" in msg, f"Unexpected error: {msg}"
+        # 2) Dropped DMC sample start: select a project whose captured trace actually
+        #    contains a 4015=1F start, or explicitly skip if the subset has none.
+        dmc_proj = next(
+            (p for p in projects if any("4015=1F" in ws for ws in rom_cache[p]["ticks"])),
+            None,
+        )
+        if dmc_proj is not None:
+            dropped = [list(t) for t in rom_cache[dmc_proj]["ticks"]]
+            removed_play = None
+            for idx, ws in enumerate(dropped):
+                if "4015=1F" in ws:
+                    ws.remove("4015=1F")
+                    removed_play = idx + 1
+                    break
+            assert removed_play is not None
+            try:
+                compare_nsf_vs_rom_ticks(dmc_proj, rom_cache[dmc_proj], dropped)
+                raise AssertionError("Dropped DMC sample start was not detected!")
+            except RuntimeError as exc:
+                msg = str(exc)
+                assert f"PLAY {removed_play}" in msg and "4015=1F" in msg, f"Unexpected error: {msg}"
+                neg["dropped_dmc_start"] = {
+                    "detected": True,
+                    "project": dmc_proj,
+                    "play_index": removed_play,
+                    "diagnostic": msg,
+                }
+        else:
             neg["dropped_dmc_start"] = {
-                "detected": True,
-                "play_index": removed_play,
-                "diagnostic": msg,
+                "skipped": True,
+                "reason": "no DMC starts in selected project subset",
             }
 
         # 3) Disabled second part: build a real disposable NSF for mega-jean-trooper
@@ -939,6 +1066,11 @@ def run_playback_tests(
                         "expected_switch_after_play": p1_frames,
                         "diagnostic": msg,
                     }
+        else:
+            neg["disabled_second_part"] = {
+                "skipped": True,
+                "reason": "no two-song project in selected project subset",
+            }
 
         out["negative_controls"] = neg
 
@@ -999,7 +1131,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         )
         if "negative_controls" in report:
             for k, v in report["negative_controls"].items():
-                print(f"NEG CTRL  OK {k:24s}: {v['diagnostic']}")
+                if v.get("skipped"):
+                    print(f"NEG CTRL SKIP {k:23s}: {v['reason']}")
+                else:
+                    print(f"NEG CTRL  OK {k:24s}: {v['diagnostic']}")
         print("ALL NSF PLAYBACK REGRESSION TESTS PASSED!")
 
     if args.json_out:

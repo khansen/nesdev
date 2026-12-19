@@ -376,13 +376,28 @@ def build_nsf(
                 f"NSF total size mismatch: {len(nsf_bytes)} != {expected_total}"
             )
 
+        # Stage both the NSF and its metadata/flag stamp before publishing either.
         with open(staged_nsf_abs, "wb") as f:
             f.write(nsf_bytes)
             f.flush()
         os.chmod(staged_nsf_abs, target_mode)
-        os.replace(staged_nsf_abs, out_abs)
 
+        staged_stamp_abs: Optional[str] = None
+        had_prev_stamp = False
+        prev_stamp_bytes: Optional[bytes] = None
+        prev_stamp_mode: Optional[int] = None
         if stamp_abs:
+            try:
+                st_stamp = os.lstat(stamp_abs)
+                had_prev_stamp = True
+                prev_stamp_mode = stat.S_IMODE(st_stamp.st_mode)
+                with open(stamp_abs, "rb") as sf:
+                    prev_stamp_bytes = sf.read()
+            except FileNotFoundError:
+                mask = os.umask(0)
+                os.umask(mask)
+                prev_stamp_mode = 0o666 & ~mask
+
             stamp_text = format_nsf_stamp(
                 title or "",
                 artist or "",
@@ -394,7 +409,35 @@ def build_nsf(
             with open(staged_stamp_abs, "w", encoding="utf-8") as f:
                 f.write(stamp_text)
                 f.flush()
+            os.chmod(staged_stamp_abs, prev_stamp_mode)
+
+        # Publish the stamp first and the NSF last. If publishing the stamp fails,
+        # out_abs is untouched (preserving it even under Make's .DELETE_ON_ERROR).
+        # If publishing out_abs fails afterward, roll back or remove the stamp so
+        # make -q never falsely reports the failed build as up to date.
+        if stamp_abs and staged_stamp_abs:
             os.replace(staged_stamp_abs, stamp_abs)
+        try:
+            os.replace(staged_nsf_abs, out_abs)
+        except Exception:
+            if stamp_abs:
+                try:
+                    if had_prev_stamp and prev_stamp_bytes is not None:
+                        restore_stamp = os.path.join(stage_dir, "restore.flags")
+                        with open(restore_stamp, "wb") as rf:
+                            rf.write(prev_stamp_bytes)
+                            rf.flush()
+                        if prev_stamp_mode is not None:
+                            os.chmod(restore_stamp, prev_stamp_mode)
+                        os.replace(restore_stamp, stamp_abs)
+                    else:
+                        os.unlink(stamp_abs)
+                except OSError:
+                    try:
+                        os.unlink(stamp_abs)
+                    except OSError:
+                        pass
+            raise
 
         return {
             "output": out_abs,

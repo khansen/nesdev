@@ -85,9 +85,26 @@ its own phase.
   which NES implements. Keep platform-specific commands separate from
   shared effect semantics.
 
-For a future parity trial, test a new-note reset separately from a reset
-on entering an effect. Compare note offsets and tick numbers across
-platforms. Establish a separate audio reference for each platform.
+### Smaller alternative for matching GB on new notes
+
+A separate NES trial reset the position on each new note without a
+reset on held effect commands. To reproduce it from 7b-1, insert
+`sta mixer.tonals.effect.arpeggio.pos,x` immediately after the store
+that clears `vibrato.pos` in `is_note` in [tonal.asm](tonal.asm). At that
+point the accumulator is zero. This costs three bytes and leaves two
+bytes before the Dire, Dire Docks samples without changing the linker
+script.
+
+The trial matched 7b-2's ordered APU register writes, sequencer state
+and DMC events for all eleven songs. CPU cycle timing differed. Compared
+with 7b-1, nine songs changed across 27,695 frames with different register
+values. The current songs alone cannot distinguish the two reset rules.
+
+The five-row test above **does** distinguish them. The smaller trial
+enters rows 2, 3 and 4 at positions `5, 4, 0`. It keeps the isolated
+arpeggio position when switching back from vibrato and starts a new
+note at the root. Use this test alongside song captures when revisiting
+the cross-platform behavior.
 
 ## Rebuilding the deferred NES trials
 

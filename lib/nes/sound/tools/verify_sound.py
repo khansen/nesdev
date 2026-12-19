@@ -1465,6 +1465,14 @@ end
 step(120, nil)
 local initial_status = memory.readbyte(status_addr)
 
+-- Wait for at least one note callback trigger on songs with a silent/drum intro
+if {'true' if has_note_cb else 'false'} and star_cb == 0 then
+  for w = 1, 600 do
+    step(1, nil)
+    if star_cb > 0 then break end
+  end
+end
+
 -- Test tonal mute buttons declared for this project
 local checks = {{}}
 local buttons = {{

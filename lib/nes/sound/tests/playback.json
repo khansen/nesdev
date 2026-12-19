@@ -571,7 +571,7 @@
     "dmc_events_sha256": "e70a91dc41fcdce6cd176cbd761b07432ed6a0f240c6b67cea546678b3dcf5f2",
     "frames": 13904,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "bb930df322fa0aba80338340e0799dfca4b4d4283b9db20c253d2d0eca6539b0",
+    "ordered_apu_sha256": "5b3b187b070cfef333a43e398594dbdc13b35bc0c39d6a73606a31aca1fdb646",
     "passes": [
       {
         "dmc_starts": 494,
@@ -582,7 +582,7 @@
       }
     ],
     "state_sha256": "9f475f7b040e4c49c96da9ea4adf49ac7738fef4ac39e656c163c00679080f39",
-    "timed_writes_sha256": "009fcc4398bdead12bf54d91cbb13613bbdae2111527c01cf829939f0f204987"
+    "timed_writes_sha256": "e6e9f51e1afa506851b81be43f6bfc09ebcbfe0475e962f378676b35e6de152a"
   },
   "ripe-seeds-praying-hands": {
     "dmc_events_sha256": "8e2a35c2c8c099164ddc391cfa25ec43b71f07e76bbc4e42d49d820e3fbf46c4",
@@ -724,7 +724,7 @@
     "dmc_events_sha256": "1cca1da2397d801e1700dde1ca006e8a1628b0883dfa13ef7e70f21ea68d8229",
     "frames": 17264,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "f41549afbbb0e74e62d51d296a12e417c758cb3f478a8775283b8df0caee9277",
+    "ordered_apu_sha256": "1c529862a5c735b6a2b93ac60bf3b1dba69987a74d0aa3a29b0843ebf5348efc",
     "passes": [
       {
         "dmc_starts": 571,
@@ -735,7 +735,7 @@
       }
     ],
     "state_sha256": "1863cbb08ef2c98f65fb64694a65312b0497db4b8be350174e908e834b0cab7b",
-    "timed_writes_sha256": "ee891b94e26009a891070c21a2c681daa2f3f33d48965879cf7c14e72cce68dc"
+    "timed_writes_sha256": "667886eff7544bd264c46521ed761d5ff526bad7adbe8334555710a4d337d0e4"
   },
   "the-name-of-the-game": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

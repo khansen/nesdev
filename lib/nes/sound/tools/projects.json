@@ -208,6 +208,39 @@
       "note_callback": false,
       "uses_gfx_tools": false,
       "nsf_only_target_plays": 9848
+    },
+    "i-want-to-break-free": {
+      "rom": "IWantToBreakFree.nes",
+      "nsf": "IWantToBreakFree.nsf",
+      "title": "I Want to Break Free",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {"right": 0, "left": 1, "down": 2, "up": 3},
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "happy-xmas-vs-smb3": {
+      "rom": "HappyXmasVsSMB3.nes",
+      "nsf": "HappyXmasVsSMB3.nsf",
+      "title": "Happy Xmas vs SMB3 World 4",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
     }
   }
 }

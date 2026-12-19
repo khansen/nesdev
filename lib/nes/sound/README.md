@@ -30,17 +30,25 @@ dry runs, queries, partial builds, and failed builds remain accurate).
 - `-DNO_SFX`: omit SFX mixer dispatch
 - `-DSOUND_TICK_BIAS`: enable Live and Learn's 5, 5, 5, 6 groove (`14`-byte `track_state` / `tonal_state` / `envelope_state` stride; standard is `13` bytes)
 
-### Opt-In Step 7 Evaluation Flags (Not Enabled by Default)
+### Vibrato delay
 
-These selectors isolate vibrato delay and arpeggio phase behavior for listening
-review without changing default playback:
+New notes and vibrato commands read the delay at offset 2 in the current
+eight-byte instrument record. This keeps the delay independent of the
+portamento direction and arpeggio position. A delay of zero starts vibrato
+on the first tick. A repeated vibrato command on a held note reloads the
+delay and preserves the waveform phase.
 
-- `-DSOUND_ISOLATED_VIBRATO_DELAY`: read authored vibrato delay directly from `[instrument_table]` via `mixer.tonals.instrument,x` independently of `portamento.ctrl` and `arpeggio.pos`
+### Opt-in arpeggio phase trials (Step 7b)
+
 - `-DSOUND_ISOLATE_VIBRATO_SET_PERIOD`: split `write_period` out of `arpeggio_tick` so `vibrato_tick` does not advance `arpeggio.pos`
 - `-DSOUND_ARPEGGIO_RESET_FRESH`: reset `arpeggio.pos` to `0` on fresh arpeggio triggers (entering `ARPEGGIO_EFFECT` from another effect or on a new note) while preserving phase on repeated `$E5` commands on held notes
 - `-DSOUND_ARPEGGIO_RESET_CMD`: reset `arpeggio.pos` to `0` on every `$E5` command (including repeated commands on held notes) and on new notes; takes precedence over `-DSOUND_ARPEGGIO_RESET_FRESH` if both are defined
 
-> **ROM budget note (`music/dire-dire-docks`):** On the unmodified branch, `dire-dire-docks` has 30 B free before fixed `$F600` DMC data (9 B with `-DSOUND_ISOLATED_VIBRATO_DELAY`, 5 B with `+ -DSOUND_ISOLATE_VIBRATO_SET_PERIOD`). Either arpeggio reset flag (`-DSOUND_ARPEGGIO_RESET_FRESH` or `-DSOUND_ARPEGGIO_RESET_CMD`) overflows `$F600` in `dire-dire-docks` (8/9 other projects build unmodified). If you choose one of the reset policies, `music/dire-dire-docks/link.s` must also relocate a small module (such as `periodtable.o`, 150 B) into the unused 233-byte `$FF11–$FFF9` gap after `dmcdata.o` while keeping `dmcdata.o` fixed at `$F600`.
+`music/dire-dire-docks` has 9 bytes free before the fixed DMC data at
+`$F600`, or 5 bytes with `SOUND_ISOLATE_VIBRATO_SET_PERIOD`. Either reset
+policy exceeds this space. To test a reset policy in that project, move
+`periodtable.o` (150 bytes) after `dmcdata.o` in `music/dire-dire-docks/link.s`.
+It fits in the 233-byte gap at `$FF11–$FFF9` without moving the samples.
 
 ## Verification Harness
 
@@ -58,8 +66,8 @@ example under `../nesdev-worktrees/evidence/`).
 ### CI playback reference
 
 [playback.json](tests/playback.json) records the approved playback of the nine
-ROMs at `1aac32d`, including the corrected Wishmaster ending and the common
-effect handler. The [CI workflow](../../../.github/workflows/ci.yml) compares
+ROMs with the corrected Wishmaster ending, common effect handler and
+instrument vibrato delay. The [CI workflow](../../../.github/workflows/ci.yml) compares
 each song's frame range and sample starts, plus hashes of the sequencer state,
 ordered APU writes, write timing and DMC events. A missed NMI also fails CI.
 

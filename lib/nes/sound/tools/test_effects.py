@@ -8,8 +8,8 @@ and runs them in offscreen NTSC FCEUX to verify:
     covering EC0, repeated cuts, portamento -> held EC4, intervening rows
     before EC5, shared-state protection, counters above delay (both before
     cut command and directly in cut_tick), and biased groove rows (tick=255).
-  - Step 7 vibrato delay isolation (authored delay 0 and nonzero authored
-    delay 3 on held notes and new notes after portamento/arpeggio) and
+  - Instrument vibrato delay (zero, two and three ticks on new notes, held notes
+    and instrument changes, including after portamento and arpeggio) and
     arpeggio phase policies (default side effect, isolated set_period,
     fresh-trigger reset preserving repeated held commands, and reset on
     every arpeggio command).
@@ -281,7 +281,7 @@ def build_and_run_cut_suite(flags: list[str], label: str, fceux_path: str) -> di
         tick_addr = tracks + off["tick"]
         ord_addr = tracks + off["order_pos"]
         # tonal_state[0]: 0=period_index, 1=period.lo, 2=period.hi, 3=effect.kind,
-        #                 4=param, 5=delay/ctrl/arp_pos, 6=counter/target.lo, 7=pos/target.hi
+        #                 4=param, 5=ctrl/arp_pos, 6=counter/target.lo, 7=pos/target.hi
         out_json = os.path.join(td, "trace.json")
 
         lua = f"""
@@ -484,12 +484,15 @@ test_env:
 .db $F0, $00, $01, $FF
 
 ; Instrument 0: authored vibrato delay = 0
-; Instrument 1: authored vibrato delay = 3 (nonzero!)
+; Instrument 1: authored vibrato delay = 3
+; Instrument 2: two ticks of delay with vibrato as the default effect
 test_instruments:
 .dw test_env
 .db 0, 0, 0, 0, 0, 0
 .dw test_env
 .db 3, 0, 0, 0, 0, 0
+.dw test_env
+.db 2, 4, $73, 0, 0, 0
 
 test_song:
 .db 0, 6
@@ -505,7 +508,7 @@ test_patterns:
 .dw pat0
 
 pat0:
-.db 9
+.db 10
 ; Rows 0..7 all active ($FF)
 .db $FF
 ; Row 0: speed 5 ($C5), instr 0 ($B0), arp $37 ($E5,$37), note $24
@@ -524,10 +527,12 @@ pat0:
 .db $E4, $73, $24
 ; Row 7: instr 1 (delay 3) + vibrato $73 + note $24
 .db $B1, $E4, $73, $24
-; Row 8 bitmask: row 8 active ($01)
-.db $01
+; Rows 8 and 9 active
+.db $03
 ; Row 8: held vibrato $73 (instr 1, delay 3)
 .db $E4, $73, $F3
+; Row 9: switch instruments on the held note without an explicit effect
+.db $B2, $F3
 .end
 """
 
@@ -632,28 +637,23 @@ emu.exit()
         # Row 0: arpeggio runs 5 ticks (0->1->2->3->4->5), ending with b5 (arp.pos) == 5
         assert by_row[0][-1]["b5"] == 5, f"[{label}] row 0 end b5={by_row[0][-1]}"
 
-        if "-DSOUND_ISOLATED_VIBRATO_DELAY" in flags:
-            # Row 1: held vibrato (instr 0, delay 0) runs immediately on tick 0 (pre_b6==0, b7 advances 0->7!)
-            assert by_row[1][0]["pre_b6"] == 0 and by_row[1][0]["b7"] == 7, (
-                f"[{label}] row 1 held vib delay=0 did not run immediately: {by_row[1]}"
+        # Start immediately after an arpeggio (held note) or portamento (new note).
+        for row in (1, 6):
+            assert by_row[row][0]["pre_b6"] == 0 and by_row[row][0]["b7"] == 7, (
+                f"[{label}] row {row} zero-delay vibrato did not start immediately: {by_row[row]}"
             )
-            # Row 6: new note + vibrato (instr 0, delay 0) after portamento (b5=$80): MUST run immediately!
-            assert by_row[6][0]["pre_b6"] == 0 and by_row[6][0]["b7"] == 7, (
-                f"[{label}] row 6 new note vib delay=0 waited after portamento: {by_row[6]}"
+
+        # Instrument delay applies to a new note (7), a repeated vibrato
+        # command (8) and an instrument's default effect on a held note (9).
+        for row, delay in ((7, 3), (8, 3), (9, 2)):
+            counters = [3, 2, 1, 0, 0] if delay == 3 else [2, 1, 0, 0, 0]
+            assert [t["pre_b6"] for t in by_row[row]] == counters, (
+                f"[{label}] row {row} delay counters wrong: {by_row[row]}"
             )
-            # Row 7: instr 1 (authored delay=3!) + new note + vibrato -> waits ticks 0,1,2; runs on tick 3!
-            assert [t["pre_b6"] for t in by_row[7]] == [3, 2, 1, 0, 0], (
-                f"[{label}] row 7 new note delay=3 counters wrong: {by_row[7]}"
-            )
-            assert [t["b7"] for t in by_row[7]] == [0, 0, 0, 7, 14], (
-                f"[{label}] row 7 new note delay=3 pos wrong: {by_row[7]}"
-            )
-            # Row 8: instr 1 (authored delay=3!) + held vibrato -> waits ticks 0,1,2; runs on tick 3!
-            assert [t["pre_b6"] for t in by_row[8]] == [3, 2, 1, 0, 0], (
-                f"[{label}] row 8 held vib delay=3 counters wrong: {by_row[8]}"
-            )
-            assert by_row[8][2]["b7"] == by_row[7][-1]["b7"] and by_row[8][3]["b7"] == by_row[7][-1]["b7"] + 7, (
-                f"[{label}] row 8 held vib delay=3 pos wrong: {by_row[8]}"
+            phase = 0 if row == 7 else by_row[row - 1][-1]["b7"]
+            steps = [0, 0, 0, 7, 14] if delay == 3 else [0, 0, 7, 14, 21]
+            assert [t["b7"] for t in by_row[row]] == [phase + step for step in steps], (
+                f"[{label}] row {row} vibrato phase wrong: {by_row[row]}"
             )
 
         if "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD" not in flags:
@@ -707,11 +707,10 @@ def main() -> None:
 
     vib_arp_configs = [
         ("common-default", []),
-        ("common-vib-delay", ["-DSOUND_ISOLATED_VIBRATO_DELAY"]),
-        ("common-vib+iso-sp", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD"]),
-        ("common-arp-fresh", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH"]),
-        ("common-arp-cmd", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_CMD"]),
-        ("common-arp-fresh+cmd", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH", "-DSOUND_ARPEGGIO_RESET_CMD"]),
+        ("common-iso-sp", ["-DSOUND_ISOLATE_VIBRATO_SET_PERIOD"]),
+        ("common-arp-fresh", ["-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH"]),
+        ("common-arp-cmd", ["-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_CMD"]),
+        ("common-arp-fresh+cmd", ["-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH", "-DSOUND_ARPEGGIO_RESET_CMD"]),
     ]
     for label, flags in vib_arp_configs:
         res = build_and_run_vibrato_arp_suite(flags, label, args.fceux)

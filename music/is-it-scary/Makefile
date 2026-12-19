@@ -5,7 +5,7 @@ BASESRCDIR = ./src
 SHARED_NES_LIB = ../../lib/nes
 
 # assembler (xasm) flags
-AFLAGS = --debug -I$(SHARED_NES_LIB) -I. -I$(BASESRCDIR) -DNO_SFX -DNO_JOYPAD1 $(SOUND_EFFECT_FLAGS) $(EXTRA_AFLAGS)
+AFLAGS = --debug -I$(SHARED_NES_LIB) -I. -I$(BASESRCDIR) -DNO_SFX -DNO_JOYPAD1 $(EXTRA_AFLAGS)
 
 # linker (xlnk) flags
 LFLAGS = 

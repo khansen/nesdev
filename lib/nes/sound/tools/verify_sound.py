@@ -2062,22 +2062,17 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
             raise RuntimeError(f"Incremental build not up-to-date in {proj}: rc={res.returncode}")
     report["incremental_noop"] = "ok"
 
-    # 4) Select the opposite effect handler based on bob-omb-battlefield's actual default,
-    #    so build hygiene works on both the default branch (legacy) and Step 5 branch (common).
+    # 4) Select an active code-changing engine flag (altering tonal.o and ROM output)
+    #    to verify dry-run/query safety, same-second switching, partial rebuilds, and retries.
     test_proj = "bob-omb-battlefield"
     pdir = os.path.join(root, "music", test_proj)
-    with open(os.path.join(pdir, "Makefile"), "r", encoding="utf-8") as mf:
-        uses_legacy_default = "-DSOUND_LEGACY_EFFECT_HANDLER" in mf.read()
-    alt_handler_arg = (
-        "SOUND_EFFECT_FLAGS=" if uses_legacy_default
-        else "SOUND_EFFECT_FLAGS=-DSOUND_LEGACY_EFFECT_HANDLER"
-    )
+    alt_flag_arg = "EXTRA_AFLAGS=-DSOUND_ISOLATED_VIBRATO_DELAY"
 
     # 4b) Dry-run (make -n) and query (make -q) with changed flags MUST NOT delete or modify any files!
     before_snap = _snapshot_dir(pdir)
     for dry_flag in ("-n", "-q"):
         res = subprocess.run(
-            ["make", dry_flag, alt_handler_arg, "-o", "song.inc", "-o", "song2.inc"],
+            ["make", dry_flag, alt_flag_arg, "-o", "song.inc", "-o", "song2.inc"],
             cwd=pdir,
             capture_output=True,
             text=True,
@@ -2085,7 +2080,7 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
         if dry_flag == "-n" and res.returncode != 0:
             raise RuntimeError(f"make -n failed in {test_proj}: {res.stderr}")
         if dry_flag == "-q" and res.returncode != 1:
-            raise RuntimeError(f"make -q with changed flags ({alt_handler_arg}) should exit 1, got {res.returncode}")
+            raise RuntimeError(f"make -q with changed flags ({alt_flag_arg}) should exit 1, got {res.returncode}")
         after_snap = _snapshot_dir(pdir)
         if after_snap != before_snap:
             raise RuntimeError(
@@ -2108,17 +2103,17 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
         )
     report["header_invalidation"] = "ok"
 
-    # 6) Obtain clean reference hash for alternate handler, then test:
+    # 6) Obtain clean reference hash for alternate flag build, then test:
     #    (a) same-second full switch + restore,
     #    (b) partial target (main.o) with alt flags followed by full build in same second,
     #    (c) failed build with alt flags followed by retry.
     orig_rom_sha = xorobj2.resolve_project(pdir)["rom_sha256"]
     clean_alt_sha = build_project(
         root, test_proj, keep_includes=True, clean=True, jobs=4,
-        extra_make_args=[alt_handler_arg],
+        extra_make_args=[alt_flag_arg],
     )["rom_sha256"]
     if clean_alt_sha == orig_rom_sha:
-        raise RuntimeError(f"Clean alternate handler build ({alt_handler_arg}) unexpectedly matched default ROM!")
+        raise RuntimeError(f"Clean alternate flag build ({alt_flag_arg}) unexpectedly matched default ROM!")
 
     # (a) Same-second restore and flip
     info_restored = build_project(root, test_proj, keep_includes=True, clean=False, jobs=4)
@@ -2126,7 +2121,7 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
         raise RuntimeError("Same-second flag invalidation (restore) did not restore original ROM!")
     info_alt = build_project(
         root, test_proj, keep_includes=True, clean=False, jobs=4,
-        extra_make_args=[alt_handler_arg],
+        extra_make_args=[alt_flag_arg],
     )
     if info_alt["rom_sha256"] != clean_alt_sha:
         raise RuntimeError("Same-second flag invalidation (switch) did not match clean alternate ROM!")
@@ -2138,22 +2133,22 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
 
     # (b) Partial target rebuild (main.o only) with alt flags followed by full build in same second!
     res_part = subprocess.run(
-        ["make", "-j4", "-o", "song.inc", "-o", "song2.inc", "main.o", alt_handler_arg],
+        ["make", "-j4", "-o", "song.inc", "-o", "song2.inc", "main.o", alt_flag_arg],
         cwd=pdir, capture_output=True, text=True,
     )
     if res_part.returncode != 0:
         raise RuntimeError(f"Partial main.o build failed: {res_part.stderr}")
     res_q_mid = subprocess.run(
-        ["make", "-q", "-o", "song.inc", "-o", "song2.inc", alt_handler_arg],
+        ["make", "-q", "-o", "song.inc", "-o", "song2.inc", alt_flag_arg],
         cwd=pdir, capture_output=True, text=True,
     )
     if res_q_mid.returncode != 1:
         raise RuntimeError(
-            f"After partial main.o flag change, make -q {alt_handler_arg} reported up-to-date (rc={res_q_mid.returncode})!"
+            f"After partial main.o flag change, make -q {alt_flag_arg} reported up-to-date (rc={res_q_mid.returncode})!"
         )
     info_after_part = build_project(
         root, test_proj, keep_includes=True, clean=False, jobs=4,
-        extra_make_args=[alt_handler_arg],
+        extra_make_args=[alt_flag_arg],
     )
     if info_after_part["rom_sha256"] != clean_alt_sha:
         raise RuntimeError(
@@ -2161,7 +2156,7 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
             f"{info_after_part['rom_sha256']} != {clean_alt_sha}"
         )
     res_q_done = subprocess.run(
-        ["make", "-q", "-o", "song.inc", "-o", "song2.inc", alt_handler_arg],
+        ["make", "-q", "-o", "song.inc", "-o", "song2.inc", alt_flag_arg],
         cwd=pdir, capture_output=True, text=True,
     )
     if res_q_done.returncode != 0:

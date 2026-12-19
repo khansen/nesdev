@@ -29,6 +29,32 @@ dry runs, queries, partial builds, and failed builds remain accurate).
 - `-DNO_DMC`: omit DMC track dispatch and `dmc.o`
 - `-DNO_SFX`: omit SFX mixer dispatch
 - `-DSOUND_TICK_BIAS`: enable Live and Learn's 5, 5, 5, 6 groove (`14`-byte `track_state` / `tonal_state` / `envelope_state` stride; standard is `13` bytes)
+- `-DSONG1_END_ORDER=N -DSONG2_END_ORDER=M`: configure the two-part transition thresholds shared via `song-switch.inc` (used by `mega-jean-trooper` and `wishmaster` for both ROM and NSF builds)
+
+### Standalone NSF Output (`make nsf`)
+
+`lib/nes/nsf.mk` (included by `lib/nes/sound.mk`) adds an optional `make nsf`
+target to every music project without changing the default `make` ROM target:
+
+```sh
+cd music/wishmaster
+make nsf   # builds Wishmaster.nsf (standalone looping NTSC NSF v1)
+make       # still builds Wishmaster.nes
+```
+
+- Uses the shared `lib/nes/sound/nsf.asm` driver linked first at the project's
+  PRG origin (`$C000` for 16 KiB projects, `$8000` for Wishmaster) with
+  `LOAD = INIT` and `PLAY = LOAD + 3`.
+- Reuses `lib/nes/sound/tools/build_nsf.py` and `xorobj2.parse_link_script` to
+  read RAM ranges, PRG bank geometry, and fixed DMC sample pads directly from
+  each project's `link.s`, keeping graphics and demo objects out of the NSF
+  (so `music/is-it-scary` builds `IsItScary.nsf` without `packchr` or `packnam`).
+- Stores `NSF_TITLE` in each project `Makefile` and defaults `NSF_ARTIST ?= Kent Hansen`
+  and `NSF_COPYRIGHT ?=` in `lib/nes/nsf.mk`. Override metadata on the command line
+  if needed (printable ASCII, at most 31 bytes per field):
+  `make nsf NSF_ARTIST="Custom Artist" NSF_COPYRIGHT="2026"`.
+- Two-part arrangements (`mega-jean-trooper` and `wishmaster`) expose one looping
+  track that transitions seamlessly between parts 1 and 2 via `song-switch.inc`.
 
 ### Volume envelopes
 

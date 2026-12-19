@@ -51,6 +51,7 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
 CHRS = font.bin moon.bin bat.bin packchr.chr
 
 PROGRAM = IsItScary
+NSF_TITLE = Is It Scary
 
 # the name of the 16-byte iNES header binary file
 HEADERFILE = header.bin
@@ -136,7 +137,7 @@ song.inc: song.xm instruments.map
 	@tmp="$@.tmp.$$$$"; rm -f "$$tmp"; \
 	if xm2nes --channels=0,1,2,3,4 --instruments-map=instruments.map $< > "$$tmp"; then mv -f "$$tmp" $@; else rm -f "$$tmp"; exit 1; fi
 
-dmcdata.o: dmcdata.asm
+dmcdata.o: dmcdata.asm adjusted_quiet_x2.dmc clap.dmc Kirby_$$FE80.dmc
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
@@ -151,7 +152,7 @@ CLEAN_EXTRA_OUTPUTS = packchr.chr packchr.nam packnam.dat
 .PHONY: clean
 
 clean:
-	-rm -f $(BINFILE) $(OBJS) song.inc $(CLEAN_EXTRA_OUTPUTS) $(SOUND_FLAGS_FILE)
+	-rm -f $(BINFILE) $(OBJS) song.inc $(CLEAN_EXTRA_OUTPUTS) $(SOUND_FLAGS_FILE) $(NSF_CLEAN_FILES)
 
 play: $(BINFILE)
 	fceux $(BINFILE)

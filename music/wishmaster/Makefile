@@ -52,6 +52,7 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
 CHRS = font.bin flag.bin logo.bin
 
 PROGRAM = Wishmaster
+NSF_TITLE = Wishmaster
 
 # the name of the 16-byte iNES header binary file
 HEADERFILE = header.bin
@@ -153,7 +154,7 @@ dmcdata.o: dmcdata.asm
 .PHONY: clean
 
 clean:
-	-rm -f $(BINFILE) $(OBJS) song.inc song2.inc $(SOUND_FLAGS_FILE)
+	-rm -f $(BINFILE) $(OBJS) song.inc song2.inc $(SOUND_FLAGS_FILE) $(NSF_CLEAN_FILES)
 
 play: $(BINFILE)
 	fceux $(BINFILE)

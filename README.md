@@ -4,8 +4,9 @@
 
 - Install XORcyst (6502 assembler and linker): https://github.com/khansen/xorcyst
 - Install `xm2nes`: https://github.com/khansen/xm2nes
-- For Is It Scary, install [packchr](https://github.com/khansen/packchr) and [packnam](https://github.com/khansen/packnam)
-- In a project folder (e.g., `music/welcome-to-paradise/`), run `make`
+- For Is It Scary ROM builds, install [packchr](https://github.com/khansen/packchr) and [packnam](https://github.com/khansen/packnam)
+- For NSF builds (`make nsf`), install Python 3
+- In a project folder (e.g., `music/welcome-to-paradise/`), run `make` for the NES ROM (`$(PROGRAM).nes`) or `make nsf` for a standalone looping NTSC NSF v1 file (`$(PROGRAM).nsf`)
 
 ## Continuous integration
 

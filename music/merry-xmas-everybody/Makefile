@@ -51,6 +51,7 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
 CHRS = font.bin sladelogo.bin sladeband.bin snowflakes.bin
 
 PROGRAM = MerryXmasEverybody
+NSF_TITLE = Merry Xmas Everybody
 
 # the name of the 16-byte iNES header binary file
 HEADERFILE = header.bin
@@ -136,14 +137,14 @@ song.inc: song.xm instruments.map
 	@tmp="$@.tmp.$$$$"; rm -f "$$tmp"; \
 	if xm2nes --channels=0,1,2,3,4 --instruments-map=instruments.map $< > "$$tmp"; then mv -f "$$tmp" $@; else rm -f "$$tmp"; exit 1; fi
 
-dmcdata.o: dmcdata.asm
+dmcdata.o: dmcdata.asm adjusted_quiet_x2.dmc clap.dmc
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
 .PHONY: clean
 
 clean:
-	-rm -f $(BINFILE) $(OBJS) song.inc $(SOUND_FLAGS_FILE)
+	-rm -f $(BINFILE) $(OBJS) song.inc $(SOUND_FLAGS_FILE) $(NSF_CLEAN_FILES)
 
 play: $(BINFILE)
 	fceux $(BINFILE)

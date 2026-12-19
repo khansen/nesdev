@@ -47,6 +47,7 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
     song.o
 
 PROGRAM = WelcomeToParadise
+NSF_TITLE = Welcome to Paradise
 
 # the name of the 16-byte iNES header binary file
 HEADERFILE = header.bin
@@ -135,7 +136,7 @@ song.inc: song.xm instruments.map
 .PHONY: clean
 
 clean:
-	-rm -f $(BINFILE) $(OBJS) song.inc $(SOUND_FLAGS_FILE)
+	-rm -f $(BINFILE) $(OBJS) song.inc $(SOUND_FLAGS_FILE) $(NSF_CLEAN_FILES)
 
 play: $(BINFILE)
 	fceux $(BINFILE)

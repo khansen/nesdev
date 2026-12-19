@@ -48,6 +48,7 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
 	song2.o
 
 PROGRAM = MegaJeanTrooper
+NSF_TITLE = Mega Jean Trooper
 
 # the name of the 16-byte iNES header binary file
 HEADERFILE = header.bin
@@ -145,7 +146,7 @@ song2.inc: song2.xm instruments.map
 .PHONY: clean
 
 clean:
-	-rm -f $(BINFILE) $(OBJS) song.inc $(SOUND_FLAGS_FILE)
+	-rm -f $(BINFILE) $(OBJS) song.inc $(SOUND_FLAGS_FILE) $(NSF_CLEAN_FILES)
 
 play: $(BINFILE)
 	fceux $(BINFILE)

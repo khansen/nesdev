@@ -34,7 +34,7 @@ target  .int16  ; target period
 ; State associated with vibrato effect generator.
 .struc vibrato_state
 param   .vibrato_param
-delay   .byte       ; Initial delay
+shared  .byte       ; arpeggio.pos / portamento.ctrl, never a vibrato delay
 counter .byte       ; Delay counter
 pos     .byte       ; Position in vibrato lookup table
 .ends

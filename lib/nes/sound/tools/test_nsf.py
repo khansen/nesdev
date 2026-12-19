@@ -1133,6 +1133,59 @@ emu.exit()
     }
 
 
+STANDALONE_REF_FIELDS = (
+    "play_calls",
+    "dmc_starts",
+    "play_writes_sha256",
+    "dmc_events_sha256",
+)
+
+
+def load_nsf_reference(
+    nsf_ref_path: str,
+    nsf_only_projs: List[str],
+    require_exact_keys: bool = False,
+) -> dict:
+    """Load and validate an approved standalone NSF playback reference JSON."""
+    if not os.path.isfile(nsf_ref_path):
+        raise RuntimeError(f"Missing standalone NSF playback reference: {nsf_ref_path}")
+    with open(nsf_ref_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Invalid standalone NSF reference format in {nsf_ref_path}: expected JSON object")
+    for proj in nsf_only_projs:
+        if proj not in data or not isinstance(data[proj], dict):
+            raise RuntimeError(
+                f"Missing standalone NSF reference entry for {proj} in {nsf_ref_path}"
+            )
+        for fld in STANDALONE_REF_FIELDS:
+            if fld not in data[proj]:
+                raise RuntimeError(
+                    f"Incomplete standalone NSF reference entry for {proj} in {nsf_ref_path}: missing {fld}"
+                )
+    if require_exact_keys:
+        extra = sorted(set(data.keys()) - set(proj_reg.NSF_ONLY_PROJECTS))
+        if extra:
+            raise RuntimeError(
+                f"Unexpected standalone NSF reference entries in {nsf_ref_path}: {', '.join(extra)}"
+            )
+    return data
+
+
+def validate_standalone_against_ref(proj: str, res: dict, nsf_ref: dict) -> None:
+    """Compare one standalone NSF capture result against its approved reference."""
+    if proj not in nsf_ref or not isinstance(nsf_ref[proj], dict):
+        raise RuntimeError(f"Missing standalone NSF reference entry for {proj}")
+    exp = nsf_ref[proj]
+    for fld in STANDALONE_REF_FIELDS:
+        if fld not in exp:
+            raise RuntimeError(f"{proj}: standalone NSF reference missing field {fld}")
+        if res[fld] != exp[fld]:
+            raise RuntimeError(
+                f"{proj}: standalone NSF {fld} mismatch: got {res[fld]!r} != expected {exp[fld]!r}"
+            )
+
+
 def run_playback_tests(
     root: str,
     rom_capture_dir: Optional[str],
@@ -1141,6 +1194,7 @@ def run_playback_tests(
     workers: int = 2,
     run_negative_controls: bool = False,
     nsf_ref_path: Optional[str] = None,
+    allow_missing_nsf_ref: bool = False,
 ) -> dict:
     """Compare built NSFs tick-by-tick against a validated ROM capture (for ROM+NSF
     projects) and validate standalone NSF playback, DMC payloads, repeat INIT, and
@@ -1163,9 +1217,17 @@ def run_playback_tests(
             )
 
     nsf_ref: Optional[dict] = None
-    if nsf_ref_path and os.path.isfile(nsf_ref_path):
-        with open(nsf_ref_path, "r", encoding="utf-8") as f:
-            nsf_ref = json.load(f)
+    if not allow_missing_nsf_ref:
+        if nsf_ref_path is not None:
+            full_standalone = set(nsf_only_projs) == set(proj_reg.NSF_ONLY_PROJECTS)
+            nsf_ref = load_nsf_reference(
+                nsf_ref_path, nsf_only_projs, require_exact_keys=full_standalone
+            )
+        elif nsf_only_projs:
+            raise RuntimeError(
+                "Standalone NSF reference is required for NSF-only projects "
+                f"({', '.join(nsf_only_projs)}); pass --nsf-ref or --no-nsf-ref"
+            )
 
     def _check_one(proj: str) -> Tuple[str, dict, dict]:
         spec = EXPECTED_PROJECTS[proj]
@@ -1199,13 +1261,8 @@ def run_playback_tests(
                 "repeat_init": reinit,
                 "meta": cap["meta"],
             }
-            if nsf_ref is not None and proj in nsf_ref:
-                exp = nsf_ref[proj]
-                for fld in ("play_calls", "dmc_starts", "play_writes_sha256", "dmc_events_sha256"):
-                    if res[fld] != exp[fld]:
-                        raise RuntimeError(
-                            f"{proj}: standalone NSF {fld} mismatch: got {res[fld]!r} != expected {exp[fld]!r}"
-                        )
+            if nsf_ref is not None:
+                validate_standalone_against_ref(proj, res, nsf_ref)
             synthetic_ref = {
                 "project": proj,
                 "first_frame": 1,
@@ -1324,6 +1381,56 @@ def run_playback_tests(
                 "reason": "no two-song project in selected project subset",
             }
 
+        # 4) Standalone NSF reference validation negative controls: missing file,
+        #    missing project entry, and changed digest.
+        if nsf_only_projs:
+            sp = nsf_only_projs[0]
+            with tempfile.TemporaryDirectory(prefix="nsf_neg_ref_") as td:
+                missing_file = os.path.join(td, "does-not-exist.json")
+                try:
+                    load_nsf_reference(missing_file, nsf_only_projs)
+                    raise AssertionError("Missing standalone NSF reference file was not detected!")
+                except RuntimeError as exc:
+                    msg = str(exc)
+                    assert "Missing standalone NSF playback reference" in msg, f"Unexpected error: {msg}"
+                    neg["nsf_ref_missing_file"] = {"detected": True, "diagnostic": msg}
+
+                partial_ref = {
+                    p: {fld: ordered_results[p][fld] for fld in STANDALONE_REF_FIELDS}
+                    for p in nsf_only_projs
+                    if p != sp
+                }
+                partial_path = os.path.join(td, "partial.json")
+                with open(partial_path, "w", encoding="utf-8") as f:
+                    json.dump(partial_ref, f)
+                try:
+                    load_nsf_reference(partial_path, nsf_only_projs)
+                    raise AssertionError(f"Missing standalone entry {sp} was not detected!")
+                except RuntimeError as exc:
+                    msg = str(exc)
+                    assert sp in msg and "Missing standalone NSF reference entry" in msg, f"Unexpected error: {msg}"
+                    neg["nsf_ref_missing_project"] = {"detected": True, "project": sp, "diagnostic": msg}
+
+                mutated_ref = {
+                    p: {fld: ordered_results[p][fld] for fld in STANDALONE_REF_FIELDS}
+                    for p in nsf_only_projs
+                }
+                orig_hash = str(mutated_ref[sp]["play_writes_sha256"])
+                mutated_ref[sp]["play_writes_sha256"] = ("0" if orig_hash[0] != "0" else "1") + orig_hash[1:]
+                try:
+                    validate_standalone_against_ref(sp, ordered_results[sp], mutated_ref)
+                    raise AssertionError(f"Changed standalone digest for {sp} was not detected!")
+                except RuntimeError as exc:
+                    msg = str(exc)
+                    assert sp in msg and "play_writes_sha256 mismatch" in msg, f"Unexpected error: {msg}"
+                    neg["nsf_ref_changed_digest"] = {"detected": True, "project": sp, "diagnostic": msg}
+        else:
+            for key in ("nsf_ref_missing_file", "nsf_ref_missing_project", "nsf_ref_changed_digest"):
+                neg[key] = {
+                    "skipped": True,
+                    "reason": "no standalone NSF-only project in selected project subset",
+                }
+
         out["negative_controls"] = neg
 
     return out
@@ -1342,7 +1449,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     pp = sub.add_parser("test-playback", help="Compare built NSFs tick-by-tick against a validated ROM capture and standalone NSF references")
     pp.add_argument("--root", default=".", help="Repository root")
     pp.add_argument("--rom-capture", default=None, help="Validated ROM capture directory (required when ROM+NSF projects are selected)")
-    pp.add_argument("--nsf-ref", default=None, help="Optional approved standalone NSF playback JSON reference")
+    pp.add_argument("--nsf-ref", default=None, help="Approved standalone NSF playback JSON reference (defaults to lib/nes/sound/tests/nsf-playback.json when standalone projects are selected)")
+    pp.add_argument("--no-nsf-ref", action="store_true", help="Skip standalone NSF reference comparison (for initial reference capture only)")
+    pp.add_argument("--write-nsf-ref", default=None, help="Write compact standalone NSF reference JSON from captured standalone projects")
     pp.add_argument("--projects", default=None, help="Comma-separated project subset")
     pp.add_argument("--workers", type=int, default=2, help="Parallel FCEUX worker count")
     pp.add_argument("--negative-controls", action="store_true", help="Also verify negative-control detection")
@@ -1365,23 +1474,42 @@ def main(argv: Optional[List[str]] = None) -> int:
             )
         print("ALL NSF BUILD, HEADER, METADATA, DEPENDENCY, AND CLEANUP TESTS PASSED!")
     else:
+        if args.nsf_ref and args.no_nsf_ref:
+            raise RuntimeError("Cannot combine --nsf-ref and --no-nsf-ref")
+        abs_root = os.path.abspath(args.root)
         default_nsf_ref = os.path.join(
-            os.path.abspath(args.root), "lib", "nes", "sound", "tests", "nsf-playback.json"
+            abs_root, "lib", "nes", "sound", "tests", "nsf-playback.json"
         )
-        nsf_ref_path = (
-            os.path.abspath(args.nsf_ref)
-            if args.nsf_ref
-            else (default_nsf_ref if os.path.isfile(default_nsf_ref) else None)
-        )
+        has_standalone = any(proj_reg.is_nsf_only(p) for p in projects)
+        if args.no_nsf_ref:
+            nsf_ref_path = None
+        elif args.nsf_ref:
+            nsf_ref_path = os.path.abspath(args.nsf_ref)
+        elif has_standalone:
+            nsf_ref_path = default_nsf_ref
+        else:
+            nsf_ref_path = None
         report = run_playback_tests(
-            os.path.abspath(args.root),
+            abs_root,
             os.path.abspath(args.rom_capture) if args.rom_capture else None,
             projects,
             args.fceux,
             workers=args.workers,
             run_negative_controls=args.negative_controls,
             nsf_ref_path=nsf_ref_path,
+            allow_missing_nsf_ref=bool(args.no_nsf_ref),
         )
+        if args.write_nsf_ref:
+            standalone_entries = {
+                p: {fld: report["projects"][p][fld] for fld in STANDALONE_REF_FIELDS}
+                for p in sorted(projects)
+                if proj_reg.is_nsf_only(p)
+            }
+            out_ref = os.path.abspath(args.write_nsf_ref)
+            os.makedirs(os.path.dirname(out_ref), exist_ok=True)
+            with open(out_ref, "w", encoding="utf-8") as f:
+                json.dump(standalone_entries, f, indent=2, sort_keys=True)
+                f.write("\n")
         for proj in projects:
             r = report["projects"][proj]
             tag = "STANDALONE" if r.get("standalone") else "NSF PLAY  "

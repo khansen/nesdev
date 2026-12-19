@@ -54,7 +54,7 @@
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "frames": 14997,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "7c8e8e89d81cbfed31ce183b38a83403bb25cf61c1c53fe8f403677c34151292",
+    "ordered_apu_sha256": "696e262ddc7d3104fc32fdad139f544652bed19be0b8ad50a172b390e88c2f41",
     "passes": [
       {
         "dmc_starts": 0,
@@ -65,7 +65,7 @@
       }
     ],
     "state_sha256": "d80e2f4028e543d144e991b7863cc40aec34587c86c4ffc497170805c84125fd",
-    "timed_writes_sha256": "fb2575cf53b4605ca425e056db317f84d3e06cd1566d2f33915dab0ff9a315ed"
+    "timed_writes_sha256": "7044d18971058ea7e981d055a8143b900a4224df0f3f8d24f83a1e4205c0c2b2"
   },
   "mega-jean-trooper": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

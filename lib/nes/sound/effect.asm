@@ -283,12 +283,13 @@ vibrato_table:
     ; slide up
   + lsr
     lsr
-    and     #$3C ; delta * 4
+    and     #$3C ; delta * 4 (CF = 0 from lsr)
     adc     mixer.envelopes.master,x
-    bcc ++
+    bcs     @@clamp
     cmp     #$FF
-    bne ++
-    lda     #$FE ; maximum
+    bne     ++
+@@clamp:
+    lda     #$FE ; maximum (keep bit 0 clear for note-volume override)
  ++ sta     mixer.envelopes.master,x
     rts
 .endp

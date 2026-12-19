@@ -99,7 +99,8 @@ example under `../nesdev-worktrees/evidence/`).
 
 [playback.json](tests/playback.json) records the approved playback of the nine
 ROMs with the corrected Wishmaster ending, common effect handler, instrument
-vibrato delay and arpeggio phase preserved during vibrato. The
+vibrato delay, arpeggio phase preserved during vibrato and saturated upward
+volume slides. The
 [CI workflow](../../../.github/workflows/ci.yml) compares
 each song's frame range and sample starts, plus hashes of the sequencer state,
 ordered APU writes, write timing and DMC events. A missed NMI also fails CI.
@@ -159,7 +160,7 @@ python3 lib/nes/sound/tools/verify_sound.py compare \
 ### Targeted Verification Suites
 
 ```sh
-# Synthetic 6502/FCEUX tests for envelopes, note cuts, vibrato delay and arpeggio continuity
+# Synthetic 6502/FCEUX tests for envelopes, note cuts, vibrato delay, arpeggio continuity and volume slides
 python3 lib/nes/sound/tools/test_effects.py
 
 # Negative controls (proves CLI rejection of shifts, missing DMC/WAV, dropped songs, bad refs)

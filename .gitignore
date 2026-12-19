@@ -3,3 +3,7 @@
 *.sav
 *.sym
 .DS_Store
+
+.sound_flags
+.*.flags
+.*.flags.tmp

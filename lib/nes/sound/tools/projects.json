@@ -359,6 +359,167 @@
       "note_callback": false,
       "uses_gfx_tools": false,
       "nsf_only_target_plays": 5064
+    },
+    "candy-shop": {
+      "rom": "CandyShop.nes",
+      "nsf": "CandyShop.nsf",
+      "title": "Candy Shop",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 53248,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "fade-into-a-dark-nes": {
+      "rom": "FadeIntoADarkNES.nes",
+      "nsf": "FadeIntoADarkNES.nsf",
+      "title": "Fade Into a Dark NES",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "desert-dream": {
+      "rom": "DesertDream.nes",
+      "nsf": "DesertDream.nsf",
+      "title": "Desert Dream",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "eh-eh": {
+      "rom": "EhEh.nes",
+      "nsf": "EhEh.nsf",
+      "title": "Eh, Eh (Nothing Else I Can Say)",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "the-way-you-make-me-feel": {
+      "rom": "TheWayYouMakeMeFeel.nes",
+      "nsf": "TheWayYouMakeMeFeel.nsf",
+      "title": "The Way You Make Me Feel",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 63872,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "harder-better-faster-stronger": {
+      "rom": "HarderBetterFasterStronger.nes",
+      "nsf": "HarderBetterFasterStronger.nsf",
+      "title": "Harder Better Faster Stronger",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 63488,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "sweet-child-o-mine": {
+      "rom": "SweetChildOMine.nes",
+      "nsf": "SweetChildOMine.nsf",
+      "title": "Sweet Child O' Mine",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 63488,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
     }
   }
 }

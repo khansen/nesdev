@@ -6,15 +6,15 @@
 - Install `xm2nes`: https://github.com/khansen/xm2nes
 - For Is It Scary ROM builds, install [packchr](https://github.com/khansen/packchr) and [packnam](https://github.com/khansen/packnam)
 - For NSF builds (`make nsf`), install Python 3
-- In a project folder (e.g., `music/welcome-to-paradise/`), run `make` for the NES ROM (`$(PROGRAM).nes`) or `make nsf` for a standalone looping NTSC NSF v1 file (`$(PROGRAM).nsf`)
+- In a project folder (e.g., `music/welcome-to-paradise/`), run `make` for the NES ROM (`$(PROGRAM).nes`) or `make nsf` for a standalone looping NTSC NSF v1 file (`$(PROGRAM).nsf`). For the four NSF-only projects (`deadlock`, `inferiority-complex`, `satellite-one`, `super-mario-land-ending`), both `make` and `make nsf` build `$(PROGRAM).nsf`.
 
 ## Continuous integration
 
 [CI](.github/workflows/ci.yml) builds pinned [development tools](scripts/ci/build-tools.sh),
-regenerates all eleven song includes, builds all nine ROMs and nine NSFs, and checks
-NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
+regenerates all 59 song includes across the 57 music projects, builds all 53 ROMs and 57 NSFs,
+and checks NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
 [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
-for both ROMs and NSFs under FCEUX.
+for both ROMs and NSFs (including the four standalone NSF-only pieces) under FCEUX.
 
 ## Video recordings
 

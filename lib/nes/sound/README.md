@@ -2,7 +2,8 @@
 
 This directory hosts the shared XORcyst 6502 NES sound engine, its build
 fragment (`../sound.mk`), and its repeatable verification harness (`tools/`)
-for the nine tracked NES music projects under `music/`.
+for the 57 tracked NES music projects under `music/` (53 visual ROM+NSF demos
+and 4 standalone NSF-only pieces, totaling 59 internal song entries).
 
 ## Public Caller Interface (`<sound/sound.h>`)
 
@@ -13,6 +14,9 @@ for the nine tracked NES music projects under `music/`.
 - `mixer_get_muted_channels` / `mixer_set_muted_channels`: read/write channel mute bits 0–4 while preserving pause bit 5 and upper status bits
 - `sound_get_current_song` / `sound_get_order_pos`: read active song ID and channel-0 order byte position without exposing `track_state` struct offsets
 - `pause_music` / `unpause_music` / `is_music_paused` / `maybe_start_song`
+- Optional read-only visual meter accessors (`<sound/meter.h>`, `meter.asm`):
+  `sound_get_channel_volume`, `sound_get_channel_instrument`, and `sound_get_channel_period`.
+  Link `meter.o` only into ROM projects that render channel meters (never into `SOUND_OBJS` or NSF builds).
 
 ## Build Contract & Compile-Time Selectors
 
@@ -25,25 +29,31 @@ dry runs, queries, partial builds, and failed builds remain accurate).
 
 ### Active Per-Project Flags
 
-- `-DNO_SPEED_ADJUSTMENT`: use literal XM speeds (undefined for the five `+1` tick projects)
-- `-DNO_DMC`: omit DMC track dispatch and `dmc.o`
+- `-DNO_SPEED_ADJUSTMENT`: use literal XM speeds (undefined for `+1` tick projects)
+- `-DNO_DMC`: omit DMC track dispatch and `dmc.o` (do not set when track 4 carries speed/timing commands)
 - `-DNO_SFX`: omit SFX mixer dispatch
 - `-DSOUND_TICK_BIAS`: enable Live and Learn's 5, 5, 5, 6 groove (`14`-byte `track_state` / `tonal_state` / `envelope_state` stride; standard is `13` bytes)
 - `-DSONG1_END_ORDER=N -DSONG2_END_ORDER=M`: configure the two-part transition thresholds shared via `song-switch.inc` (used by `mega-jean-trooper` and `wishmaster` for both ROM and NSF builds)
+- `NSF_ONLY = 1`: marks a standalone NSF-only project (`deadlock`, `inferiority-complex`, `satellite-one`, `super-mario-land-ending`) so default `make` builds `$(NSF_FILE)` without a ROM target
+- `NSF_NTSC_PERIOD`: optional NTSC playback period in microseconds (`16600`–`16700`, default `16639`; set to `16666` for the four standalone NSF-only projects)
 
 ### Standalone NSF Output (`make nsf`)
 
-`lib/nes/nsf.mk` (included by `lib/nes/sound.mk`) adds an optional `make nsf`
-target to every music project without changing the default `make` ROM target:
+`lib/nes/nsf.mk` (included by `lib/nes/sound.mk`) adds `make nsf` to every music
+project without changing the default `make` ROM target (and makes `nsf` the
+default target when `NSF_ONLY = 1`):
 
 ```sh
 cd music/wishmaster
 make nsf   # builds Wishmaster.nsf (standalone looping NTSC NSF v1)
 make       # still builds Wishmaster.nes
+
+cd ../deadlock
+make       # NSF-only project: builds Deadlock.nsf directly
 ```
 
 - Uses the shared `lib/nes/sound/nsf.asm` driver linked first at the project's
-  PRG origin (`$C000` for 16 KiB projects, `$8000` for Wishmaster) with
+  PRG origin (`$C000` for 16 KiB projects, `$8000` for 32 KiB projects) with
   `LOAD = INIT` and `PLAY = LOAD + 3`.
 - Reuses `lib/nes/sound/tools/build_nsf.py` and `xorobj2.parse_link_script` to
   read RAM ranges, PRG bank geometry, and fixed DMC sample pads directly from
@@ -97,10 +107,14 @@ example under `../nesdev-worktrees/evidence/`).
 
 ### CI playback reference
 
-[playback.json](tests/playback.json) records the approved playback of the nine
-ROMs with the corrected Wishmaster ending, common effect handler, instrument
-vibrato delay, arpeggio phase preserved during vibrato and saturated upward
-volume slides. The
+[projects.json](tools/projects.json) is the single project capability registry
+used by `verify_sound.py` and `test_nsf.py` (enumerating ROM/NSF targets,
+active fifth tracks, DMC usage, mute buttons, callbacks, and multi-song handoffs).
+
+[playback.json](tests/playback.json) records the approved playback of all 53
+ROMs, and [nsf-playback.json](tests/nsf-playback.json) records the approved
+standalone PLAY/DMC digests for the 4 NSF-only projects (`deadlock`,
+`inferiority-complex`, `satellite-one`, `super-mario-land-ending`). The
 [CI workflow](../../../.github/workflows/ci.yml) compares
 each song's frame range and sample starts, plus hashes of the sequencer state,
 ordered APU writes, write timing and DMC events. A missed NMI also fails CI.
@@ -117,12 +131,16 @@ install the tools and packages listed in the workflow, then run
 out=$(mktemp -d)
 export FCEUX="$PWD/scripts/ci/fceux"
 xvfb-run -a python3 lib/nes/sound/tools/verify_sound.py capture \
-  --root . --build --clean --no-wav --workers 2 --out "$out/capture"
+  --root . --build --clean --no-wav --workers 4 --out "$out/capture"
 jq -S '.projects | map_values({
   passes, frames, missed_nmi_count, state_sha256,
   ordered_apu_sha256, timed_writes_sha256, dmc_events_sha256
 })' "$out/capture/summary.json" > "$out/playback.json"
 diff -u lib/nes/sound/tests/playback.json "$out/playback.json"
+xvfb-run -a python3 lib/nes/sound/tools/test_nsf.py test-playback \
+  --root . --rom-capture "$out/capture" \
+  --nsf-ref lib/nes/sound/tests/nsf-playback.json \
+  --workers 4 --negative-controls
 ```
 
 ### Historical Baseline Comparison
@@ -179,6 +197,6 @@ python3 lib/nes/sound/tools/verify_sound.py test-build-hygiene --root .
 # NSF build, header, layout, metadata, dependency, cleanup, and failure-safety tests
 python3 lib/nes/sound/tools/test_nsf.py test-build --root .
 
-# NSF tick-by-tick FCEUX playback verification against a validated ROM capture (plus negative controls)
-python3 lib/nes/sound/tools/test_nsf.py test-playback --root . --rom-capture "$out/capture" --negative-controls
+# NSF tick-by-tick FCEUX playback verification against a validated ROM capture and standalone references (plus negative controls)
+python3 lib/nes/sound/tools/test_nsf.py test-playback --root . --rom-capture "$out/capture" --nsf-ref lib/nes/sound/tests/nsf-playback.json --workers 4 --negative-controls
 ```

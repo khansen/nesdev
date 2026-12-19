@@ -17,7 +17,7 @@ jobs:
   regression:
     name: Regression (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -74,7 +74,7 @@ jobs:
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-mixer-reset --root .
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-controls --root .
           } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/sound.log"
-      - name: Compare playback of all eleven songs with the approved traces
+      - name: Compare playback of all 53 ROMs and 57 NSFs with the approved traces
         if: runner.os == 'Linux'
         env:
           FCEUX: ${{ github.workspace }}/scripts/ci/fceux
@@ -82,7 +82,7 @@ jobs:
           capture="$RUNNER_TEMP/capture"
           actual="$RUNNER_TEMP/nesdev-ci/playback.json"
           xvfb-run -a python3 -u lib/nes/sound/tools/verify_sound.py capture \
-            --root . --out "$capture" --no-wav --workers 2 \
+            --root . --out "$capture" --no-wav --workers 4 \
             2>&1 | tee "$RUNNER_TEMP/nesdev-ci/capture.log"
           jq -S '.projects | map_values({
               passes, frames, missed_nmi_count, state_sha256,
@@ -91,7 +91,9 @@ jobs:
           diff -u lib/nes/sound/tests/playback.json "$actual"
           jq -e 'all(.[]; .missed_nmi_count == 0)' "$actual"
           xvfb-run -a python3 -u lib/nes/sound/tools/test_nsf.py test-playback \
-            --root . --rom-capture "$capture" --workers 2 --negative-controls \
+            --root . --rom-capture "$capture" \
+            --nsf-ref lib/nes/sound/tests/nsf-playback.json \
+            --workers 4 --negative-controls \
             --json-out "$RUNNER_TEMP/nesdev-ci/nsf-playback.json" \
             2>&1 | tee "$RUNNER_TEMP/nesdev-ci/nsf-playback.log"
       - name: Upload logs

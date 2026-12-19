@@ -24,8 +24,16 @@
       "active_track5": true,
       "two_song": false,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
-        "dmc": ["A", "B"]
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": [
+          "A",
+          "B"
+        ]
       },
       "note_callback": false,
       "uses_gfx_tools": false
@@ -42,8 +50,16 @@
       "active_track5": true,
       "two_song": false,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
-        "dmc": ["A", "B"]
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": [
+          "A",
+          "B"
+        ]
       },
       "note_callback": false,
       "uses_gfx_tools": false
@@ -60,8 +76,16 @@
       "active_track5": true,
       "two_song": false,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
-        "dmc": ["A", "B"]
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": [
+          "A",
+          "B"
+        ]
       },
       "note_callback": false,
       "uses_gfx_tools": true
@@ -78,7 +102,12 @@
       "active_track5": false,
       "two_song": false,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
         "dmc": []
       },
       "note_callback": true,
@@ -96,7 +125,12 @@
       "active_track5": false,
       "two_song": true,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
         "dmc": []
       },
       "note_callback": false,
@@ -114,8 +148,16 @@
       "active_track5": true,
       "two_song": false,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
-        "dmc": ["A", "B"]
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": [
+          "A",
+          "B"
+        ]
       },
       "note_callback": false,
       "uses_gfx_tools": false
@@ -132,7 +174,12 @@
       "active_track5": false,
       "two_song": false,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
         "dmc": []
       },
       "note_callback": false,
@@ -150,7 +197,12 @@
       "active_track5": false,
       "two_song": false,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
         "dmc": []
       },
       "note_callback": false,
@@ -168,7 +220,12 @@
       "active_track5": true,
       "two_song": true,
       "controls": {
-        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
         "dmc": []
       },
       "note_callback": false,
@@ -186,7 +243,12 @@
       "active_track5": true,
       "two_song": false,
       "controls": {
-        "tonal": {"right": 0, "left": 1, "down": 2, "up": 3},
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
         "dmc": []
       },
       "note_callback": false,
@@ -221,7 +283,12 @@
       "active_track5": true,
       "two_song": false,
       "controls": {
-        "tonal": {"right": 0, "left": 1, "down": 2, "up": 3},
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
         "dmc": []
       },
       "note_callback": false,
@@ -241,6 +308,57 @@
       "controls": null,
       "note_callback": true,
       "uses_gfx_tools": false
+    },
+    "inferiority-complex": {
+      "rom": null,
+      "nsf": "InferiorityComplex.nsf",
+      "title": "Inferiority Complex",
+      "artist": "Elwood",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16666,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 13000
+    },
+    "satellite-one": {
+      "rom": null,
+      "nsf": "SatelliteOne.nsf",
+      "title": "Satellite One",
+      "artist": "Purple Motion",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16666,
+      "dmc_base": 64512,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 6392
+    },
+    "super-mario-land-ending": {
+      "rom": null,
+      "nsf": "SuperMarioLandEnding.nsf",
+      "title": "Super Mario Land Ending",
+      "artist": "Hip Tanaka",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16666,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 5064
     }
   }
 }

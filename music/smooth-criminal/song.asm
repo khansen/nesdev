@@ -31,6 +31,8 @@ song_instrument_table:
 .dw env3 : .db $00,$00,$00,$00 : .db $00,$00 ; 8 triangle (very short)
 .dw env6 : .db $00,$00,$00,$94 : .db $00,$00 ; 9 short chorus vocals
 
+.dw env0 : .db $00,$00,$00,$42 : .db $00,$00 ; 10 noise only
+
 env0:
 .db $A0
 .db $F0,$A0,$01

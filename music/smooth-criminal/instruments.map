@@ -8,6 +8,7 @@ source:0x32 target:6 transpose:-54
 source:0x33 target:7 transpose:-51
 source:0x24 target:8 transpose:-15
 source:0x0F target:9 transpose:-15
+source:0x13 target:10 transpose:-15
 # DMC
 source:0x39 target:0
 source:0x3A target:1

@@ -639,7 +639,7 @@
     "dmc_events_sha256": "d3ba115efb443e05b9f8673b8a67bce3b4bb190bdc37f2d40c83bdebd4b04556",
     "frames": 14968,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "a7914cf787332bda052b8f8dd4895883ee2dde0e96e3f3efc0735909a189f819",
+    "ordered_apu_sha256": "1c5fea7c680d2a1814183b32c03a476cfca39f84be8f350f17dde1e2ba760fd0",
     "passes": [
       {
         "dmc_starts": 718,
@@ -650,7 +650,7 @@
       }
     ],
     "state_sha256": "d6340fa1154f5ec5ed4d9ef451ef1ed87d9760b2eaef7fb6079d18bc19148339",
-    "timed_writes_sha256": "e32164902d03c305eba78ef05a049461792bef9455ceaa11ecdc3e6b217bbdf0"
+    "timed_writes_sha256": "3bc57e892276f4f359aa89acf37b41cdfb2ed52fc4d2376a12dd4dcf7b326f0a"
   },
   "somebody": {
     "dmc_events_sha256": "9d1d8a52943f800ea2ffbcf04fc30ceca2d2352aa3a2ae9d27e67c5b4494f086",

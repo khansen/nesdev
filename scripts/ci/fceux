@@ -1,0 +1,10 @@
+#!/bin/sh
+# Ubuntu's FCEUX uses ~/.fceux and needs an X display for OpenGL.
+# Give each emulation its own settings under the verifier's temporary dir.
+set -eu
+export QT_QPA_PLATFORM=xcb
+if [ "$1" = "--config-dir" ]; then
+    export HOME="$2"
+    shift 2
+fi
+exec /usr/games/fceux "$@"

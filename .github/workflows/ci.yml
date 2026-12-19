@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Regression (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Prepare log directory
+        run: mkdir -p "$RUNNER_TEMP/nesdev-ci"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7
+        with:
+          python-version: '3.13.15'
+      - name: Install Linux build and emulation dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes build-essential autoconf automake \
+            fceux xvfb xauth libgl1-mesa-dri jq
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        run: brew install autoconf automake
+      - name: Build pinned XORcyst, xm2nes, packchr and packnam
+        run: scripts/ci/build-tools.sh 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/tools.log"
+      - name: Regenerate and compare all song includes
+        run: |
+          {
+            for song in music/*/song*.xm; do
+              git ls-files --error-unmatch -- "${song%.xm}.inc" > /dev/null
+              make -B -C "$(dirname "$song")" "$(basename "$song" .xm).inc"
+            done
+            git diff --exit-code -- 'music/*/song*.inc'
+          } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/songs.log"
+      - name: Build all ROMs and check incremental and parallel builds
+        run: |
+          python3 -u lib/nes/sound/tools/verify_sound.py test-build-hygiene --root . \
+            2>&1 | tee "$RUNNER_TEMP/nesdev-ci/build.log"
+      - name: Test effects, mixer reset and playback controls in FCEUX
+        if: runner.os == 'Linux'
+        env:
+          FCEUX: ${{ github.workspace }}/scripts/ci/fceux
+        run: |
+          tools=lib/nes/sound/tools
+          {
+            xvfb-run -a python3 -u "$tools/test_effects.py"
+            xvfb-run -a python3 -u "$tools/verify_sound.py" test-mixer-reset --root .
+            xvfb-run -a python3 -u "$tools/verify_sound.py" test-controls --root .
+          } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/sound.log"
+      - name: Compare playback of all eleven songs with the approved traces
+        if: runner.os == 'Linux'
+        env:
+          FCEUX: ${{ github.workspace }}/scripts/ci/fceux
+        run: |
+          capture="$RUNNER_TEMP/capture"
+          actual="$RUNNER_TEMP/nesdev-ci/playback.json"
+          xvfb-run -a python3 -u lib/nes/sound/tools/verify_sound.py capture \
+            --root . --out "$capture" --no-wav --workers 2 \
+            2>&1 | tee "$RUNNER_TEMP/nesdev-ci/capture.log"
+          jq -S '.projects | map_values({
+              passes, frames, missed_nmi_count, state_sha256,
+              ordered_apu_sha256, timed_writes_sha256, dmc_events_sha256
+            })' "$capture/summary.json" > "$actual"
+          diff -u lib/nes/sound/tests/playback.json "$actual"
+          jq -e 'all(.[]; .missed_nmi_count == 0)' "$actual"
+      - name: Upload logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-logs-${{ matrix.os }}
+          path: ${{ runner.temp }}/nesdev-ci
+          if-no-files-found: warn
+          retention-days: 14

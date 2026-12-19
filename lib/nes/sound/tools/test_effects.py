@@ -12,6 +12,8 @@ and runs them in offscreen NTSC FCEUX to verify:
     and instrument changes, including after portamento and arpeggio) and
     arpeggio phase continuity through vibrato, repeated commands and
     new notes in both standard and groove timing.
+  - Volume envelope timing, release, looping and mixer output on all four
+    tonal tracks, in both standard and groove timing.
 """
 
 from __future__ import annotations
@@ -121,7 +123,7 @@ song_table:
 CUT_HARNESS_ASM = TEST_DRIVER_ASM + r"""
 ; Instrument 0: constant full volume envelope, 0 vibrato delay, no default effect
 test_env:
-.db $F0, $00, $01, $FF
+.db $F0, $00,$F0,$FF, $F0,$00,$00, $FF,$FF
 
 test_instruments:
 .dw test_env
@@ -411,7 +413,7 @@ emu.exit()
 
 VIBRATO_AND_ARP_HARNESS_ASM = TEST_DRIVER_ASM + r"""
 test_env:
-.db $F0, $00, $01, $FF
+.db $F0, $00,$F0,$FF, $F0,$00,$00, $FF,$FF
 
 ; Instrument 0: authored vibrato delay = 0
 ; Instrument 1: authored vibrato delay = 3
@@ -572,6 +574,170 @@ emu.exit()
         }
 
 
+ENVELOPE_HARNESS_ASM = TEST_DRIVER_ASM + r"""
+; 0: Wishmaster env6. 1: a zero-hold transition, then a two-tick hold.
+decay:
+.db $F0, $00,$F0,$01, $18,$00,$00, $FF,$FF
+ramp:
+.db $10, $60,$A0,$00, $15,$60,$02, $80,$05,$00, $FF,$FF
+; 2: Live and Learn env0. 3: Bob-Omb Battlefield env12.
+sustain:
+.db $F0, $00,$F0,$FF, $80,$00,$00, $FF,$FF
+cycle:
+.db $F0, $50,$10,$00, $50,$F0,$00, $FF,$01
+; 4: Only the first attack crosses $FF. Loop from the second point.
+attack:
+.db $A0, $80,$F0,$01, $40,$70,$01, $30,$D0,$01, $FF,$04
+; 5: Stopping keeps the final volume.
+finish:
+.db $50, $25,$2B,$00, $FF,$FF
+
+test_instruments:
+.dw decay
+.db 0,0,0,0,0,0
+.dw ramp
+.db 0,0,0,0,0,0
+.dw sustain
+.db 0,0,0,0,0,0
+.dw cycle
+.db 0,0,0,0,0,0
+.dw attack
+.db 0,0,0,0,0,0
+.dw finish
+.db 0,0,0,0,0,0
+
+test_song:
+; Play the same pattern on both pulses, triangle and noise.
+.db 0,5, 0,5, 0,5, 0,5, $FF
+.dw test_instruments
+.dw test_patterns
+.db 0, $FF
+
+test_patterns:
+.dw pat0
+pat0:
+.db 16, $FF
+.db $B0,$18     ; 0: one full-volume tick, then decay
+.db $F3
+.db $F3
+.db $B1,$18     ; 3: hold spans the groove row boundary
+.db $F3
+.db $B2,$18     ; 5: indefinite sustain
+.db $F1,$F3     ; 6: release during sustain
+.db $D8,$18     ; 7: retrigger at channel volume 8
+.db $FF
+.db $18         ; 8: new note restores channel volume 15
+.db $B3,$18     ; 9: zero-hold loop
+.db $F1,$F3     ; 10: release during ramp leaves loop enabled
+.db $B4,$18     ; 11: attack followed by a loop at offset 4
+.db $F3
+.db $18         ; 13: retrigger the attack
+.db $B5,$18     ; 14: stop above zero
+.db $B0,$F3     ; 15: selecting an instrument alone does not restart
+.end
+"""
+
+
+def expected_envelope_rows(groove: bool) -> list[list[tuple[int, int, int, int]]]:
+    # Hand-written post-mix snapshots (volume, phase, next byte offset, hold).
+    # These are tick sequences, independent of the player's arithmetic.
+    def ramp(vol, pos, hold=0):
+        return (vol, 0x40, pos, hold)
+
+    def sustain(vol, pos, hold):
+        return (vol, 0x20, pos, hold)
+
+    silent = (0, 0, 7, 0)
+    quiet = (0x05, 0, 10, 0)
+    stopped = (0x2B, 0, 4, 0)
+    held = sustain(0xF0, 4, 0xFF)
+    last_hold = sustain(0x60, 7, 1)
+    cycle = [ramp(0xA0, 4), ramp(0x50, 4), ramp(0x60, 7), ramp(0xB0, 7), ramp(0xA0, 4)]
+    attack = [sustain(0xF0, 4, 1), ramp(0xB0, 7, 1), sustain(0x70, 7, 1),
+              ramp(0xA0, 10, 1), sustain(0xD0, 10, 1)]
+    # The groove plays the first tick of the loop at the end of row 11.
+    loop = [ramp(0x90, 7, 1), *attack[2:]]
+    row11 = attack + [loop[0]] if groove else attack
+    row12 = loop[1:] + loop[:2] if groove else loop + [loop[0]]
+    return [
+        [sustain(0xF0, 4, 1)] + [ramp(v, 7) for v in (0xD8, 0xC0, 0xA8, 0x90)],
+        [ramp(v, 7) for v in (0x78, 0x60, 0x48, 0x30, 0x18)],
+        [silent] * 5,
+        [ramp(0x70, 4), ramp(0x8B, 7, 2), ramp(0x76, 7, 2), ramp(0x61, 7, 2),
+         sustain(0x60, 7, 2)] + ([last_hold] if groove else []),
+        [quiet] * 5 if groove else [last_hold] + [quiet] * 4,
+        [held] * 5,
+        [ramp(0x70, 7)] + [silent] * 4,
+        [held] * (6 if groove else 5),
+        [held] * 5,
+        cycle,
+        [ramp(0x50, 4, 1), sustain(0x10, 4, 1), *cycle[2:]],
+        row11,
+        row12,
+        attack,
+        [stopped] * 5,
+        [stopped] * (6 if groove else 5),
+    ]
+
+
+def build_and_run_envelope_suite(flags: list[str], label: str, fceux_path: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix=f"envelope_test_{label}_") as td:
+        info = build_test_rom(td, ENVELOPE_HARNESS_ASM, flags, label)
+        tracks = info["syms"]["tracks"]
+        stride = info["stride"]
+        env = info["syms"]["mixer"] + 4 * stride
+        off = info["track_offsets"]
+        trace = os.path.join(td, "envelopes.txt")
+        lua = f"""
+local out = assert(io.open({trace!r}, "w"))
+local apu = {{}}
+memory.registerwrite(0x4000, 13, function(addr, size, val)
+  apu[addr] = val
+end)
+emu.speedmode("maximum")
+for frame = 1, 100 do
+  apu = {{}}
+  emu.frameadvance()
+  local order = memory.readbyte({tracks + off["order_pos"]})
+  if order == 1 then
+    local row = memory.readbyte({tracks + off["row"]})
+    local tick = memory.readbyte({tracks + off["tick"]})
+    for ch = 0, 3 do
+      local e = {env} + ch * {stride}
+      out:write(string.format("%d %d %d %d %d %d %d %d\\n", row, tick, ch,
+        memory.readbyte(e+4), memory.readbyte(e), memory.readbyte(e+3),
+        memory.readbyte(e+7), apu[0x4000 + ch*4] or -1))
+    end
+  end
+end
+out:close()
+emu.exit()
+"""
+        verify_sound.run_fceux(fceux_path, info["rom_path"], lua, timeout=60)
+        with open(trace, encoding="ascii") as f:
+            actual = [tuple(map(int, line.split())) for line in f]
+
+        rows = expected_envelope_rows("-DSOUND_TICK_BIAS" in flags)
+        expected = []
+        for row, states in enumerate(rows):
+            # A six-frame groove row starts on tracker tick $FF.
+            for tick, state in enumerate(states, start=5 - len(states)):
+                level = 8 if row == 7 else state[0] >> 4
+                volume = 0x30 | level
+                gate = 0xFF if level else 0
+                for ch, reg in enumerate((volume, volume, gate, volume)):
+                    expected.append((row, tick & 0xFF, ch, *state, reg))
+        if len(actual) != len(expected):
+            raise AssertionError(f"[{label}] envelope samples: expected {len(expected)}, got {len(actual)}")
+        for want, got in zip(expected, actual):
+            if want != got:
+                raise AssertionError(
+                    f"[{label}] envelope (row, tick, channel, vol, phase, pos, hold, APU): "
+                    f"expected {want}, got {got}"
+                )
+        return {"label": label, "ticks": len(actual) // 4, "channels": 4, "passed": True}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run synthetic 6502/FCEUX effect unit tests")
     ap.add_argument("--fceux", default=verify_sound.DEFAULT_FCEUX)
@@ -589,7 +755,11 @@ def main() -> None:
         res = build_and_run_vibrato_arp_suite(flags, label, args.fceux)
         print(f"PASS vib/arp {label:20s}: {res}")
 
-    print("ALL SYNTHETIC CUT, VIBRATO-DELAY, AND ARPEGGIO-PHASE UNIT TESTS PASSED!")
+    for label, flags in configs:
+        res = build_and_run_envelope_suite(flags, label, args.fceux)
+        print(f"PASS env     {label:20s}: {res}")
+
+    print("ALL SYNTHETIC EFFECT AND ENVELOPE TESTS PASSED!")
 
 
 if __name__ == "__main__":

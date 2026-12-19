@@ -30,6 +30,12 @@ dry runs, queries, partial builds, and failed builds remain accurate).
 - `-DNO_SFX`: omit SFX mixer dispatch
 - `-DSOUND_TICK_BIAS`: enable Live and Learn's 5, 5, 5, 6 groove (`14`-byte `track_state` / `tonal_state` / `envelope_state` stride; standard is `13` bytes)
 
+### Volume envelopes
+
+Each new point takes its first step on the tick that loads it. See
+[Volume envelopes](envelope.md) for the byte format, hold and release
+timing, loops and Game Boy compatibility.
+
 ### Vibrato delay
 
 New notes and vibrato commands read the delay at offset 2 in the current
@@ -127,7 +133,7 @@ python3 lib/nes/sound/tools/verify_sound.py compare \
 ### Targeted Verification Suites
 
 ```sh
-# Synthetic 6502/FCEUX unit tests for note cuts, vibrato delay (0 and nonzero), and arpeggio continuity
+# Synthetic 6502/FCEUX tests for envelopes, note cuts, vibrato delay and arpeggio continuity
 python3 lib/nes/sound/tools/test_effects.py
 
 # Negative controls (proves CLI rejection of shifts, missing DMC/WAV, dropped songs, bad refs)

@@ -231,7 +231,8 @@ set_instr_command:
     rts
 .endp
 
-; Disables volume envelope looping.
+; Release the current hold on the next envelope tick. During a ramp,
+; hold for one tick at its destination. Loop markers still apply.
 
 .proc release_command
     lda     #1

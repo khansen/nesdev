@@ -452,3 +452,55 @@ def resolve_project(project_dir: str) -> dict:
             "free_blocks": ram_blocks,
         },
     }
+
+
+def resolve_nsf_dmc(project_dir: str, prg_bytes: bytes, prg_origin: int, dmc_origin: int) -> dict:
+    """Verify dmcdata.o bytes inside a linked NSF PRG image starting at dmc_origin."""
+    dmc_obj_path = os.path.join(project_dir, "dmcdata.o")
+    obj = decode_xorobj2(dmc_obj_path)
+    out_off = dmc_origin - prg_origin
+    start_off = out_off
+    pc = dmc_origin
+    for fi, f in enumerate(obj["fragments"]):
+        fk = f[0]
+        if fk == 1:
+            sz = len(obj["blobs"][f[1]])
+            if prg_bytes[out_off : out_off + sz] != obj["blobs"][f[1]]:
+                raise RuntimeError(f"NSF dmcdata.o RAW mismatch at frag {fi} (${pc:04X})")
+            out_off += sz
+            pc += sz
+        elif fk == 2:
+            for fx_i in range(f[1], f[1] + f[2]):
+                fx = obj["fixups"][fx_i]
+                w = fx[1]
+                if w == 0:
+                    e = obj["expressions"][fx[0]]
+                    sz = len(obj["blobs"][e[1]])
+                else:
+                    sz = w
+                out_off += sz
+                pc += sz
+        elif fk == 3:
+            op, can_narrow, narrow_op = f[1], f[2], f[3]
+            actual = prg_bytes[out_off]
+            if can_narrow and actual == narrow_op:
+                sz = OP_LEN[narrow_op]
+            elif actual == op:
+                sz = OP_LEN[op]
+            else:
+                raise RuntimeError(f"NSF dmcdata.o opcode mismatch at ${pc:04X}")
+            out_off += sz
+            pc += sz
+        elif fk == 4:
+            sz = _eval_extent(obj, f[1])
+            out_off += sz
+            pc += sz
+        else:
+            raise ValueError(f"Unknown fragment kind {fk} in dmcdata.o")
+    dmc_slice = prg_bytes[start_off:out_off]
+    return {
+        "start_pc": dmc_origin,
+        "end_pc": pc,
+        "size": len(dmc_slice),
+        "sha256": hashlib.sha256(dmc_slice).hexdigest(),
+    }

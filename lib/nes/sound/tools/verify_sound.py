@@ -27,34 +27,28 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
+import projects as proj_reg
 import xorobj2
 
-PROJECTS = [
-    "bob-omb-battlefield",
-    "dire-dire-docks",
-    "is-it-scary",
-    "live-and-learn",
-    "mega-jean-trooper",
-    "merry-xmas-everybody",
-    "there-must-be-an-angel",
-    "welcome-to-paradise",
-    "wishmaster",
-]
+PROJECTS = proj_reg.ROM_PROJECTS
+ORIGINAL_NINE = proj_reg.ORIGINAL_NINE
+TWO_SONG_PROJECTS = proj_reg.TWO_SONG_PROJECTS
+DMC_PROJECTS = proj_reg.DMC_PROJECTS
+DMC_MUTE_BUTTON_PROJECTS = proj_reg.DMC_MUTE_BUTTON_PROJECTS
 
-TWO_SONG_PROJECTS = {"mega-jean-trooper", "wishmaster"}
-DMC_PROJECTS = {
-    "bob-omb-battlefield",
-    "dire-dire-docks",
-    "is-it-scary",
-    "merry-xmas-everybody",
-    "wishmaster",
-}
-DMC_MUTE_BUTTON_PROJECTS = {
-    "bob-omb-battlefield",
-    "dire-dire-docks",
-    "is-it-scary",
-    "merry-xmas-everybody",
-}
+
+def _resolve_rom_projects(projects_arg: Optional[str]) -> List[str]:
+    if not projects_arg:
+        return list(PROJECTS)
+    chosen = projects_arg.split(",")
+    for p in chosen:
+        if p not in proj_reg.PROJECT_SPECS:
+            raise RuntimeError(f"Unknown project {p!r}")
+        if proj_reg.is_nsf_only(p):
+            raise RuntimeError(
+                f"Project {p!r} is NSF-only (no NES ROM); use test_nsf.py for NSF-only verification"
+            )
+    return chosen
 
 _FALLBACK_FCEUX = os.path.expanduser(
     "~/dev/gb-nes-local/fceux/build/src/fceux.app/Contents/MacOS/fceux"
@@ -382,8 +376,11 @@ def capture_project(
     out_dir: str,
     fceux_path: str,
     with_wav: bool = True,
-    max_frames: int = 25000,
+    max_frames: Optional[int] = None,
 ) -> dict:
+    spec = proj_reg.PROJECT_SPECS.get(project, {})
+    if max_frames is None:
+        max_frames = int(spec.get("max_frames", 25000))
     pdir = os.path.join(root, "music", project)
     info = xorobj2.resolve_project(pdir)
     syms = info["syms"]
@@ -1381,18 +1378,28 @@ def run_controls_and_callbacks_test(
     fceux_path: str,
 ) -> dict:
     """Verify controller mute/unmute toggles, pause-bit preservation,
-    Live and Learn star callback, and two-song handoffs (unmuted + muted)."""
+    note callbacks, and two-song handoffs (unmuted + muted)."""
     results = {}
     for proj in projects:
         pdir = os.path.join(root, "music", proj)
         info = xorobj2.resolve_project(pdir)
         syms = info["syms"]
-        obj_syms = info["obj_syms"]
         status_addr = syms["sound_status"]
         cur_addr = syms["current_song"]
-        has_dmc_btn = proj in DMC_MUTE_BUTTON_PROJECTS
+        spec = proj_reg.PROJECT_SPECS.get(proj, {})
+        controls = spec.get("controls")
+        tonal_map = (controls or {}).get("tonal") or {}
+        dmc_btns = (controls or {}).get("dmc") or []
+        has_dmc_btn = bool(dmc_btns)
         is_two = proj in TWO_SONG_PROJECTS
+        has_note_cb = bool(spec.get("note_callback", False))
         set_cb_addr = syms.get("set_play_note_callback")
+
+        btn_entries_lua = ",\n".join(
+            f'  {{name="{btn}", mask={1 << int(ch)}, ch={int(ch)}}}'
+            for btn, ch in tonal_map.items()
+        )
+        first_tonal_btn = next(iter(tonal_map.items()), None)
 
         with tempfile.TemporaryDirectory(prefix=f"ctrl_{proj}_") as td:
             out_json = os.path.join(td, "ctrl.json")
@@ -1423,7 +1430,7 @@ end)
 local star_cb = 0
 local star_spawn = 0
 """
-            if proj == "live-and-learn" and set_cb_addr is not None:
+            if has_note_cb and set_cb_addr is not None:
                 lua += f"""
 local cb_hooked = false
 memory.registerexec({set_cb_addr}, 1, function()
@@ -1441,6 +1448,9 @@ memory.registerexec({set_cb_addr}, 1, function()
 end)
 """
 
+            dmc_mute_btn = dmc_btns[0] if dmc_btns else "A"
+            dmc_unmute_btn = dmc_btns[-1] if dmc_btns else "B"
+
             lua += f"""
 emu.speedmode("maximum")
 local function step(n, pad)
@@ -1455,13 +1465,10 @@ end
 step(120, nil)
 local initial_status = memory.readbyte(status_addr)
 
--- Test tonal mute buttons: up (bit 0), down (bit 1), left (bit 2), right (bit 3)
+-- Test tonal mute buttons declared for this project
 local checks = {{}}
 local buttons = {{
-  {{name="up", mask=1, ch=0}},
-  {{name="down", mask=2, ch=1}},
-  {{name="left", mask=4, ch=2}},
-  {{name="right", mask=8, ch=3}},
+{btn_entries_lua}
 }}
 
 for _, b in ipairs(buttons) do
@@ -1480,10 +1487,9 @@ for _, b in ipairs(buttons) do
   )
 end
 
--- Test DMC mute button (A) on the 4 DMC demos with DMC toggle
+-- Test DMC mute button(s) on demos with DMC toggle
 local dmc_check = "null"
 if has_dmc_btn then
-  -- Advance until at least one DMC start is observed (e.g. Is It Scary intro)
   dmc_starts = 0; track_dmc = true
   for w = 1, 4000 do
     cur_frame = cur_frame + 1
@@ -1491,18 +1497,15 @@ if has_dmc_btn then
     emu.frameadvance()
     if dmc_starts > 0 then break end
   end
-  -- Count DMC starts while unmuted for 300 frames
   step(300, nil)
   local unmuted_starts = dmc_starts
-  -- Press A to mute DMC (bit 4 = 16)
-  step(2, {{A=true}})
+  step(2, {{{dmc_mute_btn}=true}})
   step(4, nil)
   local st_dmc_muted = memory.readbyte(status_addr)
   dmc_starts = 0
   step(300, nil)
   local muted_starts = dmc_starts
-  -- Press B to unmute DMC (A or B toggles bit 4)
-  step(2, {{B=true}})
+  step(2, {{{dmc_unmute_btn}=true}})
   step(4, nil)
   local st_dmc_unmuted = memory.readbyte(status_addr)
   dmc_starts = 0
@@ -1516,17 +1519,23 @@ if has_dmc_btn then
 end
 
 -- Test pause-bit preservation while toggling mute bits via controller
+local st_paused_toggle = -1
+"""
+            if first_tonal_btn is not None:
+                fb_name, fb_ch = first_tonal_btn
+                lua += f"""
 memory.writebyte(status_addr, 0x20)
-step(2, {{up=true}})
+step(2, {{{fb_name}=true}})
 step(4, nil)
-local st_paused_toggle = memory.readbyte(status_addr)
+st_paused_toggle = memory.readbyte(status_addr)
 memory.writebyte(status_addr, 0x00)
 step(4, nil)
+"""
 
+            lua += f"""
 -- For two-song projects, test mute survival across BOTH switches (1->2 and 2->1)
 local switch_check = "null"
 if is_two then
-  -- Mute channel 0 (bit 0) and channel 2 (bit 2) = 0x05 before switch 1->2
   step(2, {{up=true, left=true}})
   step(4, nil)
   local st_before_sw1 = memory.readbyte(status_addr)
@@ -1548,7 +1557,6 @@ if is_two then
       sw1_frame = cur_frame
       st_after_sw1 = memory.readbyte(status_addr)
       sw1_4015 = table.concat(status4015_writes, " ")
-      -- Toggle down (bit 1) during song 2 so status becomes 0x07
       step(2, {{down=true}})
       step(4, nil)
     elseif sw1_frame > 0 and sw2_frame == 0 and s == 1 then
@@ -1589,9 +1597,12 @@ emu.exit()
                 assert b["st_on"] == b["mask"], f"{proj}: button {b['btn']} did not set bit: {b}"
                 assert b["vol_muted"] == 0, f"{proj}: channel not muted for {b['btn']}: {b}"
                 assert b["st_off"] == 0, f"{proj}: button {b['btn']} did not clear bit: {b}"
-            assert data["st_paused_toggle"] == 0x21, (
-                f"{proj}: pause bit not preserved during mute toggle: {data['st_paused_toggle']:02X}"
-            )
+            if first_tonal_btn is not None:
+                expected_paused = 0x20 | (1 << int(first_tonal_btn[1]))
+                assert data["st_paused_toggle"] == expected_paused, (
+                    f"{proj}: pause bit not preserved during mute toggle: "
+                    f"{data['st_paused_toggle']:02X} != {expected_paused:02X}"
+                )
             if has_dmc_btn:
                 d = data["dmc"]
                 assert d["st_muted"] == 0x10 and d["st_unmuted"] == 0x00, f"{proj}: DMC mute bits: {d}"
@@ -1603,17 +1614,19 @@ emu.exit()
                 assert sw["st_before_sw1"] == 0x05 and sw["st_after_sw1"] == 0x05, f"{proj}: sw1 mute lost: {sw}"
                 assert sw["sw1_frame"] > 0 and sw["sw2_frame"] > sw["sw1_frame"], f"{proj}: switch missed: {sw}"
                 assert sw["st_after_sw2"] == 0x07, f"{proj}: sw2 mute lost: {sw}"
-                # Ensure no spurious mixer_reset ($4015 = $0F without $1F DMC trigger) on switch frame
                 for label, w_str in (("sw1", sw["sw1_4015"]), ("sw2", sw["sw2_4015"])):
                     vals = [tok.split(":")[1] for tok in w_str.split()] if w_str else []
-                    # Valid DMC start sequence is ("0F", "1F"); a lone trailing "0F" means mixer_reset ran!
                     if vals and vals[-1] == "0F":
                         raise RuntimeError(
                             f"{proj}: spurious trailing $4015=$0F on {label} switch frame: {w_str}"
                         )
+            if has_note_cb:
+                assert data["star_cb"] > 0, (
+                    f"{proj}: note callback did not fire: cb={data['star_cb']}"
+                )
             if proj == "live-and-learn":
-                assert data["star_cb"] > 0 and data["star_spawn"] > 0, (
-                    f"live-and-learn star callback failed: cb={data['star_cb']} spawn={data['star_spawn']}"
+                assert data["star_spawn"] > 0, (
+                    f"live-and-learn star spawn callback failed: cb={data['star_cb']} spawn={data['star_spawn']}"
                 )
             results[proj] = data
     return results
@@ -2067,7 +2080,7 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
 
     # 4) Select an active code-changing engine flag (altering tonal.o and ROM output)
     #    to verify dry-run/query safety, same-second switching, partial rebuilds, and retries.
-    test_proj = "bob-omb-battlefield"
+    test_proj = "bob-omb-battlefield" if "bob-omb-battlefield" in projects else projects[0]
     pdir = os.path.join(root, "music", test_proj)
     alt_flag_arg = "EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT"
 
@@ -2364,7 +2377,7 @@ def _validate_overwritable_capture_dir(out_abs: str, requested_projects: List[st
 
 def cmd_capture(args: argparse.Namespace) -> None:
     tools = collect_tool_hashes(args.fceux)
-    projects = args.projects.split(",") if args.projects else PROJECTS
+    projects = _resolve_rom_projects(args.projects)
     out_abs = os.path.abspath(args.out)
 
     # Reject non-empty destinations by default; require explicit --overwrite and full capture verification.
@@ -2505,7 +2518,7 @@ def cmd_capture(args: argparse.Namespace) -> None:
 
 
 def cmd_build_reference(args: argparse.Namespace) -> None:
-    projects = args.projects.split(",") if args.projects else PROJECTS
+    projects = _resolve_rom_projects(args.projects) if args.projects else list(ORIGINAL_NINE)
     tools = collect_tool_hashes(args.fceux)
     results = export_and_build_reference(
         args.repo, args.ref, args.out, projects, args.linked_images_csv, tools=tools
@@ -2542,7 +2555,7 @@ def cmd_check_ref(args: argparse.Namespace) -> None:
                 songs_by_proj.setdefault(r["project"], []).append(r)
 
     failures = []
-    for proj in PROJECTS:
+    for proj in ORIGINAL_NINE:
         if proj not in cap["projects"]:
             failures.append(f"{proj}: missing from capture summary")
             continue
@@ -2593,7 +2606,7 @@ def cmd_compare(args: argparse.Namespace) -> None:
     with open(os.path.join(args.cand, "summary.json"), "r", encoding="utf-8") as f:
         cand_sum = json.load(f)
 
-    projects = args.projects.split(",") if args.projects else PROJECTS
+    projects = _resolve_rom_projects(args.projects)
     # Fail on skipped songs/projects when comparing full suite
     for p in projects:
         if p not in ref_sum["projects"]:
@@ -2666,7 +2679,7 @@ def cmd_compare(args: argparse.Namespace) -> None:
 
 
 def cmd_test_mixer_reset(args: argparse.Namespace) -> None:
-    projects = args.projects.split(",") if args.projects else PROJECTS
+    projects = _resolve_rom_projects(args.projects)
     res = run_mixer_reset_test(
         args.root, projects, args.fceux, args.mixer_memory_csv, args.expect_fail
     )
@@ -2681,7 +2694,7 @@ def cmd_test_mixer_reset(args: argparse.Namespace) -> None:
 
 
 def cmd_test_controls(args: argparse.Namespace) -> None:
-    projects = args.projects.split(",") if args.projects else PROJECTS
+    projects = _resolve_rom_projects(args.projects)
     res = run_controls_and_callbacks_test(args.root, projects, args.fceux)
     for p, r in res.items():
         extra = ""
@@ -2689,9 +2702,13 @@ def cmd_test_controls(args: argparse.Namespace) -> None:
             extra += f" dmc_mute=OK({r['dmc']['unmuted_starts']}/{r['dmc']['muted_starts']}/{r['dmc']['resumed_starts']})"
         if r["switch"]:
             extra += f" sw1={r['switch']['sw1_frame']} sw2={r['switch']['sw2_frame']}"
+        if r["star_cb"] > 0:
+            extra += f" note_cb={r['star_cb']}"
         if p == "live-and-learn":
-            extra += f" star_cb={r['star_cb']} star_spawn={r['star_spawn']}"
-        print(f"PASS {p:24s} buttons=4/4 pause_bit=OK{extra}")
+            extra += f" star_spawn={r['star_spawn']}"
+        btn_n = len(r["buttons"])
+        pause_s = "OK" if r["st_paused_toggle"] >= 0 else "n/a"
+        print(f"PASS {p:28s} buttons={btn_n}/{btn_n} pause_bit={pause_s}{extra}")
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as f:
             json.dump(res, f, indent=2)
@@ -2707,7 +2724,7 @@ def cmd_test_negative(args: argparse.Namespace) -> None:
 
 
 def cmd_test_hygiene(args: argparse.Namespace) -> None:
-    projects = args.projects.split(",") if args.projects else PROJECTS
+    projects = _resolve_rom_projects(args.projects)
     res = run_build_hygiene_test(args.root, projects)
     print(json.dumps(res, indent=2))
 

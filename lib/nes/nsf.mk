@@ -10,15 +10,24 @@
 #   XLNK          - linker invocation
 #
 # Optional overrides:
-#   NSF_ARTIST    - artist credit (default: Kent Hansen)
-#   NSF_COPYRIGHT - copyright field (default: empty)
-#   NSF_PYTHON    - Python 3 interpreter (default: python3)
+#   NSF_ARTIST      - artist credit (default: Kent Hansen)
+#   NSF_COPYRIGHT   - copyright field (default: empty)
+#   NSF_NTSC_PERIOD - NTSC PLAY period in microseconds (default: 16639)
+#   NSF_PYTHON      - Python 3 interpreter (default: python3)
 
 NSF_ARTIST ?= Kent Hansen
 NSF_COPYRIGHT ?=
+NSF_NTSC_PERIOD ?= 16639
 NSF_PYTHON ?= python3
 
 NSFFILE := $(PROGRAM).nsf
+
+ifeq ($(strip $(BINFILE)),$(strip $(NSFFILE)))
+$(error BINFILE must be empty for NSF-only projects; do not set BINFILE to $(NSFFILE))
+endif
+ifeq ($(strip $(BINFILE)),)
+.DEFAULT_GOAL := $(NSFFILE)
+endif
 NSF_DRIVER_SRC := $(SHARED_SOUND_DIR)/nsf.asm
 NSF_DRIVER_OBJ := nsf.o
 NSF_HELPER := $(SHARED_SOUND_DIR)/tools/build_nsf.py
@@ -41,7 +50,7 @@ _NSF_COMMA := ,
 _NSF_LPAREN := (
 _NSF_RPAREN := )
 _NSF_ENC = $(subst $(_NSF_RPAREN),%29,$(subst $(_NSF_LPAREN),%28,$(subst $(_NSF_COMMA),%2C,$(subst |,%7C,$(subst %,%25,$(1))))))
-NSF_STAMP_KEY := v1|$(call _NSF_ENC,$(NSF_TITLE))|$(call _NSF_ENC,$(NSF_ARTIST))|$(call _NSF_ENC,$(NSF_COPYRIGHT))|$(call _NSF_ENC,$(XASM))|$(call _NSF_ENC,$(XLNK))|end
+NSF_STAMP_KEY := v2|$(call _NSF_ENC,$(NSF_TITLE))|$(call _NSF_ENC,$(NSF_ARTIST))|$(call _NSF_ENC,$(NSF_COPYRIGHT))|$(call _NSF_ENC,$(NSF_NTSC_PERIOD))|$(call _NSF_ENC,$(XASM))|$(call _NSF_ENC,$(XLNK))|end
 
 # Per-target flag/metadata checks: read-only at parse time and isolated from
 # $(BINFILE) so NSF-only option changes never force a ROM rebuild.
@@ -73,6 +82,7 @@ $(NSF_DRIVER_OBJ): $(NSF_DRIVER_SRC) $(SOUND_DEPS) $(SOUND_SWITCH_INC)
 $(NSFFILE): export NSF_TITLE := $(NSF_TITLE)
 $(NSFFILE): export NSF_ARTIST := $(NSF_ARTIST)
 $(NSFFILE): export NSF_COPYRIGHT := $(NSF_COPYRIGHT)
+$(NSFFILE): export NSF_NTSC_PERIOD := $(NSF_NTSC_PERIOD)
 $(NSFFILE): export NSF_XASM := $(XASM)
 $(NSFFILE): export NSF_XLNK := $(XLNK)
 

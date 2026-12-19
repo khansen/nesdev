@@ -1,0 +1,178 @@
+{
+  "format": "nesdev-music-projects-v1",
+  "original_nine": [
+    "bob-omb-battlefield",
+    "dire-dire-docks",
+    "is-it-scary",
+    "live-and-learn",
+    "mega-jean-trooper",
+    "merry-xmas-everybody",
+    "there-must-be-an-angel",
+    "welcome-to-paradise",
+    "wishmaster"
+  ],
+  "projects": {
+    "bob-omb-battlefield": {
+      "rom": "BobOmbBattlefield.nes",
+      "nsf": "BobOmbBattlefield.nsf",
+      "title": "Bob-Omb Battlefield",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": ["A", "B"]
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "dire-dire-docks": {
+      "rom": "DireDireDocks.nes",
+      "nsf": "DireDireDocks.nsf",
+      "title": "Dire, Dire Docks",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 62976,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": ["A", "B"]
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "is-it-scary": {
+      "rom": "IsItScary.nes",
+      "nsf": "IsItScary.nsf",
+      "title": "Is It Scary",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": ["A", "B"]
+      },
+      "note_callback": false,
+      "uses_gfx_tools": true
+    },
+    "live-and-learn": {
+      "rom": "LiveAndLearn.nes",
+      "nsf": "LiveAndLearn.nsf",
+      "title": "Live and Learn",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": false,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": []
+      },
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "mega-jean-trooper": {
+      "rom": "MegaJeanTrooper.nes",
+      "nsf": "MegaJeanTrooper.nsf",
+      "title": "Mega Jean Trooper",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": true,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "merry-xmas-everybody": {
+      "rom": "MerryXmasEverybody.nes",
+      "nsf": "MerryXmasEverybody.nsf",
+      "title": "Merry Xmas Everybody",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": ["A", "B"]
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "there-must-be-an-angel": {
+      "rom": "ThereMustBeAnAngel.nes",
+      "nsf": "ThereMustBeAnAngel.nsf",
+      "title": "There Must Be an Angel",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": false,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "welcome-to-paradise": {
+      "rom": "WelcomeToParadise.nes",
+      "nsf": "WelcomeToParadise.nsf",
+      "title": "Welcome to Paradise",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": false,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "wishmaster": {
+      "rom": "Wishmaster.nes",
+      "nsf": "Wishmaster.nsf",
+      "title": "Wishmaster",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 62720,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": true,
+      "controls": {
+        "tonal": {"up": 0, "down": 1, "left": 2, "right": 3},
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    }
+  }
+}

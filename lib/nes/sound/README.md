@@ -174,4 +174,10 @@ python3 lib/nes/sound/tools/verify_sound.py test-mixer-reset --root .
 
 # Build hygiene (fresh, incremental, dry-run/query safety, concurrent -j, header/flag invalidation, atomic xm2nes recipes)
 python3 lib/nes/sound/tools/verify_sound.py test-build-hygiene --root .
+
+# NSF build, header, layout, metadata, dependency, cleanup, and failure-safety tests
+python3 lib/nes/sound/tools/test_nsf.py test-build --root .
+
+# NSF tick-by-tick FCEUX playback verification against a validated ROM capture (plus negative controls)
+python3 lib/nes/sound/tools/test_nsf.py test-playback --root . --rom-capture "$out/capture" --negative-controls
 ```

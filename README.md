@@ -11,9 +11,10 @@
 ## Continuous integration
 
 [CI](.github/workflows/ci.yml) builds pinned [development tools](scripts/ci/build-tools.sh),
-regenerates all eleven song includes and builds all nine ROMs on Ubuntu and macOS.
-Ubuntu also runs the [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
-under FCEUX.
+regenerates all eleven song includes, builds all nine ROMs and nine NSFs, and checks
+NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
+[sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
+for both ROMs and NSFs under FCEUX.
 
 ## Video recordings
 

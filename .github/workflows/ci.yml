@@ -58,6 +58,11 @@ jobs:
         run: |
           python3 -u lib/nes/sound/tools/verify_sound.py test-build-hygiene --root . \
             2>&1 | tee "$RUNNER_TEMP/nesdev-ci/build.log"
+      - name: Build all NSFs and check headers, metadata and build hygiene
+        run: |
+          python3 -u lib/nes/sound/tools/test_nsf.py test-build --root . \
+            --json-out "$RUNNER_TEMP/nesdev-ci/nsf-build.json" \
+            2>&1 | tee "$RUNNER_TEMP/nesdev-ci/nsf-build.log"
       - name: Test effects, mixer reset and playback controls in FCEUX
         if: runner.os == 'Linux'
         env:
@@ -85,6 +90,10 @@ jobs:
             })' "$capture/summary.json" > "$actual"
           diff -u lib/nes/sound/tests/playback.json "$actual"
           jq -e 'all(.[]; .missed_nmi_count == 0)' "$actual"
+          xvfb-run -a python3 -u lib/nes/sound/tools/test_nsf.py test-playback \
+            --root . --rom-capture "$capture" --workers 2 --negative-controls \
+            --json-out "$RUNNER_TEMP/nesdev-ci/nsf-playback.json" \
+            2>&1 | tee "$RUNNER_TEMP/nesdev-ci/nsf-playback.log"
       - name: Upload logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

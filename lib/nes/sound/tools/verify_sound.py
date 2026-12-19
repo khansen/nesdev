@@ -159,8 +159,11 @@ def _known_clean_targets(pdir: str) -> set:
     for kind, kv in cmds:
         if kind in ("link", "output") and "file" in kv:
             targets.add(kv["file"])
+            if kind == "output" and kv["file"].endswith(".nes"):
+                targets.add(kv["file"][:-4] + ".nsf")
         elif kind == "copy" and kv.get("file") == "packchr.chr":
             has_packchr = True
+    targets.add("nsf.o")
     removals = set(targets) | {".sound_flags", ".sound_flags.tmp"}
     for t in targets:
         removals.add(f".{t}.flags")

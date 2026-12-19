@@ -102,11 +102,16 @@ sound.o: $(SHARED_SOUND_DIR)/sound.asm $(SOUND_DEPS)
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
-# Consumers that include shared sound headers.
-main.o: $(SOUND_HDRS)
+SOUND_SWITCH_INC := $(SHARED_SOUND_DIR)/song-switch.inc
+
+# Consumers that include shared sound or common headers.
+main.o: $(SOUND_HDRS) $(SOUND_SWITCH_INC)
+tablecall.o: $(BASESRCDIR)/common/ptr.h
+
+include $(SHARED_NES_LIB)/nsf.mk
 
 # Remove only generated build products and per-target flag stamps (preserving song*.inc
 # and any unrelated hidden files).
 .PHONY: clean-build
 clean-build:
-	-rm -f $(BINFILE) $(OBJS) $(SOUND_FLAGS_FILE) $(CLEAN_EXTRA_OUTPUTS)
+	-rm -f $(BINFILE) $(OBJS) $(SOUND_FLAGS_FILE) $(NSF_CLEAN_FILES) $(CLEAN_EXTRA_OUTPUTS)

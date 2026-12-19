@@ -38,17 +38,16 @@ portamento direction and arpeggio position. A delay of zero starts vibrato
 on the first tick. A repeated vibrato command on a held note reloads the
 delay and preserves the waveform phase.
 
-### Opt-in arpeggio phase trials (Step 7b)
+### Arpeggio phase
 
-- `-DSOUND_ISOLATE_VIBRATO_SET_PERIOD`: split `write_period` out of `arpeggio_tick` so `vibrato_tick` does not advance `arpeggio.pos`
-- `-DSOUND_ARPEGGIO_RESET_FRESH`: reset `arpeggio.pos` to `0` on fresh arpeggio triggers (entering `ARPEGGIO_EFFECT` from another effect or on a new note) while preserving phase on repeated `$E5` commands on held notes
-- `-DSOUND_ARPEGGIO_RESET_CMD`: reset `arpeggio.pos` to `0` on every `$E5` command (including repeated commands on held notes) and on new notes; takes precedence over `-DSOUND_ARPEGGIO_RESET_FRESH` if both are defined
+Vibrato leaves the arpeggio position unchanged. New notes and repeated
+arpeggio commands continue the cycle unless the instrument is reselected.
+See [Arpeggio phase and Game Boy compatibility](arpeggio.md) for the
+decision, test pattern and instructions to reproduce the deferred reset
+policies (7b-2 and 7b-3).
 
-`music/dire-dire-docks` has 9 bytes free before the fixed DMC data at
-`$F600`, or 5 bytes with `SOUND_ISOLATE_VIBRATO_SET_PERIOD`. Either reset
-policy exceeds this space. To test a reset policy in that project, move
-`periodtable.o` (150 bytes) after `dmcdata.o` in `music/dire-dire-docks/link.s`.
-It fits in the 233-byte gap at `$FF11–$FFF9` without moving the samples.
+Dire, Dire Docks has five bytes free before the fixed DMC samples at
+`$F600` with this behavior.
 
 ## Verification Harness
 
@@ -66,8 +65,9 @@ example under `../nesdev-worktrees/evidence/`).
 ### CI playback reference
 
 [playback.json](tests/playback.json) records the approved playback of the nine
-ROMs with the corrected Wishmaster ending, common effect handler and
-instrument vibrato delay. The [CI workflow](../../../.github/workflows/ci.yml) compares
+ROMs with the corrected Wishmaster ending, common effect handler, instrument
+vibrato delay and arpeggio phase preserved during vibrato. The
+[CI workflow](../../../.github/workflows/ci.yml) compares
 each song's frame range and sample starts, plus hashes of the sequencer state,
 ordered APU writes, write timing and DMC events. A missed NMI also fails CI.
 
@@ -126,7 +126,7 @@ python3 lib/nes/sound/tools/verify_sound.py compare \
 ### Targeted Verification Suites
 
 ```sh
-# Synthetic 6502/FCEUX unit tests for note cuts, vibrato delay (0 and nonzero), and arpeggio phase policies
+# Synthetic 6502/FCEUX unit tests for note cuts, vibrato delay (0 and nonzero), and arpeggio continuity
 python3 lib/nes/sound/tools/test_effects.py
 
 # Negative controls (proves CLI rejection of shifts, missing DMC/WAV, dropped songs, bad refs)

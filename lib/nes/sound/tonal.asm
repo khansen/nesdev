@@ -45,29 +45,10 @@ play_note_callback .ptr
     and     #$0F
     bcs     is_other_command
     ; set effect + param
-.ifndef SOUND_ARPEGGIO_RESET_CMD
-.ifdef SOUND_ARPEGGIO_RESET_FRESH
-    ldy     mixer.tonals.effect.kind,x
-    sta     mixer.tonals.effect.kind,x
-    ora     #0
-    beq     +
-    tya
-    pha
-.else
     sta     mixer.tonals.effect.kind,x
     beq     +
-.endif
-.else
-    sta     mixer.tonals.effect.kind,x
-    beq     +
-.endif
     jsr     fetch_pattern_byte
     sta     mixer.tonals.effect.slide.amount,x      ; this is a union
-.ifndef SOUND_ARPEGGIO_RESET_CMD
-.ifdef SOUND_ARPEGGIO_RESET_FRESH
-    pla
-.endif
-.endif
     jsr     init_effect_state
   + sec
     rts
@@ -79,7 +60,7 @@ play_note_callback .ptr
     rts
 
     is_set_speed_command:
-    and     #$0F ; new speed - 1 in lower 4 bits
+    and     #$0F ; literal speed before the optional extra tick
 .ifndef NO_SPEED_ADJUSTMENT
     adc     #1
 .endif
@@ -119,28 +100,8 @@ play_note_callback .ptr
     sta     mixer.tonals.effect.vibrato.pos,x        ; reset vibrato position
     jsr     load_instrument_vibrato_delay
     sta     mixer.tonals.effect.vibrato.counter,x          ; reset vibrato delay
-.ifdef SOUND_ARPEGGIO_RESET_CMD
-    ldy     mixer.tonals.effect.kind,x
-    cpy     #ARPEGGIO_EFFECT
-    bne     @@no_note_arp_c
-    lda     #0
-    sta     mixer.tonals.effect.arpeggio.pos,x
-    @@no_note_arp_c:
-    pla
-.else
-.ifdef SOUND_ARPEGGIO_RESET_FRESH
-    ldy     mixer.tonals.effect.kind,x
-    cpy     #ARPEGGIO_EFFECT
-    bne     @@no_note_arp_f
-    lda     #0
-    sta     mixer.tonals.effect.arpeggio.pos,x
-    @@no_note_arp_f:
-    pla
-.else
     pla
     ldy     mixer.tonals.effect.kind,x
-.endif
-.endif
     cpy     #PORTAMENTO_EFFECT  ; if slide parameter present...
     beq     init_slide          ; ... slide from old to new note
 ; no slide, set new period immediately
@@ -232,23 +193,12 @@ set_instr_command:
     iny
     lda     [instrument_table],y
     sta     mixer.tonals.square.duty_ctrl,x ; this is a union
-.ifndef SOUND_ARPEGGIO_RESET_CMD
-.ifdef SOUND_ARPEGGIO_RESET_FRESH
-    lda     #0
-.endif
-.endif
     jmp     init_effect_state
 .endp
 
 ; Initializes effect-specific state for mixer.tonals.effect.kind,x.
 ; Params:   X = offset of tonal channel
-;           (if SOUND_ARPEGGIO_RESET_FRESH without CMD: A = previous effect kind)
 .proc init_effect_state
-.ifndef SOUND_ARPEGGIO_RESET_CMD
-.ifdef SOUND_ARPEGGIO_RESET_FRESH
-    tay
-.endif
-.endif
     lda     mixer.tonals.effect.kind,x
     cmp     #VIBRATO_EFFECT
     bne     @@not_vib
@@ -262,22 +212,6 @@ set_instr_command:
     sta     mixer.tonals.effect.vibrato.pos,x
     rts
     @@not_cut:
-.ifdef SOUND_ARPEGGIO_RESET_CMD
-    cmp     #ARPEGGIO_EFFECT
-    bne     @@done
-    lda     #0
-    sta     mixer.tonals.effect.arpeggio.pos,x
-.else
-.ifdef SOUND_ARPEGGIO_RESET_FRESH
-    cmp     #ARPEGGIO_EFFECT
-    bne     @@done
-    cpy     #ARPEGGIO_EFFECT
-    beq     @@done
-    lda     #0
-    sta     mixer.tonals.effect.arpeggio.pos,x
-.endif
-.endif
-    @@done:
     rts
 .endp
 

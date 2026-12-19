@@ -14,7 +14,7 @@
       }
     ],
     "state_sha256": "4c9756ad06ce609002d8937d1f0ad760df14d5bb601f74e67e6816093892d250",
-    "timed_writes_sha256": "a2d5aff584eee9df353b953f4c2060f5d59667808870b599baa7d25ff00aeb0a"
+    "timed_writes_sha256": "b1395de1352919abe758dcbbbae57fb0b4559ddcc54bde57d99a45c75d20c50a"
   },
   "dire-dire-docks": {
     "dmc_events_sha256": "f4da00ba6af86019952f21c9c5e9314ba74ef36a4e5d6b8c072823397b2be010",
@@ -31,7 +31,7 @@
       }
     ],
     "state_sha256": "8c64893378270dc88189aaebde652d4939348f9951376e6edf6ff12201e962ee",
-    "timed_writes_sha256": "f270143073addf6b9ebb232ce9add984a335fd170749b94e9ace9d5659507fb3"
+    "timed_writes_sha256": "68261ecc5bb0af1165bda8513f77d69db51e7b0c08570dd0d072961ecb1a2542"
   },
   "is-it-scary": {
     "dmc_events_sha256": "8c6f549befaa8d2f55704225ea26fb6749ad71e736ab5debe9e3fe7a32668135",
@@ -48,13 +48,13 @@
       }
     ],
     "state_sha256": "9209a091c673a2769247ba9c557ee31175219274a86a893616ab15577d464848",
-    "timed_writes_sha256": "50d10ab8a0884180a32a2ade67c7ebe7963da6f5babe034366f45a14eadb2f62"
+    "timed_writes_sha256": "f20195cd37f7780e19941732ec05cf1af099088dca2bd6e04b5129358e9c4e23"
   },
   "live-and-learn": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "frames": 14997,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "de37a00c360df0dc463de164e9eb548e0c393bed4beb6ce38111aa4d146e381e",
+    "ordered_apu_sha256": "7c8e8e89d81cbfed31ce183b38a83403bb25cf61c1c53fe8f403677c34151292",
     "passes": [
       {
         "dmc_starts": 0,
@@ -65,7 +65,7 @@
       }
     ],
     "state_sha256": "d80e2f4028e543d144e991b7863cc40aec34587c86c4ffc497170805c84125fd",
-    "timed_writes_sha256": "e71ddbfb34e75619f6cd513a1e5bc2cddbfc655e55302995f4983864b5005cec"
+    "timed_writes_sha256": "fb2575cf53b4605ca425e056db317f84d3e06cd1566d2f33915dab0ff9a315ed"
   },
   "mega-jean-trooper": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -89,7 +89,7 @@
       }
     ],
     "state_sha256": "1b66141386fbb3a7b3407861f35e7db03a8ae45568d821da05a565b6854e6069",
-    "timed_writes_sha256": "9a194c3ccc9b19c553601683d9dcd1cc6b4bd5ba2cefc37553831807ef861a2e"
+    "timed_writes_sha256": "660333a447c5d49a0dc2da99aac9efca87297ee7d98e6aea1a7cbd5fcb327a5b"
   },
   "merry-xmas-everybody": {
     "dmc_events_sha256": "10e764e71109818e243d38e510ed9ba0955399e68db165c1e1c35dfa3f3384a2",
@@ -106,7 +106,7 @@
       }
     ],
     "state_sha256": "7399bb587aee87f1068f479258d8baeac2e58fddd107929bbef1864e8ccd5ab7",
-    "timed_writes_sha256": "9323f268227eb9ada6924585ea406aef6538b270a2bbd1b62ec80566ffed34f7"
+    "timed_writes_sha256": "ded2483ed0466e0a356a331636fbf6bfcdb04b4f733c02d3a7230b4fdf27e075"
   },
   "there-must-be-an-angel": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -123,7 +123,7 @@
       }
     ],
     "state_sha256": "c971c6e7c3b1976909213e34498c3305fb656efc6b0bce10cdad94dac09e1187",
-    "timed_writes_sha256": "e1897d5bc0b0f156dcc9252f7a9d8e67ab8a0745171546799e8642ab255edac3"
+    "timed_writes_sha256": "974b9b612edfc818b5aa805d60e22c72d8e9e9fedaae668dc40b6ac291902d1b"
   },
   "welcome-to-paradise": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -140,13 +140,13 @@
       }
     ],
     "state_sha256": "9563648c077477fc7f34f4288ed1ebabfab798513a3669fe29dbd3f9a9718b10",
-    "timed_writes_sha256": "52628c87e9da6fdec3d8c41d109c9f3f4b84a9ba31a8f440e7541a1187d5db65"
+    "timed_writes_sha256": "636d026471e7dec688d1992b75713abf8a438d826d94df9bc9a054ce630f4f17"
   },
   "wishmaster": {
     "dmc_events_sha256": "b3404166e8049dc8e224f675d642791f4fd4090ee7466681605ff39bd30ef728",
     "frames": 16005,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "1845dece4ff1afde7ebccdc969e95b5b8a88c70c9e48332f6c0de9e34587da9e",
+    "ordered_apu_sha256": "c17ad2814aeea50f937e2b9ca74d605e17dba3aa1684000b083633618fb9e2d4",
     "passes": [
       {
         "dmc_starts": 914,
@@ -164,6 +164,6 @@
       }
     ],
     "state_sha256": "645ffcf3fdcd8a7a807d3697e9fa27253dc90b5c5af55d87a015e431f7c979ac",
-    "timed_writes_sha256": "5c3285bb446171eb28a2aa00f4243a73c38d0fdc1ebdfa4499d0d3163dc61803"
+    "timed_writes_sha256": "583820f03567db6bc35238bef24377c86d93842d83a8bf9c4076976c70508b23"
   }
 }

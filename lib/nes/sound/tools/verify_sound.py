@@ -2066,7 +2066,7 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
     #    to verify dry-run/query safety, same-second switching, partial rebuilds, and retries.
     test_proj = "bob-omb-battlefield"
     pdir = os.path.join(root, "music", test_proj)
-    alt_flag_arg = "EXTRA_AFLAGS=-DSOUND_ARPEGGIO_RESET_FRESH"
+    alt_flag_arg = "EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT"
 
     # 4b) Dry-run (make -n) and query (make -q) with changed flags MUST NOT delete or modify any files!
     before_snap = _snapshot_dir(pdir)

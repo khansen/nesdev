@@ -42,9 +42,10 @@ delay and preserves the waveform phase.
 
 Vibrato leaves the arpeggio position unchanged. New notes and repeated
 arpeggio commands continue the cycle unless the instrument is reselected.
-See [Arpeggio phase and Game Boy compatibility](arpeggio.md) for the
-decision, test pattern and instructions to reproduce the deferred reset
-policies (7b-2 and 7b-3).
+See [Arpeggio phase](arpeggio.md) for the test pattern and instructions
+to reproduce the deferred reset policies (7b-2 and 7b-3). The
+[Game Boy comparison](arpeggio.md#nes-and-game-boy-playback-differences)
+covers effect state, row timing, command decoding and channel support.
 
 Dire, Dire Docks has five bytes free before the fixed DMC samples at
 `$F600` with this behavior.

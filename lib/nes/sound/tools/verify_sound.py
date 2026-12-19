@@ -1647,7 +1647,11 @@ def _recompute_trace_digests(rows: List[dict]) -> Tuple[str, str, str]:
     return h_ordered_apu.hexdigest(), h_timed_writes.hexdigest(), h_state.hexdigest()
 
 
-def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> dict:
+def run_negative_controls(
+    capture_dir: str,
+    repo_dir: Optional[str] = None,
+    fceux: str = DEFAULT_FCEUX,
+) -> dict:
     """Prove the real CLI verifier rejects:
     1) 1-frame shift
     2) missing DMC sample start
@@ -1658,6 +1662,7 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
     7) skipped project in summary
     8) build-reference invalid ref without deleting an existing directory
     9) build-reference non-empty destination directory
+    10-14) build-reference positive export and capture destination/race safety
     """
     summary_p = os.path.join(capture_dir, "summary.json")
     with open(summary_p, "r", encoding="utf-8") as f:
@@ -1677,9 +1682,10 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
         orig_rows = list(csv.DictReader(f))
 
     script_path = os.path.abspath(__file__)
+    cli_base = [sys.executable, script_path, "--fceux", fceux]
 
     def _run_cli_compare(cand_dir: str, mode: str, projs: Optional[str] = None) -> subprocess.CompletedProcess:
-        cmd = [sys.executable, script_path, "compare", "--ref", capture_dir, "--cand", cand_dir, "--mode", mode]
+        cmd = cli_base + ["compare", "--ref", capture_dir, "--cand", cand_dir, "--mode", mode]
         if projs:
             cmd.extend(["--projects", projs])
         return subprocess.run(cmd, capture_output=True, text=True)
@@ -1710,14 +1716,44 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
 
     outcomes = {}
     with tempfile.TemporaryDirectory(prefix="neg_ctrl_") as td:
-        # 1) One-frame shift (insert blank frame at frame 11 and drop last)
+        # 0) Baseline check: unmutated copy of capture_dir MUST pass compare cleanly
+        #    in both exact-audio and exact-rom so an invalid reference cannot cause
+        #    false-positive mutation detections below.
+        baseline_dir = _make_mutated_capture(td, "baseline_unmutated")
+        baseline_scopes = [proj]
+        if "wishmaster" in summary["projects"] and "wishmaster" != proj:
+            baseline_scopes.append("wishmaster")
+        if len(summary["projects"]) == len(PROJECTS):
+            baseline_scopes.append(None)  # full 9-project suite
+        for bscope in baseline_scopes:
+            for bmode in ("exact-audio", "exact-rom"):
+                bres = _run_cli_compare(baseline_dir, bmode, bscope)
+                if bres.returncode != 0:
+                    raise RuntimeError(
+                        f"Reference capture failed unmutated baseline compare "
+                        f"(mode={bmode}, projects={bscope or 'ALL'}, rc={bres.returncode}): "
+                        f"{(bres.stderr or bres.stdout).strip()}"
+                    )
+        outcomes["unmutated_baseline_valid"] = {"verified": True, "project": proj}
+
+        # 1) One-frame shift (insert blank frame at frame 11, keeping full post-return tail)
         shifted = copy.deepcopy(orig_rows)
         shifted.insert(10, {"frame": "11", "song": "1", "order_pos": "1", "row": "0", "tick": "1", "speed": "5", "ordered_writes": ""})
-        shifted = shifted[: len(orig_rows)]
         for i, r in enumerate(shifted):
             r["frame"] = str(i + 1)
-        # Keep dmc_events aligned with shifted trace so failure is specifically the shift diff
-        def _sync_dmc(mdir, msum, ent):
+        # Keep pass boundaries and dmc_events internally consistent with the shifted trace
+        # so failure is specifically the ref-vs-cand 1-frame shift comparison diff.
+        def _sync_shift(mdir, msum, ent):
+            if ent.get("wrap_or_return", 0) >= 11:
+                ent["wrap_or_return"] += 1
+            if ent.get("switch_1_to_2", 0) >= 11:
+                ent["switch_1_to_2"] += 1
+            for p in ent["passes"]:
+                if p["first_frame"] >= 11:
+                    p["first_frame"] += 1
+                if p["last_frame"] >= 11:
+                    p["last_frame"] += 1
+                p["frames"] = p["last_frame"] - p["first_frame"] + 1
             frames_1f = [
                 int(r["frame"]) for r in shifted
                 if any(t.startswith("4015=1F@") for t in (r["ordered_writes"].split() if r["ordered_writes"] else []))
@@ -1726,9 +1762,11 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
             ent["dmc_total_starts"] = len(frames_1f)
             for p in ent["passes"]:
                 p["dmc_starts"] = sum(1 for fr in frames_1f if p["first_frame"] <= fr <= p["last_frame"])
-        mdir = _make_mutated_capture(td, "shift", shifted, _sync_dmc)
+        mdir = _make_mutated_capture(td, "shift", shifted, _sync_shift)
         res = _run_cli_compare(mdir, "exact-audio", proj)
-        assert res.returncode != 0, f"CLI failed to detect 1-frame shift: {res.stdout}\n{res.stderr}"
+        assert res.returncode != 0 and "Comparison failed in mode exact-audio" in (res.stdout + res.stderr), (
+            f"CLI failed to detect 1-frame shift: {res.stdout}\n{res.stderr}"
+        )
         outcomes["one_frame_shift"] = {"detected": True, "cli_rc": res.returncode}
 
         # 2) Missing DMC sample start (remove first 4015=1F write + drop 1 dmc event)
@@ -1750,7 +1788,9 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
                     p["dmc_starts"] -= 1
         mdir = _make_mutated_capture(td, "no_dmc", no_dmc, _drop_first_dmc)
         res = _run_cli_compare(mdir, "exact-audio", proj)
-        assert res.returncode != 0, f"CLI failed to detect missing DMC start: {res.stdout}\n{res.stderr}"
+        assert res.returncode != 0 and "Comparison failed in mode exact-audio" in (res.stdout + res.stderr), (
+            f"CLI failed to detect missing DMC start: {res.stdout}\n{res.stderr}"
+        )
         outcomes["missing_sample_start"] = {"detected": True, "cli_rc": res.returncode, "removed_frame": removed_fr}
 
         # 3) Extra APU register write (append extra 4003=00@6500 on frame 15)
@@ -1758,14 +1798,18 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
         extra_w[14]["ordered_writes"] = (extra_w[14]["ordered_writes"] + " 4003=00@6500").strip()
         mdir = _make_mutated_capture(td, "extra_write", extra_w)
         res = _run_cli_compare(mdir, "exact-audio", proj)
-        assert res.returncode != 0, f"CLI failed to detect extra register write: {res.stdout}\n{res.stderr}"
+        assert res.returncode != 0 and "Comparison failed in mode exact-audio" in (res.stdout + res.stderr), (
+            f"CLI failed to detect extra register write: {res.stdout}\n{res.stderr}"
+        )
         outcomes["extra_register_write"] = {"detected": True, "cli_rc": res.returncode}
 
         # 4) Truncated trace (row count < claimed frames)
         trunc = copy.deepcopy(orig_rows[:-5])
         mdir = _make_mutated_capture(td, "trunc", trunc, lambda d, s, e: e.__setitem__("frames", len(orig_rows)))
         res = _run_cli_compare(mdir, "exact-audio", proj)
-        assert res.returncode != 0, f"CLI failed to detect truncated trace: {res.stdout}\n{res.stderr}"
+        assert res.returncode != 0 and "trace frame count mismatch" in (res.stdout + res.stderr), (
+            f"CLI failed to detect truncated trace: {res.stdout}\n{res.stderr}"
+        )
         outcomes["truncated_trace"] = {"detected": True, "cli_rc": res.returncode}
 
         # 5) Missing WAV artifact while keeping summary intact -> MUST fail in BOTH exact-audio and exact-rom!
@@ -1776,8 +1820,12 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
         mdir = _make_mutated_capture(td, "missing_wav", None, _rm_wav)
         res_aud = _run_cli_compare(mdir, "exact-audio", proj)
         res_rom = _run_cli_compare(mdir, "exact-rom", proj)
-        assert res_aud.returncode != 0, f"exact-audio missed missing WAV! {res_aud.stdout}\n{res_aud.stderr}"
-        assert res_rom.returncode != 0, f"exact-rom missed missing WAV! {res_rom.stdout}\n{res_rom.stderr}"
+        assert res_aud.returncode != 0 and "missing WAV artifact" in (res_aud.stdout + res_aud.stderr), (
+            f"exact-audio missed missing WAV! {res_aud.stdout}\n{res_aud.stderr}"
+        )
+        assert res_rom.returncode != 0 and "missing WAV artifact" in (res_rom.stdout + res_rom.stderr), (
+            f"exact-rom missed missing WAV! {res_rom.stdout}\n{res_rom.stderr}"
+        )
         outcomes["missing_wav_artifact"] = {
             "detected": True,
             "exact_audio_rc": res_aud.returncode,
@@ -1793,8 +1841,12 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
             mdir = _make_mutated_capture(td, "drop_song2", None, _drop_song2)
             res_aud = _run_cli_compare(mdir, "exact-audio", "wishmaster")
             res_rom = _run_cli_compare(mdir, "exact-rom", "wishmaster")
-            assert res_aud.returncode != 0, f"exact-audio missed dropped song 2! {res_aud.stdout}\n{res_aud.stderr}"
-            assert res_rom.returncode != 0, f"exact-rom missed dropped song 2! {res_rom.stdout}\n{res_rom.stderr}"
+            assert res_aud.returncode != 0 and "invalid or incomplete song passes manifest" in (res_aud.stdout + res_aud.stderr), (
+                f"exact-audio missed dropped song 2! {res_aud.stdout}\n{res_aud.stderr}"
+            )
+            assert res_rom.returncode != 0 and "invalid or incomplete song passes manifest" in (res_rom.stdout + res_rom.stderr), (
+                f"exact-rom missed dropped song 2! {res_rom.stdout}\n{res_rom.stderr}"
+            )
             outcomes["dropped_song_from_manifest"] = {
                 "detected": True,
                 "exact_audio_rc": res_aud.returncode,
@@ -1807,7 +1859,9 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
                 msum["projects"].pop("wishmaster", None)
             mdir = _make_mutated_capture(td, "skip_proj", None, _drop_proj)
             res_skip = _run_cli_compare(mdir, "exact-audio")
-            assert res_skip.returncode != 0, f"CLI missed skipped project! {res_skip.stdout}\n{res_skip.stderr}"
+            assert res_skip.returncode != 0 and "Missing project wishmaster in candidate summary" in (res_skip.stdout + res_skip.stderr), (
+                f"CLI missed skipped project! {res_skip.stdout}\n{res_skip.stderr}"
+            )
             outcomes["skipped_project"] = {"detected": True, "cli_rc": res_skip.returncode}
 
         # 8 & 9) build-reference safety: invalid ref & non-empty destination must NEVER delete sentinel file
@@ -1820,7 +1874,7 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
                 f.write("DO NOT DELETE\n")
 
             res_badref = subprocess.run(
-                [sys.executable, script_path, "build-reference", "--repo", check_repo, "--ref", "nonexistent-ref-xyz-999", "--out", sentinel_dir],
+                cli_base + ["build-reference", "--repo", check_repo, "--ref", "nonexistent-ref-xyz-999", "--out", sentinel_dir],
                 capture_output=True, text=True,
             )
             assert res_badref.returncode != 0, "build-reference accepted invalid ref!"
@@ -1830,7 +1884,7 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
             outcomes["build_ref_invalid_ref_safe"] = {"detected": True, "sentinel_preserved": True}
 
             res_nonempty = subprocess.run(
-                [sys.executable, script_path, "build-reference", "--repo", check_repo, "--ref", "HEAD", "--out", sentinel_dir],
+                cli_base + ["build-reference", "--repo", check_repo, "--ref", "HEAD", "--out", sentinel_dir],
                 capture_output=True, text=True,
             )
             assert res_nonempty.returncode != 0, "build-reference overwrote non-empty directory!"
@@ -1851,7 +1905,7 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
                 if precreate:
                     os.makedirs(ref_out)
                 res_ok = subprocess.run(
-                    [sys.executable, script_path, "build-reference", "--repo", check_repo,
+                    cli_base + ["build-reference", "--repo", check_repo,
                      "--ref", "HEAD", "--projects", req_projs, "--out", ref_out],
                     capture_output=True, text=True,
                 )
@@ -1875,7 +1929,7 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
                 f.write("UNRELATED USER FILE\n")
             for extra in ([], ["--overwrite"]):
                 res_cap = subprocess.run(
-                    [sys.executable, script_path, "capture", "--root", built_export,
+                    cli_base + ["capture", "--root", built_export,
                      "--projects", "mega-jean-trooper", "--no-wav", "--out", dummy_cap] + extra,
                     capture_output=True, text=True,
                 )
@@ -1891,7 +1945,7 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
                 _copy_capture_tree(capture_dir, full_copy)
                 for extra in ([], ["--overwrite"]):
                     res_sub = subprocess.run(
-                        [sys.executable, script_path, "capture", "--root", built_export,
+                        cli_base + ["capture", "--root", built_export,
                          "--projects", "mega-jean-trooper", "--no-wav", "--out", full_copy] + extra,
                         capture_output=True, text=True,
                     )
@@ -1907,7 +1961,7 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
                 parent = os.path.dirname(out_dir)
                 before_stages = {f for f in os.listdir(parent) if f.startswith(".capture_stage_")}
                 proc = subprocess.Popen(
-                    [sys.executable, script_path, "capture", "--root", built_export,
+                    cli_base + ["capture", "--root", built_export,
                      "--projects", "mega-jean-trooper", "--no-wav", "--out", out_dir] + extra_args,
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                 )
@@ -1942,14 +1996,14 @@ def run_negative_controls(capture_dir: str, repo_dir: Optional[str] = None) -> d
             # (b) Valid single-project capture with --overwrite: seed valid capture first, then inject README.txt mid-run
             race_ow = os.path.join(td, "race_overwrite_out")
             seed_res = subprocess.run(
-                [sys.executable, script_path, "capture", "--root", built_export,
+                cli_base + ["capture", "--root", built_export,
                  "--projects", "mega-jean-trooper", "--no-wav", "--out", race_ow],
                 capture_output=True, text=True,
             )
             assert seed_res.returncode == 0, f"Failed to seed valid single-project capture: {seed_res.stderr}"
             # Verify clean --overwrite succeeds when untouched
             ow_ok = subprocess.run(
-                [sys.executable, script_path, "capture", "--root", built_export,
+                cli_base + ["capture", "--root", built_export,
                  "--projects", "mega-jean-trooper", "--no-wav", "--overwrite", "--out", race_ow],
                 capture_output=True, text=True,
             )
@@ -2646,7 +2700,7 @@ def cmd_test_controls(args: argparse.Namespace) -> None:
 
 
 def cmd_test_negative(args: argparse.Namespace) -> None:
-    res = run_negative_controls(args.capture, args.repo)
+    res = run_negative_controls(args.capture, args.repo, fceux=args.fceux)
     for k, v in res.items():
         print(f"DETECTED {k:28s}: {v}")
     if args.json_out:

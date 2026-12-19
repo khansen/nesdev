@@ -15,6 +15,7 @@
 
 .codeseg
 
+.public sound_init
 .public start_song
 .public maybe_start_song
 .public update_sound
@@ -32,6 +33,12 @@
 ; engine. It must be a table of pointers to the songs that can be
 ; played.
 .extrn song_table:ptr
+
+; Initializes the sound engine once at startup.
+
+.proc sound_init
+    jmp mixer_reset
+.endp
 
 ; Updates sound. Call once a frame.
 
@@ -55,12 +62,7 @@
     lda song_table.hi,y
     tay
     pla
-.ifdef SOUND_RESET_MIXER_IN_START_SONG
-    jsr sequencer_load
-    jmp mixer_reset
-.else
     jmp sequencer_load
-.endif
 .endp
 
 .proc pause_music

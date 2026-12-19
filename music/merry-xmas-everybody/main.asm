@@ -36,7 +36,7 @@ objects_arena .object[MAX_OBJECTS]
 
 .extrn screen_on:proc
 .extrn set_play_note_callback:proc
-.extrn mixer_reset:proc
+.extrn sound_init:proc
 .extrn start_song:proc
 .extrn set_palette:proc
 .extrn write_palette:proc
@@ -70,7 +70,7 @@ objects_arena .object[MAX_OBJECTS]
 
     ldcay noop
     jsr set_play_note_callback
-    jsr mixer_reset
+    jsr sound_init
     lda #1
     jsr start_song
 

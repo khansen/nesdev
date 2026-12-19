@@ -63,7 +63,11 @@ TC_SLOT pulsemod_tick     ; 9
     @@counter_ended:
 ; reset channel frequency
     lda     mixer.tonals.period_index,x
+.ifdef SOUND_ISOLATE_VIBRATO_SET_PERIOD
+    jsr     write_period
+.else
     jsr     set_period
+.endif
 
 ; get sine value
     lda     mixer.tonals.effect.vibrato.pos,x
@@ -238,11 +242,15 @@ vibrato_table:
     adc     mixer.tonals.period_index,x
 
     set_period:
+.ifdef SOUND_ISOLATE_VIBRATO_SET_PERIOD
+    jsr     write_period
+.else
     tay
     lda     period_table_lo,y
     sta     mixer.tonals.period.lo,x
     lda     period_table_hi,y
     sta     mixer.tonals.period.hi,x
+.endif
 
     inc     mixer.tonals.effect.arpeggio.pos,x
     lda     mixer.tonals.effect.arpeggio.pos,x
@@ -252,6 +260,17 @@ vibrato_table:
     sta     mixer.tonals.effect.arpeggio.pos,x
   + rts
 .endp
+
+.ifdef SOUND_ISOLATE_VIBRATO_SET_PERIOD
+.proc write_period
+    tay
+    lda     period_table_lo,y
+    sta     mixer.tonals.period.lo,x
+    lda     period_table_hi,y
+    sta     mixer.tonals.period.hi,x
+    rts
+.endp
+.endif
 
 ;------------------------[ Volume slide implementation ]--------------------------
 

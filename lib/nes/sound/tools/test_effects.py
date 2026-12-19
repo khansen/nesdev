@@ -8,6 +8,11 @@ and runs them in offscreen NTSC FCEUX to verify:
     covering EC0, repeated cuts, portamento -> held EC4, intervening rows
     before EC5, shared-state protection, counters above delay (both before
     cut command and directly in cut_tick), and biased groove rows (tick=255).
+  - Step 7 vibrato delay isolation (authored delay 0 and nonzero authored
+    delay 3 on held notes and new notes after portamento/arpeggio) and
+    arpeggio phase policies (default side effect, isolated set_period,
+    fresh-trigger reset preserving repeated held commands, and reset on
+    every arpeggio command).
 """
 
 from __future__ import annotations
@@ -400,6 +405,299 @@ emu.exit()
         return {"label": label, "rows_checked": len(by_row), "direct_gt_period": data["direct_gt_period"], "passed": True}
 
 
+VIBRATO_AND_ARP_HARNESS_ASM = r"""
+.include <common/ptr.h>
+.include <common/ldc.h>
+.include <sound/sound.h>
+.include <sound/mixer.h>
+.include <sound/track.h>
+
+.dataseg
+frame_done .byte
+
+.codeseg
+.public reset
+.public nmi
+.public irq
+.public song_table
+.public dmc_sample_table
+
+.extrn clear_ram:proc
+
+.proc reset
+    sei
+    cld
+    ldx #$FF
+    txs
+    lda #$00
+    sta $2000
+    sta $2001
+    lda #$40
+    sta $4017
+  - bit $2002
+    bpl -
+    jsr clear_ram
+  - bit $2002
+    bpl -
+
+    ldcay noop
+    jsr set_play_note_callback
+    jsr sound_init
+    lda #1
+    jsr start_song
+
+    lda #$80
+    sta $2000
+  loop:
+    lda frame_done
+    beq loop
+    lda #0
+    sta frame_done
+    jmp loop
+.endp
+
+.proc nmi
+    pha : txa : pha : tya : pha
+    jsr update_sound
+    lda #1
+    sta frame_done
+    pla : tay : pla : tax : pla
+    rti
+.endp
+
+.proc irq
+    rti
+.endp
+
+.proc noop
+    rts
+.endp
+
+dmc_sample_table:
+.db 0,0,0,0
+
+song_table:
+.dw 0
+.dw test_song
+
+test_env:
+.db $F0, $00, $01, $FF
+
+; Instrument 0: authored vibrato delay = 0
+; Instrument 1: authored vibrato delay = 3 (nonzero!)
+test_instruments:
+.dw test_env
+.db 0, 0, 0, 0, 0, 0
+.dw test_env
+.db 3, 0, 0, 0, 0, 0
+
+test_song:
+.db 0, 6
+.db $FF
+.db $FF
+.db $FF
+.db $FF
+.dw test_instruments
+.dw test_patterns
+.db 0, $FF
+
+test_patterns:
+.dw pat0
+
+pat0:
+.db 9
+; Rows 0..7 all active ($FF)
+.db $FF
+; Row 0: speed 5 ($C5), instr 0 ($B0), arp $37 ($E5,$37), note $24
+.db $C5, $B0, $E5, $37, $24
+; Row 1: held vibrato $73 ($E4,$73,$F3)
+.db $E4, $73, $F3
+; Row 2: held arpeggio $38 ($E5,$38,$F3)
+.db $E5, $38, $F3
+; Row 3: repeated held arpeggio $49 ($E5,$49,$F3)
+.db $E5, $49, $F3
+; Row 4: new note $24 with arpeggio $38 ($E5,$38,$24)
+.db $E5, $38, $24
+; Row 5: portamento $04 to note $18 ($E3,$04,$18)
+.db $E3, $04, $18
+; Row 6: new note $24 + vibrato $73 (instr 0, delay 0)
+.db $E4, $73, $24
+; Row 7: instr 1 (delay 3) + vibrato $73 + note $24
+.db $B1, $E4, $73, $24
+; Row 8 bitmask: row 8 active ($01)
+.db $01
+; Row 8: held vibrato $73 (instr 1, delay 3)
+.db $E4, $73, $F3
+.end
+"""
+
+
+def build_and_run_vibrato_arp_suite(flags: list[str], label: str, fceux_path: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix=f"vibarp_test_{label}_") as td:
+        with open(os.path.join(td, "header.bin"), "wb") as f:
+            f.write(INES_HEADER)
+        with open(os.path.join(td, "test_main.asm"), "w", encoding="utf-8") as f:
+            f.write(VIBRATO_AND_ARP_HARNESS_ASM)
+        with open(os.path.join(td, "link.s"), "w", encoding="utf-8") as f:
+            f.write(LINK_S)
+
+        inc_common_parent = os.path.dirname(COMMON_DIR)
+        inc_sound_parent = os.path.dirname(SOUND_DIR)
+        aflags = [
+            "xasm", "--debug",
+            f"-I{inc_sound_parent}",
+            f"-I{td}",
+            f"-I{inc_common_parent}",
+            "-DNO_SFX", "-DNO_DMC", "-DNO_SPEED_ADJUSTMENT",
+        ] + flags
+
+        sources = [
+            ("bitmasktable.o", os.path.join(COMMON_DIR, "bitmasktable.asm")),
+            ("tablecall.o", os.path.join(COMMON_DIR, "tablecall.asm")),
+            ("clearram.o", os.path.join(COMMON_DIR, "clearram.asm")),
+            ("vectors.o", os.path.join(COMMON_DIR, "vectors.asm")),
+            ("periodtable.o", os.path.join(SOUND_DIR, "periodtable.asm")),
+            ("volumetable.o", os.path.join(SOUND_DIR, "volumetable.asm")),
+            ("envelope.o", os.path.join(SOUND_DIR, "envelope.asm")),
+            ("effect.o", os.path.join(SOUND_DIR, "effect.asm")),
+            ("tonal.o", os.path.join(SOUND_DIR, "tonal.asm")),
+            ("mixer.o", os.path.join(SOUND_DIR, "mixer.asm")),
+            ("sequencer.o", os.path.join(SOUND_DIR, "sequencer.asm")),
+            ("sound.o", os.path.join(SOUND_DIR, "sound.asm")),
+            ("test_main.o", os.path.join(td, "test_main.asm")),
+        ]
+        for obj, src in sources:
+            res = subprocess.run(aflags + [src, "-o", os.path.join(td, obj)], capture_output=True, text=True)
+            if res.returncode != 0:
+                raise RuntimeError(f"[{label}] xasm failed on {src}:\n{res.stdout}\n{res.stderr}")
+        res = subprocess.run(["xlnk", "link.s"], cwd=td, capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"[{label}] xlnk failed:\n{res.stdout}\n{res.stderr}")
+
+        info = xorobj2.resolve_project(td)
+        syms = info["syms"]
+        tracks = syms["tracks"]
+        mixer = syms["mixer"]
+        off = info["track_offsets"]
+        row_addr = tracks + off["row"]
+        tick_addr = tracks + off["tick"]
+        ord_addr = tracks + off["order_pos"]
+        etick_addr = syms["effect_tick"]
+        out_json = os.path.join(td, "trace.json")
+
+        lua = f"""
+local rows = {{}}
+local pre_b5, pre_b6, pre_b7 = -1, -1, -1
+memory.registerexec({etick_addr}, 1, function()
+  if memory.getregister("x") == 0 then
+    pre_b5 = memory.readbyte({mixer + 5})
+    pre_b6 = memory.readbyte({mixer + 6})
+    pre_b7 = memory.readbyte({mixer + 7})
+  end
+end)
+
+emu.speedmode("maximum")
+for frame = 1, 70 do
+  pre_b5, pre_b6, pre_b7 = -1, -1, -1
+  emu.frameadvance()
+  local ord = memory.readbyte({ord_addr})
+  local row = memory.readbyte({row_addr})
+  local tick = memory.readbyte({tick_addr})
+  local per = memory.readbyte({mixer + 1}) + memory.readbyte({mixer + 2}) * 256
+  local kind = memory.readbyte({mixer + 3})
+  local b5 = memory.readbyte({mixer + 5})
+  local b6 = memory.readbyte({mixer + 6})
+  local b7 = memory.readbyte({mixer + 7})
+  if ord >= 1 and ord < 250 then
+    rows[#rows + 1] = string.format(
+      '{{"f":%d,"row":%d,"tick":%d,"per":%d,"kind":%d,"pre_b5":%d,"pre_b6":%d,"pre_b7":%d,"b5":%d,"b6":%d,"b7":%d}}',
+      frame, row, tick, per, kind, pre_b5, pre_b6, pre_b7, b5, b6, b7
+    )
+  end
+end
+
+local jf = assert(io.open({out_json!r}, "w"))
+jf:write('{{"ticks":[' .. table.concat(rows, ",") .. ']}}\\n')
+jf:close()
+emu.exit()
+"""
+        verify_sound.run_fceux(fceux_path, info["rom_path"], lua, timeout=60)
+        with open(out_json, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        by_row = {}
+        for t in data["ticks"]:
+            by_row.setdefault(t["row"], []).append(t)
+
+        # Row 0: arpeggio runs 5 ticks (0->1->2->3->4->5), ending with b5 (arp.pos) == 5
+        assert by_row[0][-1]["b5"] == 5, f"[{label}] row 0 end b5={by_row[0][-1]}"
+
+        if "-DSOUND_ISOLATED_VIBRATO_DELAY" in flags:
+            # Row 1: held vibrato (instr 0, delay 0) runs immediately on tick 0 (pre_b6==0, b7 advances 0->7!)
+            assert by_row[1][0]["pre_b6"] == 0 and by_row[1][0]["b7"] == 7, (
+                f"[{label}] row 1 held vib delay=0 did not run immediately: {by_row[1]}"
+            )
+            # Row 6: new note + vibrato (instr 0, delay 0) after portamento (b5=$80): MUST run immediately!
+            assert by_row[6][0]["pre_b6"] == 0 and by_row[6][0]["b7"] == 7, (
+                f"[{label}] row 6 new note vib delay=0 waited after portamento: {by_row[6]}"
+            )
+            # Row 7: instr 1 (authored delay=3!) + new note + vibrato -> waits ticks 0,1,2; runs on tick 3!
+            assert [t["pre_b6"] for t in by_row[7]] == [3, 2, 1, 0, 0], (
+                f"[{label}] row 7 new note delay=3 counters wrong: {by_row[7]}"
+            )
+            assert [t["b7"] for t in by_row[7]] == [0, 0, 0, 7, 14], (
+                f"[{label}] row 7 new note delay=3 pos wrong: {by_row[7]}"
+            )
+            # Row 8: instr 1 (authored delay=3!) + held vibrato -> waits ticks 0,1,2; runs on tick 3!
+            assert [t["pre_b6"] for t in by_row[8]] == [3, 2, 1, 0, 0], (
+                f"[{label}] row 8 held vib delay=3 counters wrong: {by_row[8]}"
+            )
+            if "-DSOUND_LEGACY_EFFECT_HANDLER" in flags:
+                # Legacy handler resets vibrato.pos to 0 on $E4, never to delay (3)!
+                assert [t["b7"] for t in by_row[8]] == [0, 0, 0, 7, 14], (
+                    f"[{label}] row 8 legacy held vib delay=3 pos wrong: {by_row[8]}"
+                )
+            else:
+                assert by_row[8][2]["b7"] == by_row[7][-1]["b7"] and by_row[8][3]["b7"] == by_row[7][-1]["b7"] + 7, (
+                    f"[{label}] row 8 held vib delay=3 pos wrong: {by_row[8]}"
+                )
+
+        if "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD" not in flags:
+            # Default: vibrato calls set_period -> mutates b5 (arp.pos) across row 1!
+            assert by_row[1][-1]["b5"] == 4, f"[{label}] expected default set_period side effect b5=4: {by_row[1]}"
+        else:
+            # Isolated set_period: vibrato NEVER touches b5 (arp.pos stays 5 across row 1)!
+            assert all(t["b5"] == 5 for t in by_row[1]), (
+                f"[{label}] isolated set_period still mutated b5: {by_row[1]}"
+            )
+            # Precedence: SOUND_ARPEGGIO_RESET_CMD takes precedence over SOUND_ARPEGGIO_RESET_FRESH!
+            if "-DSOUND_ARPEGGIO_RESET_CMD" in flags:
+                # Row 2, Row 3 (repeated held!), Row 4 (new note): ALL reset to pre_b5 == 0!
+                assert by_row[2][0]["pre_b5"] == 0, f"[{label}] row 2 did not reset: {by_row[2][0]}"
+                assert by_row[3][0]["pre_b5"] == 0, f"[{label}] row 3 repeated held did not reset: {by_row[3][0]}"
+                assert by_row[4][0]["pre_b5"] == 0, f"[{label}] row 4 new note did not reset: {by_row[4][0]}"
+            elif "-DSOUND_ARPEGGIO_RESET_FRESH" in flags:
+                # Row 2 (fresh transition from vibrato): starts at pre_b5 == 0
+                assert by_row[2][0]["pre_b5"] == 0, f"[{label}] fresh arp did not reset: {by_row[2][0]}"
+                # Row 3 (repeated held $E5): preserves phase (5) from end of row 2!
+                assert by_row[3][0]["pre_b5"] == 5, f"[{label}] repeated held arp did not preserve phase: {by_row[3][0]}"
+                # Row 4 (new note with arp): resets to 0!
+                assert by_row[4][0]["pre_b5"] == 0, f"[{label}] new note arp did not reset: {by_row[4][0]}"
+            else:
+                # Isolated set_period only (no reset policy): Row 2 enters with preserved b5 == 5!
+                assert by_row[2][0]["pre_b5"] == 5, f"[{label}] isolated-only row 2 entry wrong: {by_row[2][0]}"
+
+        return {
+            "label": label,
+            "row1_end_b5": by_row[1][-1]["b5"],
+            "row2_entry_b5": by_row[2][0]["pre_b5"],
+            "row3_entry_b5": by_row[3][0]["pre_b5"],
+            "row4_entry_b5": by_row[4][0]["pre_b5"],
+            "row7_counters": [t["pre_b6"] for t in by_row[7]],
+            "passed": True,
+        }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run synthetic 6502/FCEUX effect unit tests")
     ap.add_argument("--fceux", default=verify_sound.DEFAULT_FCEUX)
@@ -413,8 +711,28 @@ def main() -> None:
     ]
     for label, flags in configs:
         res = build_and_run_cut_suite(flags, label, args.fceux)
-        print(f"PASS {label:16s}: {res}")
-    print("ALL SYNTHETIC CUT UNIT TESTS PASSED ACROSS ALL 4 CONFIGURATIONS!")
+        print(f"PASS cut     {label:20s}: {res}")
+
+    vib_arp_configs = [
+        # Common handler matrix (including FRESH+CMD combined!)
+        ("common-default", []),
+        ("common-vib-delay", ["-DSOUND_ISOLATED_VIBRATO_DELAY"]),
+        ("common-vib+iso-sp", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD"]),
+        ("common-arp-fresh", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH"]),
+        ("common-arp-cmd", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_CMD"]),
+        ("common-arp-fresh+cmd", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH", "-DSOUND_ARPEGGIO_RESET_CMD"]),
+        # Legacy handler matrix (including nonzero delay and FRESH+CMD combined!)
+        ("legacy-vib-delay", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY"]),
+        ("legacy-vib+iso-sp", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD"]),
+        ("legacy-arp-fresh", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH"]),
+        ("legacy-arp-cmd", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_CMD"]),
+        ("legacy-arp-fresh+cmd", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH", "-DSOUND_ARPEGGIO_RESET_CMD"]),
+    ]
+    for label, flags in vib_arp_configs:
+        res = build_and_run_vibrato_arp_suite(flags, label, args.fceux)
+        print(f"PASS vib/arp {label:20s}: {res}")
+
+    print("ALL SYNTHETIC CUT, VIBRATO-DELAY, AND ARPEGGIO-PHASE UNIT TESTS PASSED!")
 
 
 if __name__ == "__main__":

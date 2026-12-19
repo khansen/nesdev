@@ -45,11 +45,46 @@ play_note_callback .ptr
     and     #$0F
     bcs     is_other_command
     ; set effect + param
+.ifndef SOUND_ARPEGGIO_RESET_CMD
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    ldy     mixer.tonals.effect.kind,x
+    sta     mixer.tonals.effect.kind,x
+    ora     #0
+    beq     +
+    tya
+    pha
+.else
     sta     mixer.tonals.effect.kind,x
     beq     +
+.endif
+.else
+    sta     mixer.tonals.effect.kind,x
+    beq     +
+.endif
     jsr     fetch_pattern_byte
     sta     mixer.tonals.effect.slide.amount,x      ; this is a union
 .ifdef SOUND_LEGACY_EFFECT_HANDLER
+.ifdef SOUND_ARPEGGIO_RESET_CMD
+    lda     mixer.tonals.effect.kind,x
+    cmp     #ARPEGGIO_EFFECT
+    bne     @@leg_no_arp_c
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+    @@leg_no_arp_c:
+.else
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    pla
+    tay
+    lda     mixer.tonals.effect.kind,x
+    cmp     #ARPEGGIO_EFFECT
+    bne     @@leg_no_arp_f
+    cpy     #ARPEGGIO_EFFECT
+    beq     @@leg_no_arp_f
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+    @@leg_no_arp_f:
+.endif
+.endif
     ldy     mixer.tonals.effect.kind,x
     cpy     #CUT_EFFECT
     bne     @@legacy_effect_init
@@ -57,10 +92,53 @@ play_note_callback .ptr
     sta     mixer.tonals.effect.vibrato.pos,x
     beq     +
     @@legacy_effect_init:
-    lda     mixer.tonals.effect.vibrato.delay,x
+.ifdef SOUND_ISOLATED_VIBRATO_DELAY
+    cpy     #VIBRATO_EFFECT
+    bne     @@legacy_zero_state
+    jsr     load_instrument_vibrato_delay
+    sta     mixer.tonals.effect.vibrato.counter,x
+    lda     #0
+    sta     mixer.tonals.effect.vibrato.pos,x
+    beq     +
+    @@legacy_zero_state:
+    lda     #0
     sta     mixer.tonals.effect.vibrato.counter,x
     sta     mixer.tonals.effect.vibrato.pos,x
 .else
+    lda     mixer.tonals.effect.vibrato.delay,x
+    sta     mixer.tonals.effect.vibrato.counter,x
+    sta     mixer.tonals.effect.vibrato.pos,x
+.endif
+.else
+.ifdef SOUND_ISOLATED_VIBRATO_DELAY
+.ifndef SOUND_ARPEGGIO_RESET_CMD
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    pla
+.endif
+.endif
+    jsr     init_effect_state
+.else
+.ifdef SOUND_ARPEGGIO_RESET_CMD
+    lda     mixer.tonals.effect.kind,x
+    cmp     #ARPEGGIO_EFFECT
+    bne     @@no_cmd_arp
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+    @@no_cmd_arp:
+.else
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    pla
+    tay
+    lda     mixer.tonals.effect.kind,x
+    cmp     #ARPEGGIO_EFFECT
+    bne     @@no_fresh_arp
+    cpy     #ARPEGGIO_EFFECT
+    beq     @@no_fresh_arp
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+    @@no_fresh_arp:
+.endif
+.endif
     lda     #0
     ldy     mixer.tonals.effect.kind,x
     cpy     #VIBRATO_EFFECT
@@ -71,6 +149,7 @@ play_note_callback .ptr
     cpy     #CUT_EFFECT
     bne     +
     sta     mixer.tonals.effect.vibrato.pos,x
+.endif
 .endif
   + sec
     rts
@@ -120,10 +199,34 @@ play_note_callback .ptr
     sta     mixer.envelopes.phase,x             ; volume envelope phase = init
     lda     #0
     sta     mixer.tonals.effect.vibrato.pos,x        ; reset vibrato position
+.ifdef SOUND_ISOLATED_VIBRATO_DELAY
+    jsr     load_instrument_vibrato_delay
+.else
     lda     mixer.tonals.effect.vibrato.delay,x
+.endif
     sta     mixer.tonals.effect.vibrato.counter,x          ; reset vibrato delay
+.ifdef SOUND_ARPEGGIO_RESET_CMD
+    ldy     mixer.tonals.effect.kind,x
+    cpy     #ARPEGGIO_EFFECT
+    bne     @@no_note_arp_c
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+    @@no_note_arp_c:
+    pla
+.else
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    ldy     mixer.tonals.effect.kind,x
+    cpy     #ARPEGGIO_EFFECT
+    bne     @@no_note_arp_f
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+    @@no_note_arp_f:
+    pla
+.else
     pla
     ldy     mixer.tonals.effect.kind,x
+.endif
+.endif
     cpy     #PORTAMENTO_EFFECT  ; if slide parameter present...
     beq     init_slide          ; ... slide from old to new note
 ; no slide, set new period immediately
@@ -204,8 +307,13 @@ set_instr_command:
     lda     [instrument_table],y
     sta     mixer.envelopes.ptr.hi,x
     iny
+.ifndef SOUND_ISOLATED_VIBRATO_DELAY
     lda     [instrument_table],y
     sta     mixer.tonals.effect.vibrato.delay,x
+.else
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+.endif
     iny
     lda     [instrument_table],y
     sta     mixer.tonals.effect.kind,x
@@ -215,8 +323,99 @@ set_instr_command:
     iny
     lda     [instrument_table],y
     sta     mixer.tonals.square.duty_ctrl,x ; this is a union
+.ifdef SOUND_ISOLATED_VIBRATO_DELAY
+.ifndef SOUND_LEGACY_EFFECT_HANDLER
+.ifndef SOUND_ARPEGGIO_RESET_CMD
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    lda     #0
+.endif
+.endif
+    jmp     init_effect_state
+.else
+    rts
+.endif
+.else
+.ifdef SOUND_ARPEGGIO_RESET_CMD
+    ldy     mixer.tonals.effect.kind,x
+    cpy     #ARPEGGIO_EFFECT
+    bne     @@no_inst_arp_c
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+    @@no_inst_arp_c:
+.else
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    ldy     mixer.tonals.effect.kind,x
+    cpy     #ARPEGGIO_EFFECT
+    bne     @@no_inst_arp_f
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+    @@no_inst_arp_f:
+.endif
+.endif
+    rts
+.endif
+.endp
+
+.ifdef SOUND_ISOLATED_VIBRATO_DELAY
+.ifndef SOUND_LEGACY_EFFECT_HANDLER
+; Initializes effect-specific state for mixer.tonals.effect.kind,x.
+; Params:   X = offset of tonal channel
+;           (if SOUND_ARPEGGIO_RESET_FRESH without CMD: A = previous effect kind)
+.proc init_effect_state
+.ifndef SOUND_ARPEGGIO_RESET_CMD
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    tay
+.endif
+.endif
+    lda     mixer.tonals.effect.kind,x
+    cmp     #VIBRATO_EFFECT
+    bne     @@not_vib
+    jsr     load_instrument_vibrato_delay
+    sta     mixer.tonals.effect.vibrato.counter,x
+    rts
+    @@not_vib:
+    cmp     #CUT_EFFECT
+    bne     @@not_cut
+    lda     #0
+    sta     mixer.tonals.effect.vibrato.pos,x
+    rts
+    @@not_cut:
+.ifdef SOUND_ARPEGGIO_RESET_CMD
+    cmp     #ARPEGGIO_EFFECT
+    bne     @@done
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+.else
+.ifdef SOUND_ARPEGGIO_RESET_FRESH
+    cmp     #ARPEGGIO_EFFECT
+    bne     @@done
+    cpy     #ARPEGGIO_EFFECT
+    beq     @@done
+    lda     #0
+    sta     mixer.tonals.effect.arpeggio.pos,x
+.endif
+.endif
+    @@done:
     rts
 .endp
+.endif
+
+; Loads the authored vibrato delay (offset 2 in the 8-byte instrument record)
+; for channel X without reading the shared effect union byte.
+; Params:   X = offset of tonal channel
+; Returns:  A = authored vibrato delay
+; Destroys: Y
+.proc load_instrument_vibrato_delay
+    lda     mixer.tonals.instrument,x
+    asl
+    asl
+    asl
+    ora     #2
+    tay
+    lda     [instrument_table],y
+    rts
+.endp
+.endif
 
 ; Disables volume envelope looping.
 

@@ -21,6 +21,7 @@ SOUND_HDRS := \
     $(SHARED_SOUND_DIR)/apu.h \
     $(SHARED_SOUND_DIR)/effect.h \
     $(SHARED_SOUND_DIR)/envelope.h \
+    $(SHARED_SOUND_DIR)/meter.h \
     $(SHARED_SOUND_DIR)/mixer.h \
     $(SHARED_SOUND_DIR)/sequencer.h \
     $(SHARED_SOUND_DIR)/sfx.h \
@@ -103,6 +104,10 @@ mixer.o: $(SHARED_SOUND_DIR)/mixer.asm $(SOUND_DEPS)
 	$(SOUND_STAMP_CMD)
 
 sound.o: $(SHARED_SOUND_DIR)/sound.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
+meter.o: $(SHARED_SOUND_DIR)/meter.asm $(SOUND_DEPS)
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 

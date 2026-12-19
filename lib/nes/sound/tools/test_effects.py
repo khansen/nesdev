@@ -3,8 +3,8 @@
 
 Assembles minimal real NES test ROMs against the actual lib/nes/sound/ sources
 and runs them in offscreen NTSC FCEUX to verify:
-  - Step 3 note-cut invariants across all 4 build configurations:
-      (standard vs SOUND_TICK_BIAS) x (6a29e72 vs SOUND_LEGACY_EFFECT_HANDLER)
+  - Step 3 note-cut invariants across both build configurations:
+      (standard vs SOUND_TICK_BIAS groove)
     covering EC0, repeated cuts, portamento -> held EC4, intervening rows
     before EC5, shared-state protection, counters above delay (both before
     cut command and directly in cut_tick), and biased groove rows (tick=255).
@@ -652,15 +652,9 @@ emu.exit()
             assert [t["pre_b6"] for t in by_row[8]] == [3, 2, 1, 0, 0], (
                 f"[{label}] row 8 held vib delay=3 counters wrong: {by_row[8]}"
             )
-            if "-DSOUND_LEGACY_EFFECT_HANDLER" in flags:
-                # Legacy handler resets vibrato.pos to 0 on $E4, never to delay (3)!
-                assert [t["b7"] for t in by_row[8]] == [0, 0, 0, 7, 14], (
-                    f"[{label}] row 8 legacy held vib delay=3 pos wrong: {by_row[8]}"
-                )
-            else:
-                assert by_row[8][2]["b7"] == by_row[7][-1]["b7"] and by_row[8][3]["b7"] == by_row[7][-1]["b7"] + 7, (
-                    f"[{label}] row 8 held vib delay=3 pos wrong: {by_row[8]}"
-                )
+            assert by_row[8][2]["b7"] == by_row[7][-1]["b7"] and by_row[8][3]["b7"] == by_row[7][-1]["b7"] + 7, (
+                f"[{label}] row 8 held vib delay=3 pos wrong: {by_row[8]}"
+            )
 
         if "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD" not in flags:
             # Default: vibrato calls set_period -> mutates b5 (arp.pos) across row 1!
@@ -705,28 +699,19 @@ def main() -> None:
 
     configs = [
         ("std-common", []),
-        ("std-legacy", ["-DSOUND_LEGACY_EFFECT_HANDLER"]),
         ("groove-common", ["-DSOUND_TICK_BIAS"]),
-        ("groove-legacy", ["-DSOUND_TICK_BIAS", "-DSOUND_LEGACY_EFFECT_HANDLER"]),
     ]
     for label, flags in configs:
         res = build_and_run_cut_suite(flags, label, args.fceux)
         print(f"PASS cut     {label:20s}: {res}")
 
     vib_arp_configs = [
-        # Common handler matrix (including FRESH+CMD combined!)
         ("common-default", []),
         ("common-vib-delay", ["-DSOUND_ISOLATED_VIBRATO_DELAY"]),
         ("common-vib+iso-sp", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD"]),
         ("common-arp-fresh", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH"]),
         ("common-arp-cmd", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_CMD"]),
         ("common-arp-fresh+cmd", ["-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH", "-DSOUND_ARPEGGIO_RESET_CMD"]),
-        # Legacy handler matrix (including nonzero delay and FRESH+CMD combined!)
-        ("legacy-vib-delay", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY"]),
-        ("legacy-vib+iso-sp", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD"]),
-        ("legacy-arp-fresh", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH"]),
-        ("legacy-arp-cmd", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_CMD"]),
-        ("legacy-arp-fresh+cmd", ["-DSOUND_LEGACY_EFFECT_HANDLER", "-DSOUND_ISOLATED_VIBRATO_DELAY", "-DSOUND_ISOLATE_VIBRATO_SET_PERIOD", "-DSOUND_ARPEGGIO_RESET_FRESH", "-DSOUND_ARPEGGIO_RESET_CMD"]),
     ]
     for label, flags in vib_arp_configs:
         res = build_and_run_vibrato_arp_suite(flags, label, args.fceux)

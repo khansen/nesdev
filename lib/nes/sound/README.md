@@ -29,19 +29,18 @@ dry runs, queries, partial builds, and failed builds remain accurate).
 - `-DNO_DMC`: omit DMC track dispatch and `dmc.o`
 - `-DNO_SFX`: omit SFX mixer dispatch
 - `-DSOUND_TICK_BIAS`: enable Live and Learn's 5, 5, 5, 6 groove (`14`-byte `track_state` / `tonal_state` / `envelope_state` stride; standard is `13` bytes)
-- `-DSOUND_LEGACY_EFFECT_HANDLER`: retained temporarily for the five legacy projects (`bob-omb-battlefield`, `dire-dire-docks`, `is-it-scary`, `merry-xmas-everybody`, `wishmaster`) pending listening acceptance of Step 5 (`6a29e72` + Step 3 cut fix); override with `make SOUND_EFFECT_FLAGS=` to trial the common handler
 
 ### Opt-In Step 7 Evaluation Flags (Not Enabled by Default)
 
 These selectors isolate vibrato delay and arpeggio phase behavior for listening
 review without changing default playback:
 
-- `-DSOUND_ISOLATED_VIBRATO_DELAY`: read authored vibrato delay directly from `[instrument_table]` via `mixer.tonals.instrument,x` independently of `portamento.ctrl` and `arpeggio.pos` (measured Step 7 trials evaluate this on the corrected common handler, `SOUND_EFFECT_FLAGS=`, though legacy handler compatibility is also tested)
+- `-DSOUND_ISOLATED_VIBRATO_DELAY`: read authored vibrato delay directly from `[instrument_table]` via `mixer.tonals.instrument,x` independently of `portamento.ctrl` and `arpeggio.pos`
 - `-DSOUND_ISOLATE_VIBRATO_SET_PERIOD`: split `write_period` out of `arpeggio_tick` so `vibrato_tick` does not advance `arpeggio.pos`
 - `-DSOUND_ARPEGGIO_RESET_FRESH`: reset `arpeggio.pos` to `0` on fresh arpeggio triggers (entering `ARPEGGIO_EFFECT` from another effect or on a new note) while preserving phase on repeated `$E5` commands on held notes
 - `-DSOUND_ARPEGGIO_RESET_CMD`: reset `arpeggio.pos` to `0` on every `$E5` command (including repeated commands on held notes) and on new notes; takes precedence over `-DSOUND_ARPEGGIO_RESET_FRESH` if both are defined
 
-> **ROM budget note (`music/dire-dire-docks`):** On the unmodified branch, `dire-dire-docks` has 28 B free before fixed `$F600` DMC data (30 B with the common handler, 9 B with `-DSOUND_ISOLATED_VIBRATO_DELAY`, 5 B with `+ -DSOUND_ISOLATE_VIBRATO_SET_PERIOD`). Either arpeggio reset flag (`-DSOUND_ARPEGGIO_RESET_FRESH` or `-DSOUND_ARPEGGIO_RESET_CMD`) overflows `$F600` in `dire-dire-docks` (8/9 other projects build unmodified). If you choose one of the reset policies, `music/dire-dire-docks/link.s` must also relocate a small module (such as `periodtable.o`, 150 B) into the unused 233-byte `$FF11–$FFF9` gap after `dmcdata.o` while keeping `dmcdata.o` fixed at `$F600`.
+> **ROM budget note (`music/dire-dire-docks`):** On the unmodified branch, `dire-dire-docks` has 30 B free before fixed `$F600` DMC data (9 B with `-DSOUND_ISOLATED_VIBRATO_DELAY`, 5 B with `+ -DSOUND_ISOLATE_VIBRATO_SET_PERIOD`). Either arpeggio reset flag (`-DSOUND_ARPEGGIO_RESET_FRESH` or `-DSOUND_ARPEGGIO_RESET_CMD`) overflows `$F600` in `dire-dire-docks` (8/9 other projects build unmodified). If you choose one of the reset policies, `music/dire-dire-docks/link.s` must also relocate a small module (such as `periodtable.o`, 150 B) into the unused 233-byte `$FF11–$FFF9` gap after `dmcdata.o` while keeping `dmcdata.o` fixed at `$F600`.
 
 ## Verification Harness
 

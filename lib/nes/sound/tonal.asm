@@ -50,16 +50,27 @@ play_note_callback .ptr
     jsr     fetch_pattern_byte
     sta     mixer.tonals.effect.slide.amount,x      ; this is a union
 .ifdef SOUND_LEGACY_EFFECT_HANDLER
+    ldy     mixer.tonals.effect.kind,x
+    cpy     #CUT_EFFECT
+    bne     @@legacy_effect_init
     lda     #0
+    sta     mixer.tonals.effect.vibrato.pos,x
+    beq     +
+    @@legacy_effect_init:
     lda     mixer.tonals.effect.vibrato.delay,x
     sta     mixer.tonals.effect.vibrato.counter,x
     sta     mixer.tonals.effect.vibrato.pos,x
 .else
+    lda     #0
     ldy     mixer.tonals.effect.kind,x
     cpy     #VIBRATO_EFFECT
-    bne     +
-    lda     #0
+    bne     @@check_cut
     sta     mixer.tonals.effect.vibrato.counter,x
+    beq     +
+    @@check_cut:
+    cpy     #CUT_EFFECT
+    bne     +
+    sta     mixer.tonals.effect.vibrato.pos,x
 .endif
   + sec
     rts

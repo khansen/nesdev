@@ -12,7 +12,9 @@
     VIBRATO_EFFECT
     ARPEGGIO_EFFECT
     VOLUME_SLIDE_EFFECT
+    TREMOLO_EFFECT
     CUT_EFFECT
+    PULSEMOD_EFFECT
 .ende
 
 ; State associated with slide up/down effect generator.

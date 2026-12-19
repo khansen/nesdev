@@ -362,10 +362,9 @@ vibrato_table:
 .proc cut_tick
     lda     mixer.tonals.effect.vibrato.pos,x
     cmp     mixer.tonals.effect.vibrato.param,x
-    beq     @@cut
-    bcs     +
+    bcs     @@cut
     inc     mixer.tonals.effect.vibrato.pos,x
-  + rts
+    rts
     @@cut:
     lda     #0
     sta     mixer.tonals.period.lo,x

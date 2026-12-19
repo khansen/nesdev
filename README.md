@@ -4,7 +4,15 @@
 
 - Install XORcyst (6502 assembler and linker): https://github.com/khansen/xorcyst
 - Install `xm2nes`: https://github.com/khansen/xm2nes
+- For Is It Scary, install [packchr](https://github.com/khansen/packchr) and [packnam](https://github.com/khansen/packnam)
 - In a project folder (e.g., `music/welcome-to-paradise/`), run `make`
+
+## Continuous integration
+
+[CI](.github/workflows/ci.yml) builds pinned [development tools](scripts/ci/build-tools.sh),
+regenerates all eleven song includes and builds all nine ROMs on Ubuntu and macOS.
+Ubuntu also runs the [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
+under FCEUX.
 
 ## Video recordings
 

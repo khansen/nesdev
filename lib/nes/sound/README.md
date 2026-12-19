@@ -55,6 +55,34 @@ example under `../nesdev-worktrees/evidence/`).
 - WAV-enabled FCEUX (configured via `--fceux` or `FCEUX` environment variable; falls back to `~/dev/gb-nes-local/fceux/build/src/fceux.app/Contents/MacOS/fceux` or `fceux` on `PATH`)
 - Python 3
 
+### CI playback reference
+
+[playback.json](tests/playback.json) records the approved playback of the nine
+ROMs at `1aac32d`, including the corrected Wishmaster ending and the common
+effect handler. The [CI workflow](../../../.github/workflows/ci.yml) compares
+each song's frame range and sample starts, plus hashes of the sequencer state,
+ordered APU writes, write timing and DMC events. A missed NMI also fails CI.
+
+Ubuntu's packaged FCEUX runs under Xvfb with a separate configuration directory
+per instance. CI uses `--no-wav`. For a sound change, compare full captures
+with a WAV-enabled FCEUX and review the affected passages before updating the
+reference. The Ubuntu log artifact includes the candidate `playback.json`.
+
+To reproduce the trace comparison from the repository root on Ubuntu 24.04,
+install the tools and packages listed in the workflow, then run
+
+```sh
+out=$(mktemp -d)
+export FCEUX="$PWD/scripts/ci/fceux"
+xvfb-run -a python3 lib/nes/sound/tools/verify_sound.py capture \
+  --root . --build --clean --no-wav --workers 2 --out "$out/capture"
+jq -S '.projects | map_values({
+  passes, frames, missed_nmi_count, state_sha256,
+  ordered_apu_sha256, timed_writes_sha256, dmc_events_sha256
+})' "$out/capture/summary.json" > "$out/playback.json"
+diff -u lib/nes/sound/tests/playback.json "$out/playback.json"
+```
+
 ### Historical Baseline Comparison
 
 ```sh

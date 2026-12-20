@@ -8,10 +8,16 @@
 - For NSF builds (`make nsf`), install Python 3
 - In a project folder (e.g., `music/welcome-to-paradise/`), run `make` for the NES ROM (`$(PROGRAM).nes`) or `make nsf` for a standalone looping NTSC NSF v1 file (`$(PROGRAM).nsf`). For the four NSF-only projects (`deadlock`, `inferiority-complex`, `satellite-one`, `super-mario-land-ending`), both `make` and `make nsf` build `$(PROGRAM).nsf`.
 
+## MMC3 music compilation
+
+Run `make -C music/nes-compilation` to pack the selected music into a 512 KiB
+PRG data image. See the [catalog guide](music/nes-compilation/README.md)
+for subset builds and verification. Cartridge playback is still in development.
+
 ## Continuous integration
 
 [CI](.github/workflows/ci.yml) builds pinned [development tools](scripts/ci/build-tools.sh),
-regenerates all 59 song includes across the 57 music projects, builds all 53 ROMs and 57 NSFs,
+regenerates all 59 song includes across the 57 music projects, builds all 53 ROMs and 57 NSFs, packs and verifies the MMC3 catalog,
 and checks NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
 [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
 for both ROMs and NSFs (including the four standalone NSF-only pieces) under FCEUX.

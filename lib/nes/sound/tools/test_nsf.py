@@ -271,7 +271,7 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
     #    song-switch.inc dependency, link.s validation, and cleanup safety.
     with tempfile.TemporaryDirectory(prefix="nsf_hygiene_") as td:
         # --- 2a. bob-omb-battlefield sandbox (has external DMC including Kirby_$FE80.dmc!) ---
-        _, bdir = _copy_project_sandbox(root, td, "bob-omb-battlefield")
+        sim_root_b, bdir = _copy_project_sandbox(root, td, "bob-omb-battlefield")
         spec_b = EXPECTED_PROJECTS["bob-omb-battlefield"]
         nsf_b = os.path.join(bdir, spec_b["nsf"])
         rom_b = os.path.join(bdir, spec_b["rom"])
@@ -543,9 +543,9 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             raise RuntimeError("Restoring Kirby_$FE80.dmc did not restore original NSF bytes!")
         report["external_dmc_sample_dependency"] = "ok"
 
-        # Common header dependency: modifying src/common/ptr.h (included by tablecall.asm)
+        # Common header dependency: modifying lib/nes/common/ptr.h (included by tablecall.asm)
         # MUST trigger incremental NSF rebuild matching a clean NSF build!
-        ptr_h_path = os.path.join(bdir, "src", "common", "ptr.h")
+        ptr_h_path = os.path.join(sim_root_b, "lib", "nes", "common", "ptr.h")
         ptr_h_orig = open(ptr_h_path, "r", encoding="utf-8").read()
         ptr_h_swapped = ptr_h_orig.replace(
             "lo  .byte   ; low byte\nhi  .byte   ; high byte",
@@ -556,11 +556,11 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             time.sleep(1.1)
             open(ptr_h_path, "w", encoding="utf-8").write(ptr_h_swapped)
             if _run(["make", "-q", "-o", "song.inc", spec_b["nsf"]], cwd=bdir).returncode != 1:
-                raise RuntimeError("Modifying src/common/ptr.h did not mark NSF out of date!")
+                raise RuntimeError("Modifying lib/nes/common/ptr.h did not mark NSF out of date!")
             _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
             inc_ptr_bytes = open(nsf_b, "rb").read()
             if inc_ptr_bytes == orig_nsf_bytes:
-                raise RuntimeError("Modifying src/common/ptr.h did not change incremental NSF output!")
+                raise RuntimeError("Modifying lib/nes/common/ptr.h did not change incremental NSF output!")
             _run(["make", "clean-build"], cwd=bdir, check=True)
             _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
             clean_ptr_bytes = open(nsf_b, "rb").read()
@@ -573,7 +573,7 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             open(ptr_h_path, "w", encoding="utf-8").write(ptr_h_orig)
             _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
         if open(nsf_b, "rb").read() != orig_nsf_bytes:
-            raise RuntimeError("Restoring src/common/ptr.h did not restore original NSF bytes!")
+            raise RuntimeError("Restoring lib/nes/common/ptr.h did not restore original NSF bytes!")
         report["ptr_h_incremental_matches_clean"] = "ok"
 
         # Unsupported link.s layouts (missing DMC pad, multiple PRG banks) must fail cleanly!

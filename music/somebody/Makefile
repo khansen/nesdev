@@ -59,71 +59,19 @@ $(BINFILE): $(OBJS) $(SCRIPTFILE) $(CHRFILE) $(HEADERFILE)
 
 include $(SHARED_NES_LIB)/sound.mk
 
-attribtable.o: $(BASESRCDIR)/scroller/attribtable.asm $(BASESRCDIR)/scroller/renderer.h
+attribtable.o: $(BASESRCDIR)/scroller/attribtable.asm $(BASESRCDIR)/scroller/renderer.h $(COMMON_HDRS)
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
-nametable.o: $(BASESRCDIR)/scroller/nametable.asm $(BASESRCDIR)/scroller/renderer.h
+nametable.o: $(BASESRCDIR)/scroller/nametable.asm $(BASESRCDIR)/scroller/renderer.h $(COMMON_HDRS)
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
-renderer.o: $(BASESRCDIR)/scroller/renderer.asm $(BASESRCDIR)/scroller/renderer.h
+renderer.o: $(BASESRCDIR)/scroller/renderer.asm $(BASESRCDIR)/scroller/renderer.h $(COMMON_HDRS)
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
-scroller.o: $(BASESRCDIR)/scroller/scroller.asm $(BASESRCDIR)/scroller/scroller.h $(BASESRCDIR)/scroller/renderer.h
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-progbuf.o: $(BASESRCDIR)/common/progbuf.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-palette.o: $(BASESRCDIR)/common/palette.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-bitmasktable.o: $(BASESRCDIR)/common/bitmasktable.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-sprite.o: $(BASESRCDIR)/common/sprite.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-tablecall.o: $(BASESRCDIR)/common/tablecall.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-joypad.o: $(BASESRCDIR)/common/joypad.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-ppu.o: $(BASESRCDIR)/common/ppu.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-ppuwrite.o: $(BASESRCDIR)/common/ppuwrite.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-ppubuffer.o: $(BASESRCDIR)/common/ppubuffer.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-irq.o: $(BASESRCDIR)/common/irq.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-nmi.o: $(BASESRCDIR)/common/nmi.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-reset.o: $(BASESRCDIR)/common/reset.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-vectors.o: $(BASESRCDIR)/common/vectors.asm
+scroller.o: $(BASESRCDIR)/scroller/scroller.asm $(BASESRCDIR)/scroller/scroller.h $(BASESRCDIR)/scroller/renderer.h $(COMMON_HDRS)
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 

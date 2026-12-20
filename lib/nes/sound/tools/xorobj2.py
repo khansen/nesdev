@@ -184,7 +184,12 @@ def check_song_headers(info: dict, project_dir: str) -> List[dict]:
         flags = {arg.split("=", 1)[0] for arg in f.read().split()}
     if ("-DNO_DMC" in flags) != ("dmc.o" not in spans) or (count and "dmc.o" not in spans):
         raise ValueError("DMC driver, sample data and NO_DMC disagree")
-    timing = int("-DNO_SPEED_ADJUSTMENT" not in flags) | (2 if info["has_groove"] else 0)
+    timing = int("-DNO_SPEED_ADJUSTMENT" not in flags) | (2 if "-DSOUND_TICK_BIAS" in flags else 0)
+    if "track_index" in syms or "tick_bias_pos" in syms:
+        if (info["stride"], info["mixer_size"]) != (13, 121):
+            raise ValueError("runtime timing requires 13-byte track, tonal and envelope states")
+        if info["sym_sizes"].get("track_index") != 1 or info["sym_sizes"].get("tick_bias_pos") != 5:
+            raise ValueError("expected one track index and five independent groove positions")
     headers = []
     for i, body in enumerate(bodies):
         ptr = struct.unpack_from("<H", data, 2 * (i + 1))[0]
@@ -468,14 +473,15 @@ def resolve_project(project_dir: str, link_script: str = "link.s") -> dict:
     zp_used = sum(e["size"] for e in ram_entries if e["zp"])
     non_zp_used = sum(e["size"] for e in ram_entries if not e["zp"])
 
-    # Track field offsets (from track.h)
-    has_groove = stride == 14
+    # Only historical Live and Learn builds store a groove position inside
+    # each track. New parts select groove with a flag, independently of stride.
+    legacy_bias_field = stride == 14
     track_offsets = {
         "speed": 0,
         "tick": 1,
-        "tick_bias_pos": 2 if has_groove else None,
-        "order_pos": 3 if has_groove else 2,
-        "row": 10 if has_groove else 9,
+        "tick_bias_pos": 2 if legacy_bias_field else None,
+        "order_pos": 3 if legacy_bias_field else 2,
+        "row": 10 if legacy_bias_field else 9,
     }
 
     return {
@@ -494,7 +500,6 @@ def resolve_project(project_dir: str, link_script: str = "link.s") -> dict:
         "vectors": vectors,
         "dmc": dmc_info,
         "stride": stride,
-        "has_groove": has_groove,
         "mixer_size": mixer_size,
         "track_offsets": track_offsets,
         "mixer_reset_rts": mixer_reset_rts,

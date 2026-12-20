@@ -10,7 +10,7 @@
 .public process_dmc_pattern_byte
 
 .extrn fetch_pattern_byte:proc
-.extrn set_all_tracks_speed:proc
+.extrn set_pattern_speed:proc
 .extrn active_song:song_header
 
 .ifndef NO_MUTABLE_CHANNELS
@@ -44,22 +44,14 @@
     clc
     rts
 
-    @@is_compact_set_speed_command:
-    and     #$0F ; new speed - 1 in lower 4 bits
-.ifndef NO_SPEED_ADJUSTMENT
-    adc     #1
-.endif
-    jsr     set_all_tracks_speed
-    sec
-    rts
-
     @@is_extended_set_speed_command:
     jsr     fetch_pattern_byte
-.ifndef NO_SPEED_ADJUSTMENT
-    clc
-    adc     #1
-.endif
-    jsr     set_all_tracks_speed
+    jmp     @@set_speed
+
+    @@is_compact_set_speed_command:
+    and     #$0F
+    @@set_speed:
+    jsr     set_pattern_speed
     sec
     rts
 

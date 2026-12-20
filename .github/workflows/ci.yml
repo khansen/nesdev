@@ -54,6 +54,8 @@ jobs:
             done
             git diff --exit-code -- 'music/*/song*.inc'
           } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/songs.log"
+      - name: Test DMC sample boundaries and relocation
+        run: python3 lib/nes/sound/tools/test_dmc.py
       - name: Build all ROMs and check incremental and parallel builds
         run: |
           python3 -u lib/nes/sound/tools/verify_sound.py test-build-hygiene --root . \

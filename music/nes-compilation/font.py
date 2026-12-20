@@ -1,7 +1,6 @@
-"""Pilot screen tiles. Five columns per glyph, bit zero at the top."""
+"""Build NES planar tiles and the three static nametables."""
 
-# The PPU can index the catalog strings directly. Use the same capitals
-# for both cases until the compilation UI supplies its own tiles.
+# Fallback for extra printable ASCII characters, five columns each.
 ROWS = [
     "0000000000 00005f0000 0007000700 147f147f14 242a7f2a12 2313086462 3649552250 0000030000",
     "001c224100 0041221c00 14083e0814 08083e0808 0040300000 0808080808 0000600000 2010080402",
@@ -15,6 +14,24 @@ ROWS = [
 ]
 
 
+# From gb-compilation/src/ui/font.bin, merging the Game Boy planes
+# into an ink mask so that each NES palette can select its own color.
+GB_CHARS = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ:*!-%'"
+GB_FONT = bytes.fromhex("""
+0000000000000000 384cc6c6c6643800 1838181818187e00 7cc60e3c78e0fe00
+7e0c183c06c67c00 1c3c6cccfe0c0c00 fcc0fc0606c67c00 3c60c0fcc6c67c00
+fec60c1830303000 78c4e47886867c00 7cc6c67e060c7800 386cc6c6fec6c600
+fcc6c6fcc6c6fc00 3c66c0c0c0663c00 f8ccc6c6c6ccf800 fec0c0fcc0c0fe00
+fec0c0fcc0c0c000 3e60c0cec6663e00 c6c6c6fec6c6c600 3c18181818183c00
+1e060606c6c67c00 c6ccd8f0d8ccc600 6060606060607e00 c6eefefed6c6c600
+c6e6f6fedecec600 7cc6c6c6c6c67c00 fcc6c6fcc0c0c000 7cc6c6c6decc7a00
+fcc6c6fcd8ccc600 78ccc07c06c67c00 7e18181818181800 c6c6c6c6c6c67c00
+c6c6c6ee7c381000 c6c6d6fefeeec600 c6ee7c387ceec600 6666663c18181800
+fe0e1c3870e0fe00 000c0c00000c0c00 c0f0fcfefcf0c000 1c1c1c1c18001818
+0000007e7e000000 c2c4081020468600 001c0c1c18000000
+""")
+
+
 def chr_rom():
     pixels = bytearray(8192)
     strokes = bytes.fromhex(" ".join(ROWS))
@@ -24,4 +41,106 @@ def chr_rom():
         for row in range(7):
             pixels[tile * 16 + row] = sum(
                 ((col >> row) & 1) << (6 - i) for i, col in enumerate(strokes[x:x+5]))
+
+    def tile(index, lo, hi=bytes(8)):
+        pixels[16*index:16*index+16] = bytes(lo) + bytes(hi)
+
+    for i, ch in enumerate(GB_CHARS):
+        for c in (ch, ch.lower()):
+            tile(ord(c), GB_FONT[8*i:8*i+8])
+    for c, rows in zip("()+,.", ["0c18303030180c00", "30180c0c0c183000",
+                                 "0018187e18180000", "0000000018183000", "0000000000181800"]):
+        tile(ord(c), bytes.fromhex(rows))
+
+    # Navigation, mute, thin divider, empty and full meter segments.
+    tile(1, bytes(8), [64, 96, 112, 120, 112, 96, 64, 0])
+    tile(2, bytes(8), [198, 108, 56, 56, 108, 198, 0, 0])
+    tile(3, [0, 0, 0, 126, 0, 0, 0, 0], [0, 0, 0, 126, 0, 0, 0, 0])
+    tile(4, [0, 0, 0, 0, 0, 0, 126, 0], [0, 0, 0, 0, 0, 0, 126, 0])
+    tile(5, [126] * 7 + [0])
+    tile(6, bytes(8), [126] * 7 + [0])
+    tile(7, bytes(8), [102] * 7 + [0])
+
+    def art(index, width, height, pixel):
+        for y in range(0, height, 8):
+            for x in range(0, width, 8):
+                rows = [[pixel(x+i, y+j) for i in range(8)] for j in range(8)]
+                tile(index, *[[sum(((b >> plane) & 1) << (7-i) for i, b in enumerate(row))
+                               for row in rows] for plane in (0, 1)])
+                index += 1
+
+    def logo(x, y):
+        ch = "NES MIXTAPE"[x // 16]
+        bits = pixels[16*ord(ch) + y//2]
+        return (1 if y < 8 else 2) if bits & (128 >> (x//2 % 8)) else 0
+
+    def tape(x, y):
+        # Chrome shell, stripes, two spools and the lower cutout.
+        edge = min(x, 95-x)
+        if min(y, 47-y) + edge < 3:
+            return 0
+        if min(edge, y, 47-y) < 2:
+            return 1
+        if 5 <= y <= 34 and edge >= 5:
+            if 13 <= y <= 29 and edge >= 14:
+                radius = (edge-24)**2 + (y-21)**2
+                if radius <= 49:
+                    return 1 if radius >= 24 or radius <= 5 else 3
+                return 3 if 17 <= y <= 25 and edge > 33 else 0
+            return 2 if 9 <= y <= 30 else 1
+        if y >= 37 and edge > 22-(y-37)//3:
+            return 1 if y == 37 or (edge in (26, 34) and y in (42, 43)) else 0
+        return 3
+
+    art(128, 176, 16, logo)
+    art(172, 96, 48, tape)
     return bytes(pixels)
+
+
+def screens():
+    """Three consecutive 1 KiB nametables, including their attribute tables."""
+    def put(x, y, text):
+        data = text.encode("ascii") if isinstance(text, str) else bytes(text)
+        assert 0 <= x and x+len(data) <= 32 and 0 <= y < 30
+        buf[32*y+x:32*y+x+len(data)] = data
+
+    def ink(first, last, palette):
+        for y in range(first, last, 2):
+            for i in range(8):
+                buf[960 + (y//4)*8+i] |= (palette * 5) << (4 if y & 2 else 0)
+
+    root = buf = bytearray(1024)
+    ink(2, 6, 1)
+    ink(6, 14, 2)
+    ink(24, 28, 3)
+    for y in range(2):
+        put(5, 3+y, range(128+y*22, 150+y*22))
+    for y in range(6):
+        put(10, 7+y, range(172+y*12, 184+y*12))
+        for x, h in enumerate([1, 3, 2, 5, 4, 2, 3]):
+            if 5-h <= y < 5:
+                put(2+x, 7+y, [7])
+                put(29-x, 7+y, [7])
+    for i, text in enumerate(("ALBUM", "SHUFFLE", "SINGLES")):
+        put(13, 16+3*i, text)
+    put(5, 26, "SELECT MOVE   A PLAY")
+
+    singles = buf = bytearray(1024)
+    ink(2, 4, 1)
+    put(2, 2, "SINGLES")
+    for y in range(0, 12, 2):
+        ink(6+2*y, 8+2*y, 3)
+
+    play = buf = bytearray(1024)
+    ink(2, 4, 1)
+    ink(6, 8, 3)
+    ink(8, 18, 2)
+    ink(18, 20, 1)
+    ink(26, 28, 3)
+    put(2, 2, "PLAY")
+    put(2, 6, [3] * 28)
+    for i, name in enumerate(("UP  PULSE 1", "DN  PULSE 2", "LT  TRI", "RT  NOISE", "SEL DMC")):
+        put(2, 8+2*i, name)
+    put(3, 18, "B -     MASTER VOL     + A")
+    put(10, 26, "START PAUSE")
+    return bytes(root + singles + play)

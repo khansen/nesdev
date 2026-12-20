@@ -48,16 +48,29 @@ class Catalog(unittest.TestCase):
         print("Full selection", self.report["sha256"], totals, flush=True)
 
     def test_cartridge(self):
-        rom, info = cartridge.build(self.image, self.report)
-        cartridge.verify(rom, rom, self.songs, self.report)
+        # This fixture bypasses songs.mk. Use short titles for the list.
+        songs = [replace(song, title=f"Track {i}") for i, song in enumerate(self.songs)]
+        image = packing.pack(songs)
+        report = verify(image, songs)
+        rom, info = cartridge.build(image, report)
+        cartridge.verify(rom, rom, songs, report)
         self.assertEqual(rom[:7], b"NES\x1a\x20\x01\x41")
         self.assertEqual(len(rom), 16 + PRG_SIZE + PAGE)
         for pos in (6, 16, 16+62*PAGE, 16+63*PAGE, 16+PRG_SIZE-4, -1):
             with self.subTest(offset=pos):
                 changed = bytearray(rom)
                 changed[pos] ^= 1
-                self.assertRaises(ValueError, cartridge.verify, bytes(changed), rom, self.songs, self.report)
+                self.assertRaises(ValueError, cartridge.verify, bytes(changed), rom, songs, report)
         self.assertTrue(all(n >= 0 for n in info["free"]))
+
+    def test_title_tiles(self):
+        tiles = cartridge.chr_rom()
+        self.assertEqual(len(tiles), 8192)
+        for ch in range(33, 127):
+            self.assertTrue(any(tiles[ch*16:ch*16+16]), chr(ch))
+        with patch.object(cartridge, "chr_rom", return_value=bytes(8192)):
+            self.assertRaisesRegex(ValueError, "missing font glyph",
+                                   cartridge.build, self.image, self.report)
 
     def test_editions(self):
         no_samples = [s for s in self.songs if not s.samples]
@@ -217,7 +230,7 @@ class Builds(unittest.TestCase):
             directory = root / "music/nes-compilation"
             full = make(PILOT)
             manifest = json.loads(full[1])
-            self.assertEqual(manifest["totals"]["ticks"], 50596)
+            self.assertEqual(manifest["totals"]["ticks"], 50356)
             self.assertEqual(manifest["totals"]["dmc_records"], 44)
             self.assertEqual([s["slug"] for s in manifest["selections"]], PILOT.split())
             smaller = PILOT.replace("deadlock ", "")
@@ -240,8 +253,12 @@ class Builds(unittest.TestCase):
             make("help help", error="duplicate")
             make("not-a-song", error="unknown")
             make("help", "TICKS_help=65536", error="TICKS_help")
+            make("help", "TICKS_help=0", error="TICKS_help")
+            edge = make("help", "TITLE_help="+"x"*26, "TICKS_help=1")
+            self.assertEqual(json.loads(edge[1])["selections"][0]["ticks"], 1)
+            self.assertEqual(make(PILOT), full)
             make("help", "TITLE_help=" + "x"*8192, error="fixed bank")
-            make("help", "TITLE_help=" + "x"*57, error="two 28-column rows")
+            make("help", "TITLE_help=" + "x"*27, error="26 columns")
             rom = directory / "build" / cartridge.ROM
             rom.write_bytes(full[2][:-1])
             make(PILOT, "verify", error="invalid mapper 4")

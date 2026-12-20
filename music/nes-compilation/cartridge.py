@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 import readback
-from font import chr_rom
+from font import chr_rom, screens
 from packing import CATALOG, PAGE, PRG_SIZE, SWITCHABLE
 from standalone import ROOT, xorobj2
 
@@ -26,6 +26,8 @@ def link(menu):
         work = Path(temp)
         shutil.copyfile(HERE / "link.s", work / "link.s")
         (work / "menu.bin").write_bytes(menu)
+        templates = screens()
+        (work / "screens.bin").write_bytes(templates)
         for kind, options in xorobj2.parse_link_script(work / "link.s"):
             if kind != "link":
                 continue
@@ -48,26 +50,33 @@ def link(menu):
     spans = info["obj_spans"]
     lo, hi = spans["player.o"]
     end = max(b for name, (a, b) in spans.items() if name not in ("player.o", "vectors.o"))
-    if len(data) != 4 * PAGE or end > 0xA000 or lo != CATALOG + len(menu) or hi > 0xFFFA:
+    if len(data) != 4 * PAGE or end > 0x9000 or lo != CATALOG + len(menu) or hi > 0xFFFA:
         raise ValueError("fixed bank overflow or unexpected placement")
     if data[-PAGE:-PAGE+len(menu)] != menu or spans["vectors.o"] != (0xFFFA, 0x10000):
         raise ValueError("catalog or vector placement mismatch")
     for name, address in info["vectors"].items():
         if not lo <= address < hi or address != info["syms"][name]:
             raise ValueError(f"invalid {name} vector")
-    info["free"] = [0xA000 - end, 0xFFFA - hi]
+    if len(templates) > 4096 or data[4096:4096+len(templates)] != templates:
+        raise ValueError("screen templates exceed bank 62 or are misplaced")
+    info["free"] = [0xA000 - end - len(templates), 0xFFFA - hi]
     return data[:PAGE] + data[-PAGE:], info
 
 
 def build(image, report):
     if len(report["selections"]) > 99:
-        raise ValueError("pilot display supports up to 99 entries")
+        raise ValueError("display supports up to 99 entries")
+    tiles = chr_rom()
     for song in report["selections"]:
-        if len(song["title"]) > 56:
-            raise ValueError(f"{song['slug']}: pilot title exceeds two 28-column rows")
+        if len(song["title"]) > 26:
+            raise ValueError(f"{song['slug']}: Singles title exceeds 26 columns")
+        for char in song["title"]:
+            start = ord(char) * 16
+            if not 32 <= ord(char) <= 126 or (char != " " and not any(tiles[start:start+16])):
+                raise ValueError(f"{song['slug']}: missing font glyph {char!r}")
     used = report["banks"][63]["used"]
     fixed, info = link(image[63*PAGE:63*PAGE+used])
-    return INES + image[:FIXED] + fixed + chr_rom(), info
+    return INES + image[:FIXED] + fixed + tiles, info
 
 
 def verify(rom, expected, songs, report):

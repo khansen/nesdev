@@ -23,6 +23,7 @@ memory.registerexec(s.nmi,1,function()
     if done then return end
     nmi=nmi+1
     if nmi==1 then
+        w(0x401,2) -- disable automatic advance for short-duration fixtures
         w(0x500,0x6B)
         if dirty then target(candy) else target(live) end
     end

@@ -60,6 +60,7 @@ memory.registerexec(s.nmi,1,function()
     nmi=cycles()
     if not last then
         check(mapper==8 and init==3, "incomplete mapper reset")
+        w(0x401,2) -- Singles keeps the full loop and tail under test
         w(0xEF,choice)
     end
     last=frame

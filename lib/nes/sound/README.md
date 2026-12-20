@@ -267,6 +267,13 @@ projects preserve the order and values of APU writes, sample events and
 pass lengths. The synthetic timing test switches policies in one player,
 checks independent track speeds and covers both muted and absent kits.
 
+The common controller reader now confirms zero input with two real polls
+and keeps the previous state after four conflicting reads. Mega Jean Trooper
+omits the unused second port. That RAM layout change affects four pre-reset
+frames in its state digest. The DMC decoder also checks the master volume
+before a sample trigger. Both changes shift write times, preserving ordered
+register values, DMC events and song lengths across all 53 standalone ROMs.
+
 Ubuntu's packaged FCEUX runs under Xvfb with a separate configuration directory
 per instance. CI uses `--no-wav`. For a sound change, compare full captures
 with a WAV-enabled FCEUX and review the affected passages before updating the

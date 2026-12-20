@@ -12,9 +12,10 @@
 
 Run `make -C music/nes-compilation` and open
 `music/nes-compilation/build/NesCompilation.nes` in an NTSC MMC3 emulator.
-Use Left and Right to switch tracks. A or Start restarts the current track.
+Choose Album, Shuffle or Singles with the D-pad and A. Press Start during
+playback to pause, change tracks or return to the menu.
 The [compilation guide](music/nes-compilation/README.md) covers smaller
-editions, playback checks and the pilot player's controls.
+editions, playback checks and the five channel controls.
 
 ## Continuous integration
 

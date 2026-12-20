@@ -384,7 +384,6 @@ def capture_project(
     pdir = os.path.join(root, "music", project)
     info = xorobj2.resolve_project(pdir)
     syms = info["syms"]
-    obj_syms = info["obj_syms"]
 
     rom_path = info["rom_path"]
     if not os.path.isfile(rom_path):
@@ -406,7 +405,6 @@ def capture_project(
 
     nmi_addr = syms["nmi"]
     nmi_rti = info["nmi_rti"]
-    in_nmi_addr = obj_syms.get(("nmi.o", "in_nmi"))
     set_cb_addr = syms.get("set_play_note_callback")
 
     is_two_song = project in TWO_SONG_PROJECTS
@@ -431,12 +429,23 @@ local active = true
 local writes = {{}}
 local frame_start_cyc = 0
 
+local nmi_depth = 0
 local nmi_enter_cyc = nil
+local startup_nmi = false
+local startup_skips = 0
+local max_startup_cycles = 0
 local max_nmi_cycles = 0
 local max_nmi_frame = 0
 local nmi_count = 0
 local missed_nmi_count = 0
 local cur_frame = 0
+
+-- The linker reserves $01C0..$01FF for the hardware stack. Ignore
+-- the startup RAM clear and observe actual stack writes during playback.
+local stack_low = 0x200
+memory.registerwrite(0x1C0, 0x40, function(addr)
+  if nmi_count > 0 and addr < stack_low then stack_low = addr end
+end)
 
 local star_cb_calls = 0
 local star_spawn_calls = 0
@@ -452,18 +461,29 @@ memory.registerwrite(0x4000, 0x18, on_apu_write)
 memory.registerexec({nmi_addr}, 1, function()
   if not active then return end
   nmi_count = nmi_count + 1
-  if {in_nmi_addr if in_nmi_addr is not None else -1} >= 0 then
-    if memory.readbyte({in_nmi_addr if in_nmi_addr is not None else 0}) ~= 0 then
+  -- The private in_nmi byte is absent from release objects. Pair entries
+  -- with their RTIs instead, including nested interrupts during screen setup.
+  nmi_depth = nmi_depth + 1
+  if nmi_depth > 1 then
+    if memory.readbyte({cur_addr}) == 0 then
+      startup_skips = startup_skips + 1
+    else
       missed_nmi_count = missed_nmi_count + 1
     end
+    return
   end
+  startup_nmi = memory.readbyte({cur_addr}) == 0
   nmi_enter_cyc = debugger.getcyclescount()
 end)
 
 memory.registerexec({nmi_rti}, 1, function()
   if not active or not nmi_enter_cyc then return end
+  nmi_depth = nmi_depth - 1
+  if nmi_depth > 0 then return end
   local dt = debugger.getcyclescount() - nmi_enter_cyc
-  if dt > max_nmi_cycles then
+  if startup_nmi then
+    max_startup_cycles = math.max(max_startup_cycles, dt)
+  elseif dt > max_nmi_cycles then
     max_nmi_cycles = dt
     max_nmi_frame = cur_frame
   end
@@ -561,7 +581,7 @@ out:close()
 
 local mf = assert(io.open({meta_json!r}, "w"))
 mf:write(string.format(
-  '{{"frames":%d,"started_song1":%s,"saw_song2":%s,"switch_1_to_2":%d,"wrap_or_return":%d,"completed":%s,"max_nmi_cycles":%d,"max_nmi_frame":%d,"nmi_count":%d,"missed_nmi_count":%d,"star_cb_calls":%d,"star_spawn_calls":%d}}\\n',
+  '{{"frames":%d,"started_song1":%s,"saw_song2":%s,"switch_1_to_2":%d,"wrap_or_return":%d,"completed":%s,"max_nmi_cycles":%d,"max_nmi_frame":%d,"nmi_count":%d,"missed_nmi_count":%d,"stack_peak_bytes":%d,"startup_skips":%d,"max_startup_cycles":%d,"star_cb_calls":%d,"star_spawn_calls":%d}}\\n',
   last_frame,
   started_song1 and "true" or "false",
   saw_song2 and "true" or "false",
@@ -572,6 +592,9 @@ mf:write(string.format(
   max_nmi_frame,
   nmi_count,
   missed_nmi_count,
+  0x200 - stack_low,
+  startup_skips,
+  max_startup_cycles,
   star_cb_calls,
   star_spawn_calls
 ))
@@ -588,6 +611,8 @@ emu.exit()
                 f"Capture did not complete full pass/loop/switches for {project} "
                 f"within {max_frames} frames: {meta}"
             )
+        if not 0 < meta["stack_peak_bytes"] < 64:
+            raise RuntimeError(f"Stack probe outside the reserved range in {project}: {meta['stack_peak_bytes']}")
         if meta["missed_nmi_count"] != 0:
             raise RuntimeError(
                 f"Missed {meta['missed_nmi_count']} NMI(s) in {project}!"
@@ -751,6 +776,9 @@ emu.exit()
             "max_nmi_frame": meta["max_nmi_frame"],
             "nmi_count": meta["nmi_count"],
             "missed_nmi_count": meta["missed_nmi_count"],
+            "stack_peak_bytes": meta["stack_peak_bytes"],
+            "startup_skips": meta["startup_skips"],
+            "max_startup_cycles": meta["max_startup_cycles"],
             "star_cb_calls": meta["star_cb_calls"],
             "star_spawn_calls": meta["star_spawn_calls"],
             "layout": {

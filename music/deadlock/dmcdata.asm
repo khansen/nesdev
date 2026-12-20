@@ -19,10 +19,14 @@
 
 sample0:
 .incbin "bassdrum.bin"
+; Byte 257 previously came from the snare. Align its independent copy.
+.db $FF
+.rept 63
+    .db 0
+.endm
 sample1:
 .incbin "snare.bin"
 ; Preserve the trailing $00 byte read by the 513-byte nominal fetch of sample1
-; (sample0's 257-byte fetch reads sample1's leading $FF byte at $FD00).
 .db $00
 
 .public dmc_sample_table
@@ -31,7 +35,7 @@ sample1:
 ; Values written to $4010..$4013.
 dmc_sample_table:
 .db $0F,$00,(sample0-$C000)/64,$10     ; bassdrum (257 bytes from $FC00)
-.db $0F,$00,(sample1-$C000)/64,$20     ; snare (513 bytes from $FD00)
+.db $0F,$00,(sample1-$C000)/64,$20     ; snare (513 bytes from $FD40)
 dmc_sample_table_end:
 
 .end

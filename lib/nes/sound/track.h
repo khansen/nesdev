@@ -22,21 +22,11 @@ transpose   .byte               ; Note transpose
 .ends
 
 ; Structure that describes a sequencer track's state.
-.ifdef SOUND_TICK_BIAS
-.struc track_state
-speed               .byte       ; Number of ticks (frames) per row inc
-tick                .byte       ; Tick in row
-tick_bias_pos       .byte
-order               .order_state
-pattern             .pattern_state
-.ends
-.else
 .struc track_state
 speed               .byte       ; Number of ticks (frames) per row inc
 tick                .byte       ; Tick in row
 order               .order_state
 pattern             .pattern_state
 .ends
-.endif
 
 .endif  ; !TRACK_H

@@ -32,6 +32,13 @@
 .public active_song
 active_song .song_header
 
+; Cached 0/1 adjustment from the current header. Order command $FA stays raw.
+speed_adjustment .byte
+
+; X is a structure offset. Keep a separate index for five-entry arrays.
+.public track_index
+track_index .byte
+
 ; Pointer to order (temp).
 order   .ptr
 
@@ -52,6 +59,10 @@ instrument_table .ptr
 ; Array of track states.
 tracks      .track_state[5]
 
+; Groove advances on rows of each active track, independently of the others.
+.public tick_bias_pos
+tick_bias_pos .byte[5]
+
 .ifdef ORDER_SEEKING_SUPPORT
 ; During normal playback, data processing enabled.
 ; During seeking, it's disabled.
@@ -70,6 +81,7 @@ pattern_row_callback .ptr
 .public fetch_pattern_byte
 .public set_track_speed
 .public set_all_tracks_speed
+.public set_pattern_speed
 .ifdef PATTERN_ROW_CALLBACK_SUPPORT
 .public set_pattern_row_callback
 .endif
@@ -85,13 +97,6 @@ pattern_row_callback .ptr
 
 .ifdef BULLET_TIME_SUPPORT
 .extrn time_mode:byte
-.endif
-
-.ifdef SOUND_TICK_BIAS
-tick_bias:
-.db 0,0,0,-1,0,0,0,-1
-
-TICK_BIAS_LENGTH .equ 8
 .endif
 
 ; Gets the next byte from track's order data,
@@ -132,6 +137,7 @@ TICK_BIAS_LENGTH .equ 8
 
     really_tick:
     ldx #0
+    stx track_index
 ; do one track
     track_tick:
 ; if order position is $FF, track isn't used
@@ -173,23 +179,20 @@ TICK_BIAS_LENGTH .equ 8
   +
 .endif
 ; next row
-.ifdef SOUND_TICK_BIAS
-    ldy tracks.tick_bias_pos,x
     lda #0
+    sta tracks.tick,x
+    lda active_song.flags
+    and #SONG_GROOVE
+    beq +
+    ldy track_index
+    lda tick_bias_pos,y
     clc
-    adc tick_bias,y
-    sta tracks.tick,x   ; reset tick
-    iny
-    cpy #TICK_BIAS_LENGTH
-    bcc +
-    ldy #0
-  + tya
-    sta tracks.tick_bias_pos,x
-.else
-    lda #0
-    sta tracks.tick,x   ; reset tick
-.endif
-    inc tracks.pattern.row,x
+    adc #1
+    and #3
+    sta tick_bias_pos,y
+    bne +
+    dec tracks.tick,x           ; start every fourth row at $FF for one extra tick
+  + inc tracks.pattern.row,x
 ; check if reached end of pattern
     lda tracks.pattern.row,x
     cmp tracks.pattern.row_count,x
@@ -336,6 +339,7 @@ TICK_BIAS_LENGTH .equ 8
     tax
     cpx #(sizeof track_state * 5)
     beq tracks_done
+    inc track_index
     jmp track_tick
     tracks_done:
     rts
@@ -375,6 +379,14 @@ TICK_BIAS_LENGTH .equ 8
 .proc sequencer_load
     sta order.lo
     sty order.hi
+    lda active_song.flags
+    and #SONG_EXTRA_TICK
+    sta speed_adjustment
+    lda #0
+    ldx #4
+  - sta tick_bias_pos,x         ; also clear tracks disabled in this part
+    dex
+    bpl -
     ldy #0
     ldx #0
 ; init one track
@@ -384,9 +396,8 @@ TICK_BIAS_LENGTH .equ 8
     cmp #$FF
     beq +
     lda [order],y
-.ifndef NO_SPEED_ADJUSTMENT
-    adc #1
-.endif
+    clc
+    adc speed_adjustment
     iny
     sta tracks.speed,x
     sta tracks.tick,x
@@ -402,9 +413,6 @@ TICK_BIAS_LENGTH .equ 8
     sta tracks.pattern.loop_count,x
     lda #0
     sta tracks.pattern.row,x
-.ifdef SOUND_TICK_BIAS
-    sta tracks.tick_bias_pos,x
-.endif
   + txa
     clc
     adc #sizeof track_state
@@ -443,6 +451,14 @@ TICK_BIAS_LENGTH .equ 8
 .proc set_track_speed
     sta tracks.speed,x
     rts
+.endp
+
+; Both compact and extended pattern commands pass the literal XM speed in A.
+; The incoming carry depends on the command decoder.
+.proc set_pattern_speed
+    clc
+    adc speed_adjustment
+    ; fall through
 .endp
 
 ; Sets speed of all tracks.

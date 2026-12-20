@@ -21,8 +21,7 @@ play_note_callback .ptr
 .extrn mixer:mixer_state
 .extrn table_call:proc
 .extrn fetch_pattern_byte:proc
-.extrn set_track_speed:proc
-.extrn set_all_tracks_speed:proc
+.extrn set_pattern_speed:proc
 .extrn period_table_lo:byte
 .extrn period_table_hi:byte
 .extrn instrument_table:ptr
@@ -61,10 +60,7 @@ play_note_callback .ptr
 
     is_set_speed_command:
     and     #$0F ; literal speed before the optional extra tick
-.ifndef NO_SPEED_ADJUSTMENT
-    adc     #1
-.endif
-    jsr     set_speed
+    jsr     set_pattern_speed
     sec
     rts
 
@@ -244,20 +240,7 @@ set_instr_command:
 
 set_speed_command:
     jsr     fetch_pattern_byte
-.ifndef NO_SPEED_ADJUSTMENT
-    clc
-    adc #1
-.endif
-; fall-through
-.proc set_speed
-; ### this is buggy
-.if 0
-    jsr     set_track_speed
-.else
-    jsr     set_all_tracks_speed
-.endif
-    rts
-.endp
+    jmp     set_pattern_speed
 
 ; this command is used when there is no note for the row, only commands
 .proc end_row_command

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Automated build, header, layout, dependency, cleanup, and FCEUX playback
-regression tests for `make nsf` across all nine NES music projects."""
+regression tests for `make nsf` across all NES music projects."""
 
 from __future__ import annotations
 
@@ -32,9 +32,9 @@ EXPECTED_PROJECTS: Dict[str, dict] = proj_reg.PROJECT_SPECS
 
 # Linked gaps before each pad in link.s. The last pad is always the vectors.
 EXPECTED_ROM_GAPS = {
-    "dire-dire-docks": [119, 67],
-    "bob-omb-battlefield": [310, 61],
-    "mega-jean-trooper": [66],
+    "dire-dire-docks": [86, 67],
+    "bob-omb-battlefield": [277, 61],
+    "mega-jean-trooper": [19],
 }
 
 
@@ -202,6 +202,22 @@ def verify_nsf_binary(
         "dmc": dmc_report,
         "rom_gaps": gaps,
     }
+
+
+def _check_literal_speed_switch(original: bytes, alternate: bytes) -> None:
+    """The single-part NSF fixtures must differ only in header byte 6."""
+    diff = [i for i, (a, b) in enumerate(zip(original, alternate)) if a != b]
+    if len(original) != len(alternate) or len(diff) != 1:
+        raise RuntimeError("Expected one changed NSF timing byte")
+    flag = diff[0]
+    load = build_nsf.parse_nsf_header(original)["load_addr"]
+    header = flag - 6
+    # The null slot and one-based pointer precede the only header.
+    address = load + header - build_nsf.NSF_HEADER_SIZE
+    if (header < build_nsf.NSF_HEADER_SIZE + 4 or
+            original[header - 4:header] != bytes(2) + address.to_bytes(2, "little") or
+            original[flag] != 1 or alternate[flag] != 0):
+        raise RuntimeError("Expected NO_SPEED_ADJUSTMENT to clear the header's extra tick")
 
 
 def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
@@ -518,8 +534,7 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
         _run(["make", "clean-build"], cwd=bdir, check=True)
         _run(["make", "-j4", "-o", "song.inc", "nsf", alt_arg], cwd=bdir, check=True)
         clean_alt_bytes = open(nsf_b, "rb").read()
-        if clean_alt_bytes == orig_nsf_bytes:
-            raise RuntimeError("Alternate flag NSF unexpectedly matched default NSF!")
+        _check_literal_speed_switch(orig_nsf_bytes, clean_alt_bytes)
         # Same-second restore to default
         _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
         if open(nsf_b, "rb").read() != orig_nsf_bytes:
@@ -531,10 +546,14 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
         _run(["make", "-j4", "-o", "song.inc", "nsf", alt_arg], cwd=bdir, check=True)
         if open(nsf_b, "rb").read() != clean_alt_bytes:
             raise RuntimeError("NSF build after partial nsf.o flag change retained stale objects!")
-        # Restore back to default
+        # Force a late failure while restoring the default header. The retry
+        # must relink even though all objects already have default flags.
+        failed = _run(["make", "-o", "song.inc", "nsf", "XLNK=false"], cwd=bdir)
+        if failed.returncode == 0 or open(nsf_b, "rb").read() != clean_alt_bytes:
+            raise RuntimeError("Failed timing switch did not preserve the previous NSF")
         _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
         if open(nsf_b, "rb").read() != orig_nsf_bytes:
-            raise RuntimeError("Final restore after partial flag change failed!")
+            raise RuntimeError("Retry after failed timing switch did not restore default NSF")
         report["same_second_and_partial_flags"] = "ok"
 
         # External DMC sample dependency (specifically Kirby_$FE80.dmc with literal $!)
@@ -731,8 +750,7 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             alt_n = "EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT"
             _run(["make", "-j4", "-o", "song.inc", alt_n], cwd=ndir, check=True)
             alt_n_bytes = open(nsf_n, "rb").read()
-            if alt_n_bytes == orig_n_bytes:
-                raise RuntimeError(f"{nsf_only_cand}: flag switch did not change NSF bytes!")
+            _check_literal_speed_switch(orig_n_bytes, alt_n_bytes)
             _run(["make", "-o", "song.inc", "nsf.o"], cwd=ndir, check=True)
             if _run(["make", "-q", "-o", "song.inc"], cwd=ndir).returncode != 1:
                 raise RuntimeError(f"{nsf_only_cand}: partial nsf.o rebuild left NSF falsely up-to-date!")

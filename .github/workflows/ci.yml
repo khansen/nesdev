@@ -69,6 +69,11 @@ jobs:
         run: |
           python3 lib/nes/sound/tools/validate_dmc.py --root . \
             --json-out "$RUNNER_TEMP/nesdev-ci/dmc-ranges.json"
+      - name: Pack and read back the MMC3 catalog and subset builds
+        run: |
+          make -C music/nes-compilation
+          make -C music/nes-compilation test
+          cp music/nes-compilation/build/catalog.json "$RUNNER_TEMP/nesdev-ci/"
       - name: Test effects, banked patterns, mixer reset and playback controls in FCEUX
         if: runner.os == 'Linux'
         env:

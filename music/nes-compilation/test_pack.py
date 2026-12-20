@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Catalog, relocation and build tests. Only temporary trees are written."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import pack
+import packing
+from packing import PAGE, PRG_SIZE
+from readback import verify
+from standalone import ROOT, check_envelope, check_orders, check_stream, load, projects
+
+PILOT = "wishmaster deadlock live-and-learn help"
+
+
+class Catalog(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.songs = load(sorted(projects.ALL_PROJECTS))
+        cls.lookup = {s.slug: s for s in cls.songs}
+        cls.image = packing.pack(cls.songs)
+        cls.report = verify(cls.image, cls.songs)
+
+    def test_all(self):
+        self.assertEqual(len(self.image), PRG_SIZE)
+        totals = self.report["totals"]
+        self.assertEqual((totals["selections"], totals["parts"], totals["ticks"]),
+                         (57, 59, 723955))
+        self.assertEqual((totals["patterns"], totals["unique_patterns"], totals["fixups"]),
+                         (5038, 4734, 5933))
+        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (653, 62))
+        self.assertEqual(totals["resident_bytes"] + totals["pattern_bytes"] + totals["free"],
+                         62 * PAGE)
+        self.assertEqual(self.lookup["wishmaster"].end_orders, (45, 39))
+        self.assertEqual(self.lookup["mega-jean-trooper"].end_orders, (42, 34))
+        self.assertEqual(self.lookup["inferiority-complex"].ticks, 12880)
+        print("Full selection", self.report["sha256"], totals, flush=True)
+
+    def test_editions(self):
+        no_samples = [s for s in self.songs if not s.samples]
+        nsf = [self.lookup[k] for k in projects.NSF_ONLY_PROJECTS]
+        for group in [no_samples, nsf, self.songs[:12], self.songs[:13],
+                      [self.lookup["wishmaster"]], [self.lookup["help"]]]:
+            with self.subTest(count=len(group), first=group[0].slug):
+                report = verify(packing.pack(group), group)
+                self.assertEqual([s["slug"] for s in report["selections"]], [s.slug for s in group])
+                self.assertEqual(report["totals"]["dmc_records"], sum(len(s.samples) for s in group))
+        self.assertEqual(len(no_samples), 11)
+        self.assertEqual(len(nsf), 4)
+
+    def test_pattern_sharing(self):
+        entries = self.report["selections"]
+        shared = next(r for b in self.report["banks"] for r in b["ranges"]
+                      if r["kind"] == "pattern" and
+                      len({owner.split("/")[0] for owner in r["owners"]}) > 1)
+        slugs = {owner.split("/")[0] for owner in shared["owners"]}
+        pair = [self.lookup[e["slug"]] for e in entries if e["slug"] in slugs][:2]
+        before = verify(packing.pack(pair), pair)
+        self.assertTrue(any(r["kind"] == "pattern" and
+                            len({v.split("/")[0] for v in r["owners"]}) == 2
+                            for b in before["banks"] for r in b["ranges"]))
+        after = verify(packing.pack(pair[:1]), pair[:1])
+        self.assertNotIn(pair[1].slug + "/", json.dumps(after))
+
+    def test_shared_payload_survives_omission(self):
+        group = [self.lookup[key] for key in ("deadlock", "satellite-one")]
+        report = verify(packing.pack(group), group)
+        self.assertLess(report["totals"]["sample_copies"], report["totals"]["dmc_records"])
+        reduced = verify(packing.pack(group[:1]), group[:1])
+        self.assertNotIn("satellite-one", json.dumps(reduced))
+        self.assertEqual(reduced["totals"]["sample_copies"], 2)
+
+    def test_every_range_and_pointer_is_checked(self):
+        locations = {}
+        for bank in self.report["banks"]:
+            for r in bank["ranges"]:
+                start = bank["bank"] * PAGE + r["offset"]
+                locations.setdefault(r["kind"], (start, r["size"]))
+        for kind in ("entry", "count", "title", "pattern", "pattern_banks", "header",
+                     "resident", "dmc_table", "sample", "padding"):
+            with self.subTest(kind=kind):
+                begin, size = locations[kind]
+                image = bytearray(self.image)
+                image[begin + size - 1] ^= 1
+                with self.assertRaises(ValueError):
+                    verify(bytes(image), self.songs)
+        self.assertRaises(ValueError, verify, self.image[:-1], self.songs)
+        image = bytearray(self.image)
+        image[61 * PAGE + PAGE - 1] = 1
+        self.assertRaises(ValueError, verify, bytes(image), self.songs)
+
+    def test_crossing_and_invalid_addresses(self):
+        songs = [self.lookup["wishmaster"]]
+        original = packing.pack(songs)
+        ranges = verify(original, songs)["banks"][0]["ranges"]
+        pos = {r["kind"]: r["offset"] for r in ranges}
+        for at, data in [(pos["dmc_table"] + 2, b"\x80"),
+                         (pos["pattern_banks"], b"\x3e"),
+                         (pos["header"] + 4, b"\xff\xdf"),
+                         (pos["resident"], b"\x00\xa0"),
+                         (pos["resident"] + songs[0].parts[1].first, b"\xff\xbf")]:
+            with self.subTest(offset=at):
+                changed = bytearray(original)
+                changed[at:at+len(data)] = data
+                self.assertRaises(ValueError, verify, bytes(changed), songs)
+
+    def test_bad_inputs(self):
+        for invalid in [[], ["../help"], ["unknown"], ["help", "help"]]:
+            self.assertRaises(ValueError, load, invalid)
+        self.assertRaises(ValueError, check_stream, b"\x01\x01\xf2", False, 1, 0)
+        self.assertRaises(ValueError, check_stream, b"\x01\x01\xb1\xf3", False, 1, 0)
+        self.assertRaises(ValueError, check_stream, b"\x01\x01\x03", True, 1, 3)
+        self.assertRaises(ValueError, check_orders, b"\x01\xff", [(0, 0)], [b""], 0, 0)
+        self.assertRaises(ValueError, check_envelope, b"\x00\xff\x02")
+        song = self.lookup["help"]
+        part = song.parts[0]
+        large = replace(part, patterns=(bytes(PAGE + 1),))
+        with self.assertRaisesRegex(ValueError, "R7 bank"):
+            packing.pack([replace(song, parts=(large,))])
+        with self.assertRaisesRegex(ValueError, "R6 bank"):
+            packing.pack([replace(song, samples=(self.lookup["deadlock"].samples[0],) * 2048)])
+        with self.assertRaisesRegex(ValueError, "catalog overflow"):
+            patterns = tuple(bytes([i]) * PAGE for i in range(63))
+            packing.pack([replace(song, parts=(replace(part, patterns=patterns),))])
+
+
+class Builds(unittest.TestCase):
+    def test_make(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(ROOT / "lib", root / "lib")
+            for name in ["nes-compilation", *PILOT.split()]:
+                shutil.copytree(ROOT / "music" / name, root / "music" / name,
+                                ignore=shutil.ignore_patterns("build", "__pycache__", "*.nsf", "*.o"))
+            directory = root / "music/nes-compilation"
+            output = directory / "build"
+
+            def files():
+                return tuple((output / n).read_bytes() for n in (pack.IMAGE, pack.REPORT))
+
+            def make(slugs, *args, error=None):
+                env = os.environ.copy()
+                for key in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES"):
+                    env.pop(key, None)
+                before = files() if error else None
+                cmd = ["make", "SONGS=" + slugs, *args]
+                run = subprocess.run(cmd, cwd=directory, env=env, text=True, capture_output=True)
+                if error:
+                    self.assertNotEqual(run.returncode, 0, cmd)
+                    self.assertIn(error, run.stderr)
+                    self.assertEqual(files(), before)
+                else:
+                    self.assertEqual(run.returncode, 0, run.stderr)
+                return files()
+
+            full = make(PILOT)
+            manifest = json.loads(full[1])
+            self.assertEqual(manifest["totals"]["ticks"], 50596)
+            self.assertEqual(manifest["totals"]["dmc_records"], 44)
+            self.assertEqual([s["slug"] for s in manifest["selections"]], PILOT.split())
+            smaller = PILOT.replace("deadlock ", "")
+            reduced = make(smaller)
+            self.assertNotIn(b"deadlock", reduced[1])
+            self.assertNotIn(b"Deadlock", reduced[0])
+            subprocess.run(["make", "clean"], cwd=directory, check=True)
+            self.assertEqual(make(smaller), reduced)
+            reverse = make(" ".join(reversed(PILOT.split())))
+            self.assertEqual(full[0][:63*PAGE], reverse[0][:63*PAGE])
+            self.assertNotEqual(full[0], reverse[0])
+            self.assertEqual(make(PILOT), full)
+            self.assertEqual(make(PILOT, "verify"), full)
+            changed = make("deadlock", "TITLE_deadlock=Demo", "TICKS_deadlock=42",
+                           "VISUALIZER_deadlock=7")
+            entry = json.loads(changed[1])["selections"][0]
+            self.assertEqual((entry["title"], entry["ticks"], entry["visualizer"]), ("Demo", 42, 7))
+            self.assertEqual(make(PILOT), full)
+            make("", error="empty")
+            make("help help", error="duplicate")
+            make("not-a-song", error="unknown")
+            make("help", "TICKS_help=65536", error="TICKS_help")
+            make("help", "TITLE_help=" + "x"*8192, error="fixed bank")
+            (root / "music/deadlock/Makefile").write_text("$(error deliberately broken)\n")
+            self.assertEqual(make(smaller), reduced)
+            make(PILOT, error="deadlock")
+            (root / "music/help/song.inc").write_bytes(b"; stale\n")
+            make("help", error="song.inc")
+            self.assertFalse(list((root / "music").glob("*/*.nsf")))
+            self.assertFalse(list((root / "music").glob("*/*.o")))
+
+    def test_publication_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            pack.publish(out, b"good", b"map")
+            original = os.replace
+
+            def fail_image(src, dst):
+                if dst.name == pack.IMAGE:
+                    raise OSError("late failure")
+                original(src, dst)
+
+            with patch("os.replace", fail_image):
+                self.assertRaises(OSError, pack.publish, out, b"new", b"new map")
+            self.assertEqual((out / pack.IMAGE).read_bytes(), b"good")
+            self.assertEqual((out / pack.REPORT).read_bytes(), b"map")
+            self.assertEqual(len(list(out.iterdir())), 2)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

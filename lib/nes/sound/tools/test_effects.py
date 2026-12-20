@@ -228,7 +228,7 @@ link{file=tonal.o}
 link{file=mixer.o}
 link{file=sequencer.o}
 @DMC@link{file=sound.o}
-link{file=test_main.o}
+@DRIVER@link{file=test_main.o}
 pad{origin=$FFFA}
 link{file=vectors.o}
 bank{size=$2000}
@@ -241,7 +241,9 @@ def build_test_rom(td: str, source: str, flags: list[str], label: str, *, dmc: b
     with open(os.path.join(td, "test_main.asm"), "w", encoding="utf-8") as f:
         f.write(source)
     with open(os.path.join(td, "link.s"), "w", encoding="utf-8") as f:
-        f.write(LINK_S.replace("@DMC@", "link{file=dmc.o}\n" if dmc else ""))
+        # Pin the header fixture so both indexed copies cross a page boundary.
+        script = LINK_S.replace("@DMC@", "link{file=dmc.o}\n" if dmc else "")
+        f.write(script.replace("@DRIVER@", "pad{origin=$E0FC}\n" if dmc else ""))
 
     inc_nes_lib = os.path.dirname(SOUND_DIR)
     aflags = [
@@ -958,6 +960,17 @@ HEADER_HARNESS_ASM = r"""
 .extrn clear_ram:proc
 .extrn play_dmc_sample:proc
 .extrn process_dmc_pattern_byte:proc
+.extrn sequencer_tick:proc
+.public first_part
+.public body_disabled
+
+first_part:                         ; $E0FC..$E103
+    emit_song_header body_a, table_a, 0, SONG_FLAGS, 1
+.rept 250
+.db 0
+.endm
+table_a:                            ; $E1FE..$E201
+.db $0F,$21,$40,$00
 
 .proc reset
     sei
@@ -1014,6 +1027,21 @@ HEADER_HARNESS_ASM = r"""
     lda #$FF
     jsr play_dmc_sample
     inc phase
+
+    ; Fetch $F2 and its operand from a real row. Muting blocks the drum only.
+    lda #$10
+    jsr mixer_set_muted_channels
+    lda #1
+    jsr start_song
+    jsr sequencer_tick
+    inc phase
+    lda #0
+    jsr mixer_set_muted_channels
+    ldcay disabled_part
+    ldx #4
+    jsr start_song_header
+    jsr sequencer_tick
+    inc phase
   - jmp -
 .endp
 
@@ -1023,22 +1051,29 @@ irq:
 
 song_table:
 .dw 0, first_part, silent_part
-first_part:
-    emit_song_header body_a, table_a, 0, SONG_FLAGS, 1
 second_part:
     emit_song_header body_b, table_b, $BEEF, SONG_GROOVE, 64
 silent_part:
     emit_song_header body_a, 0, 0, SONG_FLAGS, 0
 null_with_count:
     emit_song_header body_a, 0, 0, SONG_FLAGS, 1
+disabled_part:
+    emit_song_header body_disabled, table_a, 0, SONG_FLAGS, 1
+body_disabled:
+.db $FF,$FF,$FF,$FF,$FF
+.dw 0,patterns
+.db 0,$FF
 body_a:
 .db $FF,$FF,$FF,$FF,0,3
-.dw 0,0
+.dw 0,patterns
+.db 0,$FF
+patterns:
+.dw drum_row
+drum_row:
+.db 1,1,$F2,9,0
 body_b:
 .db $FF,$FF,$FF,$FF,0,5
 .dw 0,0
-table_a:
-.db $0F,$21,$40,$00
 table_b:
 .db $0C,$23,$41,$00
 .rept 62
@@ -1053,6 +1088,9 @@ def run_header_suite(fceux_path: str) -> None:
     with tempfile.TemporaryDirectory(prefix="part_header_") as td:
         info = build_test_rom(td, HEADER_HARNESS_ASM, [], "part_header", dmc=True)
         syms = info["syms"]
+        if (syms["first_part"], syms["table_a"]) != (0xE0FC, 0xE1FE):
+            raise RuntimeError("Header and DMC fixtures must straddle page boundaries")
+        fifth = syms["tracks"] + 4 * info["stride"]
         output = os.path.join(td, "part.log")
         # FCEUX 2.6.5 lacks memory.registerread. Hook the actual LDA (zp),Y
         # instructions instead, so even an invalid read with no APU write fails.
@@ -1083,7 +1121,10 @@ end)
 memory.registerwrite({syms['phase']}, 1, function(addr, size, v)
   phase = v
   if v == 5 then
-    f:write("speed ", memory.readbyte({syms['tracks'] + 4 * info['stride']}), "\\n")
+    f:write("speed ", memory.readbyte({fifth}), "\\n")
+  elseif v == 10 or v == 11 then
+    f:write("track5 ", memory.readbyte({fifth}), " ",
+            memory.readbyte({fifth + info['track_offsets']['order_pos']}), "\\n")
   end
 end)
 for _, pc in ipairs({{{",".join(reads)}}}) do
@@ -1097,7 +1138,7 @@ end)
 emu.speedmode("maximum")
 for i=1,10 do
   emu.frameadvance()
-  if phase == 9 then break end
+  if phase == 11 then break end
 end
 f:write("done ", phase, "\\n")
 f:close()
@@ -1124,7 +1165,10 @@ emu.exit()
                     + second + trigger(3, 12, 0x23, 0x41)
                     + load(2, syms["body_a"], 0, 0, 0, 0) + ["speed 6"]
                     + load(3, syms["body_a"], 0, 0, 0, 1)
-                    + second + trigger(7, 13, 0x24, 0x42, index=63) + ["done 9"])
+                    + second + trigger(7, 13, 0x24, 0x42, index=63)
+                    + first + ["track5 9 1"]
+                    + load(4, syms["body_disabled"], syms["table_a"], 0, 0, 1)
+                    + ["track5 9 255", "done 11"])
         if actual != expected:
             raise RuntimeError(f"DMC handoff, timing or guard mismatch: {actual!r}")
 

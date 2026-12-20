@@ -2214,12 +2214,16 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
                         f"{proj_name} still out of date after rebuilding for {'/'.join(hdr_rel)} (rc={rq_after.returncode})"
                     )
 
+    # NO_DMC builds omit the driver, while timing-only tracks still link it.
+    header_users = ("sequencer.o", "songtable.o")
+    if "dmc.o" in _known_clean_targets(pdir):
+        header_users += ("dmc.o",)
     hdr_mtimes_before = _snapshot_shared_header_mtimes()
     _check_header_invalidation_sandbox(
         test_proj,
         [
             (("lib", "nes", "sound", "track.h"), ("sequencer.o", "main.o", "songtable.o")),
-            (("lib", "nes", "sound", "song-header.h"), ("sequencer.o", "songtable.o")),
+            (("lib", "nes", "sound", "song-header.h"), header_users),
             (("lib", "nes", "common", "ppu.h"), ("ppu.o", "main.o")),
         ],
     )

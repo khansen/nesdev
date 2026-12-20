@@ -1,0 +1,27 @@
+"""Pilot screen tiles. Five columns per glyph, bit zero at the top."""
+
+# The PPU can index the catalog strings directly. Use the same capitals
+# for both cases until the compilation UI supplies its own tiles.
+ROWS = [
+    "0000000000 00005f0000 0007000700 147f147f14 242a7f2a12 2313086462 3649552250 0000030000",
+    "001c224100 0041221c00 14083e0814 08083e0808 0040300000 0808080808 0000600000 2010080402",
+    "3e5149453e 00427f4000 6251494946 2241494936 1814127f10 2745454539 3e49494932 0161190503",
+    "3649494936 264949493e 0000360000 0040360000 0814224100 1414141414 0041221408 0201590906",
+    "3e415d551e 7e0909097e 7f49494936 3e41414122 7f4141221c 7f49494941 7f09090901 3e4149497a",
+    "7f0808087f 00417f4100 204040403f 7f08142241 7f40404040 7f020c027f 7f0408107f 3e4141413e",
+    "7f09090906 3e4151215e 7f09192946 2649494932 01017f0101 3f4040403f 1f2040201f 7f2018207f",
+    "6314081463 0304780403 6151494543 007f414100 0204081020 0041417f00 0402010204 4040404040",
+    "0001020400",
+]
+
+
+def chr_rom():
+    pixels = bytearray(8192)
+    strokes = bytes.fromhex(" ".join(ROWS))
+    strokes += strokes[33*5:59*5] + bytes.fromhex("0814364100 00007f0000 0041361408 0804081008")
+    for tile in range(32, 127):
+        x = (tile - 32) * 5
+        for row in range(7):
+            pixels[tile * 16 + row] = sum(
+                ((col >> row) & 1) << (6 - i) for i, col in enumerate(strokes[x:x+5]))
+    return bytes(pixels)

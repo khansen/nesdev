@@ -21,4 +21,4 @@ test:
 	$(PYTHON) -B test_pack.py
 
 clean clean-build:
-	rm -f build/catalog.prg build/catalog.json
+	rm -f build/catalog.prg build/catalog.json build/NesCompilation.nes

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build or independently check the compilation's data-only PRG image."""
+"""Build or independently check the compilation's PRG image and MMC3 cartridge."""
 
 from __future__ import annotations
 
@@ -8,9 +8,11 @@ from dataclasses import replace
 import fcntl
 import json
 import os
+import subprocess
 from pathlib import Path
 import tempfile
 
+import cartridge
 import packing
 import readback
 import standalone
@@ -49,35 +51,38 @@ def override(song, values):
                    visualizer=number("VISUALIZER", 0, 0, 255))
 
 
-def publish(out, image, report):
-    """Stage both files. A failed image replacement must preserve the old pair."""
+def publish(out, files):
+    """Validate and stage the whole edition before replacing any output."""
     out.mkdir(exist_ok=True)
     fd = os.open(out, os.O_RDONLY)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         with tempfile.TemporaryDirectory(dir=out) as tmp:
             stage = Path(tmp)
-            for name, data in ((IMAGE, image), (REPORT, report)):
+            changes = []
+            for name, data in files.items():
                 path = out / name
                 if path.is_symlink() or (path.exists() and not path.is_file()):
                     raise ValueError(f"expected a regular file at {path}")
-                if not path.exists() or path.read_bytes() != data:
-                    (stage / name).write_bytes(data)
-            backup = stage / "previous.json"
-            changed = (stage / REPORT).exists()
-            if changed:
-                if (out / REPORT).exists():
-                    os.link(out / REPORT, backup)
-                os.replace(stage / REPORT, out / REPORT)
-            if (stage / IMAGE).exists():
-                try:
-                    os.replace(stage / IMAGE, out / IMAGE)
-                except OSError:
+                if path.exists():
+                    if path.read_bytes() == data:
+                        continue
+                    os.link(path, stage / ("old-" + name))
+                (stage / name).write_bytes(data)
+                changes.append(name)
+            published = []
+            try:
+                for name in changes:
+                    os.replace(stage / name, out / name)
+                    published.append(name)
+            except OSError:
+                for name in reversed(published):
+                    backup = stage / ("old-" + name)
                     if backup.exists():
-                        os.replace(backup, out / REPORT)
-                    elif changed:
-                        (out / REPORT).unlink()
-                    raise
+                        os.replace(backup, out / name)
+                    else:
+                        (out / name).unlink()
+                raise
     finally:
         os.close(fd)
 
@@ -92,19 +97,24 @@ def main():
     image = (OUT / IMAGE).read_bytes() if args.verify else packing.pack(songs)
     result = readback.verify(image, songs)
     report = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("ascii")
+    expected, info = cartridge.build(image, result)
+    rom = (OUT / cartridge.ROM).read_bytes() if args.verify else expected
+    cartridge.verify(rom, expected, songs, result)
     if args.verify:
         if (OUT / REPORT).read_bytes() != report:
             raise ValueError("catalog.json disagrees with independent readback")
     else:
-        publish(OUT, image, report)
+        publish(OUT, {REPORT: report, IMAGE: image, cartridge.ROM: rom})
     print("Verified {selections} selections, {parts} parts, {ticks} ticks, "
           "{patterns} patterns ({unique_patterns} unique), {dmc_records} DMC records. "
           "{free} bytes free in 62 banks.".format(**result["totals"]))
+    engine, driver = info["free"]
+    print(f"Fixed banks free: {engine} bytes in 62, {driver} in 63.  build/{cartridge.ROM}")
     print(f"{result['sha256']}  build/{IMAGE}")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"Compilation failed: {error}")

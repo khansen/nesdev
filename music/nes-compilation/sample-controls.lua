@@ -1,8 +1,11 @@
 -- Replay the same opening from the start. Only the UI restrictions change.
 local f=assert(io.open(dir.."/trace","w"))
 local r,w=memory.readbyte,memory.writebyte
+-- FCEUX can stop the Lua thread without exiting if a memory hook throws.
+-- Keep the first failure and report it from the main script instead.
+local failed
 local function check(ok,why)
-    if not ok then f:write("error ",why,"\n") f:flush() error(why) end
+    if not ok and not failed then failed=why end
 end
 local tick,epoch=0,0
 local original,events={},{}
@@ -58,7 +61,10 @@ for i=1,14 do emu.frameadvance() end
 start()
 for i=1,500 do step() end
 local function until_hit()
-    while not active() and tick<300 do step() end
+    for i=1,300 do
+        if active() or tick>=300 or failed then break end
+        step()
+    end
     check(active(),"no active sample")
 end
 local function restrict(key)
@@ -116,6 +122,7 @@ check(tick==paused_at and not active(),"pause did not stop the reader")
 allow("B")
 check(target==4,"missing hit after pause")
 done=true
-f:write("done ",target,"\n")
-f:flush()
+if failed then f:write("error ",failed,"\n")
+else f:write("done ",target,"\n") end
+f:close()
 emu.exit()

@@ -196,10 +196,21 @@ local sq,mx,off,tones,notes=seq,mix,stops,clicks,hits
 press("start")
 check(stops==off+1 and not sample_active(),"pause silence")
 frozen=true
-screen_text(11,19," RESUME")
-screen_text(11,27," QUIT")
+screen_text(10,19,string.rep(string.char(0),12))
+local options={" RESUME"," RESTART"," PREV SONG"," NEXT SONG"," QUIT"}
+for i,label in ipairs(options) do
+    local y=19+i
+    screen_text(11,y,label)
+    -- Both attribute rows must use palette 0 (white text, yellow cursor).
+    for x=10,21,2 do
+        local attr=ppu.readbyte(0x23C0+8*math.floor(y/4)+math.floor(x/4))
+        local shift=4*math.floor(y%4/2)+2*math.floor(x%4/2)
+        check(math.floor(attr/2^shift)%4==0,"pause palette at "..x..","..y)
+    end
+end
+check(ppu.readbyte(0x228A)==1,"Resume cursor")
 press("up")
-check(r(0x407)==4,"cursor up")
+check(r(0x407)==4 and ppu.readbyte(0x230A)==1,"cursor up")
 press("select")
 frames(64)
 frozen=false
@@ -207,7 +218,8 @@ check(clicks==tones+2 and stops==off+1 and hits==notes,"menu sound isolation")
 check(seq==sq and mix==mx and memory_state()==ram and r(s.mixer+10)==1
       and r(s.mixer+9)==64,"paused engine changed")
 press("B")
-screen_text(11,19,"           ")
+for y=20,24 do screen_text(11,y,"           ") end
+screen_text(10,26,"START PAUSE")
 check(r(0x400)==2 and word(0xEB)==298 and seq==sq+2 and mix==mx+2
       and hits==notes and r(s.sound_status)==31 and r(s.mixer+120)==224,"resume")
 menu(1)

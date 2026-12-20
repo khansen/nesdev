@@ -344,10 +344,12 @@ song_text:
 .endm
     rts
 .endp
+; Column 10, rows 20 through 24 share the white/yellow palette.
+; Row 19 separates the menu from the master volume indicator.
 pause_hi:
-.db $22,$22,$22,$23,$23
+.db $22,$22,$22,$22,$23
 pause_lo:
-.db $6A,$AA,$EA,$2A,$6A
+.db $8A,$AA,$CA,$EA,$0A
 pause_index:
 .db 0,11,22,33,44
 pause_text:

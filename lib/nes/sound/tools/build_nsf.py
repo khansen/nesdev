@@ -271,6 +271,23 @@ def extract_link_layout(link_script: str, objects: List[str]) -> dict:
     }
 
 
+def link_script_text(layout: dict, output: str, non_dmc_objs: List[str],
+                     dmc_obj_rel: Optional[str]) -> str:
+    """Describe the same PRG to both the NSF linker and the catalog reader."""
+    lines: List[str] = []
+    for r_start, r_end in layout["ram_ranges"]:
+        lines.append(f"ram{{start=${r_start:04X},end=${r_end:04X}}}")
+    lines.append(f"output{{file={output}}}")
+    lines.append(f"bank{{size=${layout['prg_size']:04X},origin=${layout['prg_origin']:04X}}}")
+    for obj in non_dmc_objs:
+        lines.append(f"link{{file={obj}}}")
+    if layout["dmc_origin"] is not None:
+        assert dmc_obj_rel is not None
+        lines.append(f"pad{{origin=${layout['dmc_origin']:04X}}}")
+        lines.append(f"link{{file={dmc_obj_rel}}}")
+    return "\n".join(lines) + "\n"
+
+
 def _target_file_mode(output_path: str) -> int:
     try:
         st = os.lstat(output_path)
@@ -333,7 +350,6 @@ def build_nsf(
     # Preserve caller order for non-DMC objects, placing padded dmcdata.o at the end.
     non_dmc_objs = [rel for base, rel in resolved_objs if base != "dmcdata.o"]
     dmc_obj_rel = next((rel for base, rel in resolved_objs if base == "dmcdata.o"), None)
-    has_dmc = layout["dmc_origin"] is not None
 
     xlnk_argv = shlex.split(xlnk_cmd)
     if not xlnk_argv:
@@ -348,20 +364,8 @@ def build_nsf(
         staged_link_abs = os.path.join(stage_dir, "nsf.link")
         staged_nsf_abs = os.path.join(stage_dir, "out.nsf")
 
-        lines: List[str] = []
-        for r_start, r_end in layout["ram_ranges"]:
-            lines.append(f"ram{{start=${r_start:04X},end=${r_end:04X}}}")
-        lines.append(f"output{{file={staged_prg_rel}}}")
-        lines.append(f"bank{{size=${layout['prg_size']:04X},origin=${layout['prg_origin']:04X}}}")
-        for obj in non_dmc_objs:
-            lines.append(f"link{{file={obj}}}")
-        if has_dmc:
-            assert dmc_obj_rel is not None
-            lines.append(f"pad{{origin=${layout['dmc_origin']:04X}}}")
-            lines.append(f"link{{file={dmc_obj_rel}}}")
-
         with open(staged_link_abs, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
+            f.write(link_script_text(layout, staged_prg_rel, non_dmc_objs, dmc_obj_rel))
 
         res = subprocess.run(
             xlnk_argv + [staged_link_rel],

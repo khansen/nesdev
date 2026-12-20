@@ -20,15 +20,29 @@ IMAGE = "catalog.prg"
 REPORT = "catalog.json"
 
 
-def override(song):
+def parse_overrides(assignments):
+    """Check all names, including settings for songs omitted from this edition."""
+    values = {}
+    for assignment in assignments:
+        name, sep, value = assignment.partition("=")
+        field, _, slug = name.partition("_")
+        if not sep or field not in ("TITLE", "TICKS", "VISUALIZER"):
+            raise ValueError(f"invalid override {name!r}")
+        if slug not in standalone.projects.PROJECT_SPECS:
+            raise ValueError(f"{name}: unknown project {slug!r}")
+        values[name] = value
+    return values
+
+
+def override(song, values):
     def number(key, default, low, high):
         name = f"{key}_{song.slug}"
-        value = os.getenv(name, str(default))
+        value = values.get(name, str(default))
         if not value.isascii() or not value.isdecimal() or not low <= int(value) <= high:
             raise ValueError(f"{name} must be {low}..{high}")
         return int(value)
 
-    title = os.getenv(f"TITLE_{song.slug}", song.title)
+    title = values.get(f"TITLE_{song.slug}", song.title)
     if not title.strip() or not title.isascii() or not title.isprintable():
         raise ValueError(f"{song.slug}: expected a printable ASCII title")
     return replace(song, title=title, ticks=number("TICKS", song.ticks, 1, 65535),
@@ -71,8 +85,10 @@ def publish(out, image, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify", action="store_true", help="read existing files without writing")
+    parser.add_argument("overrides", nargs="*", metavar="NAME=value")
     args = parser.parse_args()
-    songs = [override(s) for s in standalone.load(os.environ.get("SONGS", "").split())]
+    values = parse_overrides(args.overrides)
+    songs = [override(s, values) for s in standalone.load(os.environ.get("SONGS", "").split())]
     image = (OUT / IMAGE).read_bytes() if args.verify else packing.pack(songs)
     result = readback.verify(image, songs)
     report = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("ascii")

@@ -32,8 +32,11 @@ This example includes five parts, 442 pattern references, 44 DMC records
 and 50,596 first-pass ticks. To omit Deadlock, remove its slug and rerun the
 build. No clean step is necessary. The PRG size stays fixed even for one song.
 
-Optional settings use the project slug as a suffix. Set them in `songs.mk`
-or on the command line. They never add a selection.
+Optional settings use the exact project slug, including hyphens. Set them in
+`songs.mk` or on the command line. Command-line values take precedence.
+For example, use `make -C music/nes-compilation SONGS=eh-eh 'TITLE_eh-eh=Eh, Eh'`.
+Both the build and `make verify` reject unknown slugs such as `TITLE_eh_eh`.
+Settings for registered songs outside the selection have no effect.
 
 | Variable | Default | Values |
 | --- | --- | --- |

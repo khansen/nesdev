@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import replace
 import json
 import os
@@ -134,11 +135,12 @@ class Catalog(unittest.TestCase):
 
 
 class Builds(unittest.TestCase):
-    def test_make(self):
+    @contextmanager
+    def sandbox(self, *slugs):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(ROOT / "lib", root / "lib")
-            for name in ["nes-compilation", *PILOT.split()]:
+            for name in ["nes-compilation", *slugs]:
                 shutil.copytree(ROOT / "music" / name, root / "music" / name,
                                 ignore=shutil.ignore_patterns("build", "__pycache__", "*.nsf", "*.o"))
             directory = root / "music/nes-compilation"
@@ -162,6 +164,44 @@ class Builds(unittest.TestCase):
                     self.assertEqual(run.returncode, 0, run.stderr)
                 return files()
 
+            yield root, make
+
+    def test_hyphenated_overrides(self):
+        with self.sandbox("eh-eh") as (root, make):
+            manifest = root / "music/nes-compilation/songs.mk"
+            with manifest.open("a") as f:
+                f.write("\nTITLE_eh-eh := From Songs Mk\nTICKS_eh-eh := 555\nVISUALIZER_eh-eh := 9\n")
+            for shell in ("/bin/sh", "/bin/dash", "/bin/zsh"):
+                if not Path(shell).exists():
+                    continue
+                with self.subTest(shell=shell):
+                    # Force a shell even when Make could otherwise exec Python directly.
+                    args = ["SHELL=" + shell, "PYTHON=true && python3"]
+                    for overrides, expected in [
+                        ([], ("From Songs Mk", 555, 9)),
+                        (["TITLE_eh-eh=Eh, Eh's  (A=B & C)", "TICKS_eh-eh=42", "VISUALIZER_eh-eh=3"],
+                         ("Eh, Eh's  (A=B & C)", 42, 3)),
+                    ]:
+                        result = make("eh-eh", *args, *overrides)
+                        entry = json.loads(result[1])["selections"][0]
+                        self.assertEqual((entry["title"], entry["ticks"], entry["visualizer"]), expected)
+                        self.assertEqual(make("eh-eh", "verify", *args, *overrides), result)
+
+    def test_override_names(self):
+        with self.sandbox("help") as (root, make):
+            before = make("help")
+            # A registered, omitted song needs neither source files nor a catalog entry.
+            self.assertEqual(make("help", "TITLE_eh-eh=Short"), before)
+            for key in ("TICKS_deadlok", "TITLE_eh_eh", "VISUALIZER_no-such-project"):
+                with self.subTest(key=key):
+                    make("help", key + "=42", error=key + ": unknown project")
+            with (root / "music/nes-compilation/songs.mk").open("a") as f:
+                f.write("\nTITLE_deadlok := Typo\n")
+            make("help", "verify", error="TITLE_deadlok: unknown project")
+
+    def test_make(self):
+        with self.sandbox(*PILOT.split()) as (root, make):
+            directory = root / "music/nes-compilation"
             full = make(PILOT)
             manifest = json.loads(full[1])
             self.assertEqual(manifest["totals"]["ticks"], 50596)

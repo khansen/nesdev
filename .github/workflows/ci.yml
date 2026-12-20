@@ -65,6 +65,10 @@ jobs:
           python3 -u lib/nes/sound/tools/test_nsf.py test-build --root . \
             --json-out "$RUNNER_TEMP/nesdev-ci/nsf-build.json" \
             2>&1 | tee "$RUNNER_TEMP/nesdev-ci/nsf-build.log"
+      - name: Verify complete DMC payloads in linked ROMs and NSFs
+        run: |
+          python3 lib/nes/sound/tools/validate_dmc.py --root . \
+            --json-out "$RUNNER_TEMP/nesdev-ci/dmc-ranges.json"
       - name: Test effects, mixer reset and playback controls in FCEUX
         if: runner.os == 'Linux'
         env:

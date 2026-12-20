@@ -127,6 +127,16 @@ endif
 
 include $(SHARED_NES_LIB)/nsf.mk
 
+# The local Makefiles add any .inc/.dmc/.bin prerequisites. Check the actual
+# pad address before either linker runs, including for standalone NSFs.
+ifneq ($(filter dmcdata.o,$(OBJS)),)
+DMC_CHECK := $(SHARED_SOUND_DIR)/tools/validate_dmc.py
+dmcdata.o: dmcdata.asm $(SCRIPTFILE) $(DMC_CHECK) $(NSF_HELPER) $(NSF_XOROBJ2)
+	$(XASM) $< -o $@
+	DMC_XASM='$(XASM)' $(NSF_PYTHON) $(DMC_CHECK) --object $(SCRIPTFILE)
+	$(SOUND_STAMP_CMD)
+endif
+
 # Remove only generated build products and per-target flag stamps (preserving song*.inc
 # and any unrelated hidden files).
 .PHONY: clean-build

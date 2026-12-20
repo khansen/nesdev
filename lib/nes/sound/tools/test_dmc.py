@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise DMC bounds with real XORcyst labels, fixups and linked bytes."""
 
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -72,7 +73,30 @@ class DmcTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "embedded"):
             self.build(fixture(sample(257) + "\n" + KICK, KICK))
         with self.assertRaisesRegex(ValueError, "vectors"):
-            self.build(fixture(sample(257), KICK), 0xFEC0 + 64)
+            self.build(fixture(sample(257), KICK), 0xFF00)
+
+    def test_make_blocks_bad_data_before_linking(self):
+        repo = Path(__file__).resolve().parents[4]
+        directory = self.root / "music/bob-omb-battlefield"
+        shutil.copytree(repo / "lib/nes", self.root / "lib/nes")
+        shutil.copytree(repo / "music/bob-omb-battlefield", directory,
+                        ignore=shutil.ignore_patterns("*.o", "*.nes", "*.nsf", ".*.flags"))
+
+        def make(*goals):
+            return subprocess.run(["make", "-s", *goals], cwd=directory, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+        built = make("BobOmbBattlefield.nes", "nsf")
+        self.assertEqual(built.returncode, 0, built.stdout)
+        for ext, goal in (("nes", "BobOmbBattlefield.nes"), ("nsf", "nsf")):
+            path = directory / ("BobOmbBattlefield." + ext)
+            before = path.read_bytes()
+            (directory / "dmcdata.asm").write_text(fixture(sample(256) + "\nsnare:\n.db $FF", KICK))
+            result = make("-B", goal)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("overlaps snare", result.stdout)
+            self.assertEqual(path.read_bytes(), before)
+            self.assertFalse((directory / "dmcdata.o").exists())
 
     def test_last_byte_and_registers(self):
         old = self.build(fixture(sample(257), KICK))

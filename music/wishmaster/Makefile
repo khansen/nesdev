@@ -94,10 +94,6 @@ song2.inc: song2.xm instruments.map
 	@tmp="$@.tmp.$$$$"; rm -f "$$tmp"; \
 	if xm2nes --channels=0,1,2,3,4 --instruments-map=instruments.map $< > "$$tmp"; then mv -f "$$tmp" $@; else rm -f "$$tmp"; exit 1; fi
 
-dmcdata.o: dmcdata.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
 .PHONY: clean
 
 clean:

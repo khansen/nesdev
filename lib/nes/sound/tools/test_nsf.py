@@ -658,6 +658,33 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
                 raise RuntimeError(f"nsf.asm assembled with only {bad_define}!")
         report["song_switch_dependency_and_guard"] = "ok"
 
+        # Both links depend on the same project-local songtable.o. Simulate a
+        # newer shared source, then change just the table's part count.
+        wmake = ["make", "-o", "song.inc", "-o", "song2.inc"]
+        images = [spec_w["rom"], spec_w["nsf"]]
+        table_src = "../../lib/nes/sound/songtable.asm"
+        for target in ["songtable.o", *images]:
+            if _run(wmake + ["-q", target], cwd=wdir).returncode != 0:
+                raise RuntimeError(f"{target} stale before the song table dependency test")
+            if _run(wmake + ["-q", "-W", table_src, target], cwd=wdir).returncode != 1:
+                raise RuntimeError(f"{target} did not depend on {table_src}")
+
+        def image_hashes():
+            return [verify_sound.sha256_file(os.path.join(wdir, name)) for name in images]
+
+        original = image_hashes()
+        _run(wmake + ["-j4", "SONGTABLE_FLAGS=", *images], cwd=wdir, check=True)
+        if any(a == b for a, b in zip(original, image_hashes())):
+            raise RuntimeError("Removing the second song pointer must change both Wishmaster images")
+        _run(wmake + ["songtable.o"], cwd=wdir, check=True)
+        for target in images:
+            if _run(wmake + ["-q", target], cwd=wdir).returncode != 1:
+                raise RuntimeError(f"Partial song table rebuild left {target} falsely up-to-date")
+        _run(wmake + ["-j4", *images], cwd=wdir, check=True)
+        if image_hashes() != original:
+            raise RuntimeError("Restoring the two-part table did not restore both Wishmaster images")
+        report["shared_songtable_dependency_and_flags"] = "ok"
+
         # --- 2c. NSF-only sandbox hygiene (if any NSF-only project is present in selected projects) ---
         nsf_only_cand = next((p for p in projects if proj_reg.is_nsf_only(p)), None)
         if nsf_only_cand is not None:

@@ -58,10 +58,6 @@ main.o: main.asm song.tbl 1up.bin star.bin fish.bin lamp.bin start.bin question.
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
-songtable.o: songtable.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
 song.o: song.asm song.inc
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)

@@ -58,10 +58,6 @@ main.o: main.asm song.tbl angrystar.bin spiky.bin ghost1.bin coin.bin mushroom.b
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
-songtable.o: songtable.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
 song.o: song.asm song.inc
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)

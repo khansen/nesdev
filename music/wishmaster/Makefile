@@ -72,10 +72,6 @@ main.o: main.asm song.tbl logo.dat
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
-songtable.o: songtable.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
 song.o: song.asm song.inc
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)

@@ -58,10 +58,6 @@ main.o: main.asm font.tbl
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
-songtable.o: songtable.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
 song.o: song.asm song.inc
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)

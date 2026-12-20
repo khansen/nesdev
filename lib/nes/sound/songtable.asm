@@ -18,11 +18,26 @@
 .codeseg
 
 .public song_table
+.ifdef SONGTABLE_DMC_PLACEHOLDER
+.public dmc_sample_table
+.endif
 
 .extrn song_song:label
+.ifdef SONGTABLE_PART_TWO
+.extrn song2_song:label
+.endif
 
+; Song IDs start at 1. Keep the null pointer in slot zero.
 song_table:
 .dw 0
 .dw song_song
+.ifdef SONGTABLE_PART_TWO
+.dw song2_song
+.endif
+
+; Timing-only fifth tracks link dmc.o but have no sample records.
+.ifdef SONGTABLE_DMC_PLACEHOLDER
+dmc_sample_table:
+.endif
 
 .end

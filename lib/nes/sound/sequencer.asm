@@ -63,6 +63,12 @@ tracks      .track_state[5]
 .public tick_bias_pos
 tick_bias_pos .byte[5]
 
+.ifdef SOUND_BANKED_PATTERNS
+; Desired bank per track. The cartridge owns the current window mapping.
+.public track_bank
+track_bank .byte[5]
+.endif
+
 .ifdef ORDER_SEEKING_SUPPORT
 ; During normal playback, data processing enabled.
 ; During seeking, it's disabled.
@@ -87,6 +93,12 @@ pattern_row_callback .ptr
 .endif
 .ifdef ORDER_SEEKING_SUPPORT
 .public sequencer_seek_order_relative
+.endif
+
+.ifdef SOUND_BANKED_PATTERNS
+; A = requested bank (including zero). Preserve X. May clobber A, Y and flags.
+; The cartridge skips redundant writes and tracks changes by other clients.
+.extrn map_pattern_bank:proc
 .endif
 
 .extrn current_song:byte
@@ -219,7 +231,20 @@ pattern_row_callback .ptr
     cmp #$F0
     bcs order_special
 
-; pattern number in lower 7 bits
+; $00..$EF are unsigned pattern IDs. Use the original ID for the bank
+; lookup before ASL supplies the ninth address-table offset bit in carry.
+.ifdef SOUND_BANKED_PATTERNS
+    pha
+    tay
+    lda active_song.pattern_banks
+    ora active_song.pattern_banks+1
+    beq +
+    lda [active_song.pattern_banks],y
+    ldy track_index
+    sta track_bank,y
+    jsr map_pattern_bank
+  + pla
+.endif
     inc tracks.pattern.loop_count,x ; = 1 (play pattern once)
     asl
     bcc +
@@ -296,6 +321,17 @@ pattern_row_callback .ptr
     jmp order_fetch_loop
 ;
     no_new_pattern:
+.ifdef SOUND_BANKED_PATTERNS
+    ; Another track or client may have changed the window since the last
+    ; row. This path also handles a repeat without a new order entry.
+    lda active_song.pattern_banks
+    ora active_song.pattern_banks+1
+    beq +
+    ldy track_index
+    lda track_bank,y
+    jsr map_pattern_bank
+  +
+.endif
     lda     tracks.pattern.ptr.lo,x
     sta     pattern.lo
     lda     tracks.pattern.ptr.hi,x
@@ -385,6 +421,9 @@ pattern_row_callback .ptr
     lda #0
     ldx #4
   - sta tick_bias_pos,x         ; also clear tracks disabled in this part
+.ifdef SOUND_BANKED_PATTERNS
+    sta track_bank,x
+.endif
     dex
     bpl -
     ldy #0

@@ -91,6 +91,32 @@ groove positions in `tick_bias_pos` reset on every part load, including
 positions for inactive tracks. The index and speed adjustment use two
 zero-page bytes in total.
 
+### Optional banked patterns
+
+Assemble the sequencer with `-DSOUND_BANKED_PATTERNS` and export
+`map_pattern_bank` from the cartridge. Standalone ROMs and NSFs omit the
+hook and its five RAM bytes.
+
+- A zero word at header offset 4 uses ordinary addressing, even in a banked
+  build. Otherwise the word points to one bank byte per pattern. Bank 0 is
+  valid. Index this array with the unsigned ID (`$00–$EF`) before doubling the
+  ID to index the original two-byte address table.
+- Keep the song body, order data, instrument and address tables, and bank
+  array accessible while switching R7. On MMC3 each encoded pattern must fit
+  entirely in the 8 KiB window at `$A000–$BFFF`. The existing decoder still
+  advances the pointer high byte when the byte position wraps.
+- The cartridge receives the requested bank in A and must preserve X. It
+  may change A, Y and flags. The sequencer saves each track's request in
+  `track_bank[track_index]` and clears all five entries on part load. It
+  requests the bank before the row count and again on each continuing or
+  repeated row. The cartridge tracks the actual mapping across all clients
+  and skips redundant mapper writes. Keep the window stable throughout a
+  row fetch, including callbacks that run during decoding.
+- Order loops and jumps (`$FB`, `$FC`, `$FE`) look up the bank again on
+  re-entry. The separate synthetic pattern repeat test uses a short stream
+  because a repeat rewinds the byte position alone. Current orders cannot
+  set a repeat count above one.
+
 ### Active Per-Project Flags
 
 - `-DNO_SPEED_ADJUSTMENT`: use literal XM speeds (undefined for `+1` tick projects)
@@ -300,6 +326,9 @@ python3 lib/nes/sound/tools/verify_sound.py compare \
 ```sh
 # Synthetic 6502/FCEUX tests for part handoffs, DMC bounds, envelopes and effects
 python3 lib/nes/sound/tools/test_effects.py
+
+# Instrumented MMC3 test cartridge, including a deliberately incorrect bank
+python3 lib/nes/sound/tools/test_pattern_banks.py
 
 # Negative controls (proves CLI rejection of shifts, missing DMC/WAV, dropped songs, bad refs)
 python3 lib/nes/sound/tools/verify_sound.py test-negative-controls \

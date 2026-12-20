@@ -2060,11 +2060,14 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
     """Test fresh, incremental, concurrent (-j), dry-run/query non-destructiveness,
     sound and common header invalidation, same-second flag invalidation,
     packchr.nam recovery, conversion-failure include preservation, and absence
-    of local sound/common shadowing."""
+    of local sound/common or song table shadowing."""
     report = {}
     # 1) Verify no local sound/common directory exists to shadow lib/nes/{sound,common}
     shadow_projects = list(proj_reg.PROJECT_SPECS) if set(projects) == set(PROJECTS) else projects
     for proj in shadow_projects:
+        table = os.path.join(root, "music", proj, "songtable.asm")
+        if os.path.lexists(table):
+            raise RuntimeError(f"Stale local song table exists: {table}")
         for rel in (("src", "sound"), ("sound",)):
             shadow = os.path.join(root, "music", proj, *rel)
             if os.path.exists(shadow):
@@ -2184,7 +2187,7 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
     _check_header_invalidation_sandbox(
         test_proj,
         [
-            (("lib", "nes", "sound", "track.h"), ("sequencer.o", "main.o")),
+            (("lib", "nes", "sound", "track.h"), ("sequencer.o", "main.o", "songtable.o")),
             (("lib", "nes", "common", "ppu.h"), ("ppu.o", "main.o")),
         ],
     )
@@ -2373,7 +2376,7 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
                 raise RuntimeError("make clean-build modified song*.inc!")
         report["clean_preserves_unrelated_hidden_files"] = "ok"
 
-    # 10) Verify Make rejects stale local shadow directories (src/common, common, src/sound, sound)
+    # 10) Verify Make rejects stale local shadow directories and a local song table
     #     even when BASESRCDIR is unset.
     with tempfile.TemporaryDirectory(prefix="shadow_guard_") as td:
         sim_root = os.path.join(td, "repo")
@@ -2400,6 +2403,14 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
                     f"Make did not reject local shadow directory {'/'.join(rel)}: "
                     f"rc={res.returncode}, stderr={res.stderr!r}"
                 )
+        shutil.copyfile(
+            os.path.join(sim_root, "lib", "nes", "sound", "songtable.asm"),
+            os.path.join(sdir, "songtable.asm"),
+        )
+        for goals in ([], ["nsf"]):
+            res = subprocess.run(["make", "-n", *goals], cwd=sdir, capture_output=True, text=True)
+            if res.returncode == 0 or "shadow" not in res.stderr or "songtable.asm" not in res.stderr:
+                raise RuntimeError(f"Make did not reject a local songtable.asm for {goals or ['default']}")
     report["local_shadow_rejected"] = "ok"
 
     return report

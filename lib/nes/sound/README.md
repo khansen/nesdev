@@ -30,6 +30,14 @@ per-target assembler flag stamps (`.*.flags`, written only after each
 compile/link succeeds so dry runs, queries, partial builds, and failed builds
 remain accurate).
 
+Each project assembles the shared `songtable.asm` into its own `songtable.o`
+for both ROM and NSF links. Remove any old project-local `songtable.asm`
+before building. Slot zero is null and song IDs start at 1. The object list
+selects the layout automatically. Linking `song2.o` adds the second pointer
+after the first, independently of the order thresholds used for switching.
+The seven projects that link `dmc.o` without `dmcdata.o` retain an empty
+`dmc_sample_table` label for the fifth track's timing commands.
+
 ### Active Per-Project Flags
 
 - `-DNO_SPEED_ADJUSTMENT`: use literal XM speeds (undefined for `+1` tick projects)

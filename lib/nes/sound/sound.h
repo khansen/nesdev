@@ -3,9 +3,11 @@
 
 ; Exported symbols.
 .extrn sound_init:proc
-.extrn start_song:proc
 .extrn start_song_header:proc
+.ifndef SOUND_HEADER_ONLY
+.extrn start_song:proc
 .extrn maybe_start_song:proc
+.endif
 .extrn update_sound:proc
 .extrn pause_music:proc
 .extrn unpause_music:proc

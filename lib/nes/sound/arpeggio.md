@@ -84,8 +84,10 @@ its own phase.
 
 ### Speed and row timing
 
-The same XM speed can play at different tempos. Check both the converter
-and the player flags when comparing a port.
+The same XM speed can play at different tempos. Check the converter and
+the active part's timing settings when comparing a port. The NES player
+reads the extra tick from [header byte 6](README.md#runtime-timing).
+Defining `NO_SPEED_ADJUSTMENT` clears bit 0 for standalone parts.
 
 | Input to the player | NES | Game Boy |
 | --- | --- | --- |
@@ -99,7 +101,7 @@ writes the compact value unchanged and adds one to extended and initial
 speeds. For example, XM speed 5 produces `$C5` in a compact command on
 both platforms. That gives six ticks on GB and either five or six on NES.
 
-Five NES projects add the extra tick. Live and Learn, Mega Jean Trooper,
+53 NES projects add the extra tick. Live and Learn, Mega Jean Trooper,
 Welcome to Paradise and Wishmaster use literal speeds. Live and Learn
 also stretches every fourth row by one tick with `SOUND_TICK_BIAS`.
 

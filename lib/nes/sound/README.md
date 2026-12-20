@@ -50,9 +50,6 @@ by [song-header.h](song-header.h). All words are little-endian.
 | 6 | 1 | Bit 0 adds one speed tick. Bit 1 enables groove. All other bits are clear. |
 | 7 | 1 | Number of four-byte DMC records (1–64), or zero without samples |
 
-The standalone builds derive the timing byte from the same compile-time
-settings as the player. Runtime timing selection is a separate change
-tracked in [#19](https://github.com/khansen/nesdev/issues/19).
 The record count comes from the validated span between
 `dmc_sample_table` and `dmc_sample_table_end`.
 
@@ -67,12 +64,39 @@ The other seven still link it, including six with a fifth track carrying
 timing commands. A null pointer or an out-of-range sample index produces
 no DMC reads or register writes. Speed commands still run.
 
+### Runtime timing
+
+The standalone Makefile selects the timing bits emitted in each header.
+A mapped caller uses those same bytes. All builds include both timing
+modes and the groove logic, so changing the policy changes only byte 6
+of each part header.
+
+On part load, the sequencer saves bit 0 as a zero or one tick adjustment.
+It adds this value to initial speeds and to both compact and extended
+pattern speeds on tonal and DMC tracks. These commands set the speed of
+all tracks. The order command `$FA` still sets a single track's speed
+literally. A muted fifth track processes timing commands even with a
+null sample table. An order position of `$FF` disables a track.
+
+Bit 1 adds one tick to every fourth row of each active track. A biased
+row starts at tick `$FF` before advancing through ticks 0 to speed − 1.
+Live and Learn uses literal speed 5 with groove, giving 5, 5, 5, 6 ticks.
+Mega Jean Trooper, Welcome to Paradise and Wishmaster use literal speeds
+without groove. The other 53 projects add one tick to XM speeds.
+
+Every part uses 13-byte track, tonal and envelope states. While processing
+a track, `track_index` runs from 0 to 4 alongside the byte offsets 0, 13,
+26, 39 and 52 in X. Both advance past disabled tracks. The five independent
+groove positions in `tick_bias_pos` reset on every part load, including
+positions for inactive tracks. The index and speed adjustment use two
+zero-page bytes in total.
+
 ### Active Per-Project Flags
 
 - `-DNO_SPEED_ADJUSTMENT`: use literal XM speeds (undefined for `+1` tick projects)
 - `-DNO_DMC`: omit DMC track dispatch and `dmc.o` (do not set when track 4 carries speed/timing commands)
 - `-DNO_SFX`: omit SFX mixer dispatch
-- `-DSOUND_TICK_BIAS`: enable Live and Learn's 5, 5, 5, 6 groove (`14`-byte `track_state` / `tonal_state` / `envelope_state` stride; standard is `13` bytes)
+- `-DSOUND_TICK_BIAS` sets the groove bit in the standalone header
 - `-DSONG1_END_ORDER=N -DSONG2_END_ORDER=M`: configure the two-part transition thresholds shared via `song-switch.inc` (used by `mega-jean-trooper` and `wishmaster` for both ROM and NSF builds)
 - Empty `BINFILE` (omitted or `BINFILE =`): marks a standalone NSF-only project (`deadlock`, `inferiority-complex`, `satellite-one`, `super-mario-land-ending`) so `lib/nes/nsf.mk` sets `.DEFAULT_GOAL := $(NSFFILE)` (`$(PROGRAM).nsf`) without a ROM target
 - `NSF_NTSC_PERIOD`: optional NTSC playback period in microseconds (`16600`–`16700`, default `16639`; set to `16666` for the four standalone NSF-only projects)
@@ -168,9 +192,9 @@ the same sample addresses. The build tests check these linked ROM gaps.
 
 | ROM | Free before DMC | Free before vectors |
 | --- | ---: | ---: |
-| Dire, Dire Docks | 119 B | 67 B |
-| Bob-Omb Battlefield | 310 B | 61 B |
-| Mega Jean Trooper | No DMC | 66 B |
+| Dire, Dire Docks | 86 B | 67 B |
+| Bob-Omb Battlefield | 277 B | 61 B |
+| Mega Jean Trooper | No DMC | 19 B |
 
 ## Verification Harness
 
@@ -203,12 +227,12 @@ interrupts during screen setup separately. The capture summary includes
 peak playback and startup cycle counts, observed stack use in `$01C0–$01FF`,
 RAM usage and the decoded part headers.
 
-The header migration changes instruction timing through indirect DMC reads,
-the loader and shifts in code and RAM placement. The five state hash changes
-are confined to frames 1–4, when FCEUX still exposes power-on RAM. They affect
-Mega Jean Trooper, Welcome to Paradise, Wishmaster, Everybody's Changing and
-Super Mario Land World 1. All 53 ROMs preserve the order and values of APU
-writes, sample events and pass lengths.
+Runtime timing changes the cycle positions of writes in all 53 ROMs.
+The 42 state hash changes relative to the initial header implementation
+are confined to frames 1–4, before startup clears relocated RAM. All
+projects preserve the order and values of APU writes, sample events and
+pass lengths. The synthetic timing test switches policies in one player,
+checks independent track speeds and covers both muted and absent kits.
 
 Ubuntu's packaged FCEUX runs under Xvfb with a separate configuration directory
 per instance. CI uses `--no-wav`. For a sound change, compare full captures

@@ -21,6 +21,7 @@ SOUND_HDRS := \
     $(SHARED_SOUND_DIR)/apu.h \
     $(SHARED_SOUND_DIR)/effect.h \
     $(SHARED_SOUND_DIR)/envelope.h \
+    $(SHARED_SOUND_DIR)/meter.h \
     $(SHARED_SOUND_DIR)/mixer.h \
     $(SHARED_SOUND_DIR)/sequencer.h \
     $(SHARED_SOUND_DIR)/sfx.h \
@@ -50,13 +51,17 @@ ifeq ($(filter clean clean-build,$(MAKECMDGOALS)),)
 define _SOUND_CHECK_OBJ_FLAGS
 ifneq ($$(strip $$(shell cat .$(1).flags 2>/dev/null)),$$(SOUND_FLAGS_KEY))
 $(1): .sound_flags_force
-$(BINFILE): .sound_flags_force
+ifneq ($$(strip $$(BINFILE)),)
+$$(BINFILE): .sound_flags_force
+endif
 endif
 endef
 $(foreach obj,$(SOUND_FLAGGED_OBJS),$(eval $(call _SOUND_CHECK_OBJ_FLAGS,$(obj))))
 
+ifneq ($(strip $(BINFILE)),)
 ifneq ($(strip $(shell cat .$(BINFILE).flags 2>/dev/null)),$(SOUND_FLAGS_KEY))
 $(BINFILE): .sound_flags_force
+endif
 endif
 endif
 
@@ -102,10 +107,16 @@ sound.o: $(SHARED_SOUND_DIR)/sound.asm $(SOUND_DEPS)
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)
 
+meter.o: $(SHARED_SOUND_DIR)/meter.asm $(SOUND_DEPS)
+	$(XASM) $< -o $@
+	$(SOUND_STAMP_CMD)
+
 SOUND_SWITCH_INC := $(SHARED_SOUND_DIR)/song-switch.inc
 
 # Consumers that include shared sound or common headers.
+ifneq ($(filter main.o,$(OBJS)),)
 main.o: $(SOUND_HDRS) $(SOUND_SWITCH_INC)
+endif
 tablecall.o: $(BASESRCDIR)/common/ptr.h
 
 include $(SHARED_NES_LIB)/nsf.mk

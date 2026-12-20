@@ -32,6 +32,8 @@ NSF_HEADER_SIZE = 128
 NSF_MAGIC = b"NESM\x1a"
 NSF_VERSION = 1
 NSF_NTSC_PERIOD_US = 16639
+NSF_NTSC_PERIOD_MIN = 16600
+NSF_NTSC_PERIOD_MAX = 16700
 NSF_PAL_PERIOD_US = 19997
 NSF_MAX_FIELD_BYTES = 31
 
@@ -47,18 +49,38 @@ def encode_stamp_field(value: str) -> str:
     )
 
 
+def validate_ntsc_period(value: Optional[str]) -> int:
+    """Validate optional NTSC PLAY period in microseconds (default 16639)."""
+    if value is None:
+        return NSF_NTSC_PERIOD_US
+    if not value or not value.isascii() or not value.isdigit():
+        raise ValueError(
+            f"NSF_NTSC_PERIOD must be an unsigned decimal integer in "
+            f"{NSF_NTSC_PERIOD_MIN}..{NSF_NTSC_PERIOD_MAX}, got {value!r}"
+        )
+    period = int(value, 10)
+    if not (NSF_NTSC_PERIOD_MIN <= period <= NSF_NTSC_PERIOD_MAX):
+        raise ValueError(
+            f"NSF_NTSC_PERIOD={period} is outside the allowed NTSC 60 Hz range "
+            f"{NSF_NTSC_PERIOD_MIN}..{NSF_NTSC_PERIOD_MAX}"
+        )
+    return period
+
+
 def format_nsf_stamp(
     title: str,
     artist: str,
     copyright_str: str,
     xasm_cmd: str,
     xlnk_cmd: str,
+    ntsc_period_raw: str = str(NSF_NTSC_PERIOD_US),
 ) -> str:
     return (
-        "v1|"
+        "v2|"
         f"{encode_stamp_field(title)}|"
         f"{encode_stamp_field(artist)}|"
         f"{encode_stamp_field(copyright_str)}|"
+        f"{encode_stamp_field(ntsc_period_raw)}|"
         f"{encode_stamp_field(xasm_cmd)}|"
         f"{encode_stamp_field(xlnk_cmd)}|end\n"
     )
@@ -93,9 +115,14 @@ def pack_nsf_header(
     title: Optional[str],
     artist: Optional[str],
     copyright_str: Optional[str],
+    ntsc_period: int = NSF_NTSC_PERIOD_US,
 ) -> bytes:
     if not (0x8000 <= load_addr <= 0xFFF9):
         raise ValueError(f"Unsupported NSF LOAD address: ${load_addr:04X}")
+    if not (NSF_NTSC_PERIOD_MIN <= ntsc_period <= NSF_NTSC_PERIOD_MAX):
+        raise ValueError(
+            f"NSF_NTSC_PERIOD={ntsc_period} is outside {NSF_NTSC_PERIOD_MIN}..{NSF_NTSC_PERIOD_MAX}"
+        )
     title_bytes = validate_metadata_field("NSF_TITLE", title, required=True)
     artist_bytes = validate_metadata_field("NSF_ARTIST", artist, required=False)
     copyright_bytes = validate_metadata_field("NSF_COPYRIGHT", copyright_str, required=False)
@@ -111,7 +138,7 @@ def pack_nsf_header(
         title_bytes,
         artist_bytes,
         copyright_bytes,
-        NSF_NTSC_PERIOD_US,
+        ntsc_period,
         NSF_PAL_PERIOD_US,
     )
     assert len(header) == NSF_HEADER_SIZE
@@ -266,6 +293,7 @@ def build_nsf(
     xlnk_cmd: str,
     stamp_path: Optional[str] = None,
     xasm_cmd: str = "",
+    ntsc_period_raw: Optional[str] = None,
 ) -> dict:
     if not objects:
         raise ValueError("No input object files specified")
@@ -285,7 +313,11 @@ def build_nsf(
     # Check destination type and metadata before linking or creating staging files.
     target_mode = _target_file_mode(out_abs)
     layout = extract_link_layout(link_abs, [os.path.basename(o) for o in objects])
-    header = pack_nsf_header(layout["prg_origin"], title, artist, copyright_str)
+    ntsc_period = validate_ntsc_period(ntsc_period_raw)
+    stamp_period_raw = str(NSF_NTSC_PERIOD_US) if ntsc_period_raw is None else ntsc_period_raw
+    header = pack_nsf_header(
+        layout["prg_origin"], title, artist, copyright_str, ntsc_period=ntsc_period
+    )
 
     resolved_objs: List[Tuple[str, str]] = []  # (basename, link_path_rel_to_out_dir)
     for obj in objects:
@@ -404,6 +436,7 @@ def build_nsf(
                 copyright_str or "",
                 xasm_cmd,
                 xlnk_cmd,
+                ntsc_period_raw=stamp_period_raw,
             )
             staged_stamp_abs = os.path.join(stage_dir, "stamp.flags")
             with open(staged_stamp_abs, "w", encoding="utf-8") as f:
@@ -465,6 +498,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     title = os.environ.get("NSF_TITLE")
     artist = os.environ.get("NSF_ARTIST", "")
     copyright_str = os.environ.get("NSF_COPYRIGHT", "")
+    ntsc_period_raw = os.environ.get("NSF_NTSC_PERIOD")
     xlnk_cmd = args.xlnk if args.xlnk is not None else os.environ.get("NSF_XLNK", "xlnk")
     xasm_cmd = os.environ.get("NSF_XASM", "")
 
@@ -479,6 +513,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             xlnk_cmd=xlnk_cmd,
             stamp_path=args.stamp,
             xasm_cmd=xasm_cmd,
+            ntsc_period_raw=ntsc_period_raw,
         )
     except Exception as exc:
         print(f"build_nsf: error: {exc}", file=sys.stderr)

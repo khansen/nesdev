@@ -1,0 +1,26 @@
+{
+  "deadlock": {
+    "dmc_events_sha256": "7bb4bc44864b4c1a24f9156b6928822257ea9cb40bf77017e241565289c280e6",
+    "dmc_starts": 263,
+    "play_calls": 9848,
+    "play_writes_sha256": "ba178576967a1763847670f778d238e138127e34f19b07421128aa164506dbfe"
+  },
+  "inferiority-complex": {
+    "dmc_events_sha256": "e665ac1bc30f60d381c4e7a05099271d4748a5ae7d5dc49906882780c0c661ad",
+    "dmc_starts": 1135,
+    "play_calls": 13000,
+    "play_writes_sha256": "12f4e8e50b098606a161adff498fb4ada4dbe39b0ba2bd5ee8549c29df8fe7d8"
+  },
+  "satellite-one": {
+    "dmc_events_sha256": "3aa96d77b8bfe5fcb0b82f2622375a3710eab4dbec3bd685e2f0aa515facc42c",
+    "dmc_starts": 281,
+    "play_calls": 6392,
+    "play_writes_sha256": "968d1e8541b35f80b9b6f03da4f7f3b4bba3c8ecc4c05ba02250280c68dd4097"
+  },
+  "super-mario-land-ending": {
+    "dmc_events_sha256": "232fa6b16115b1c1a1ee206a519af7f5ac61bd290057e97f937cbc01c867a1f1",
+    "dmc_starts": 216,
+    "play_calls": 5064,
+    "play_writes_sha256": "748037e68df3b76591744e261781252703c4b354e8bfa2974be7d6c4a5247cbf"
+  }
+}

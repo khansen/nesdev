@@ -24,83 +24,11 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 import build_nsf
+import projects as proj_reg
 import verify_sound
 import xorobj2
 
-EXPECTED_PROJECTS: Dict[str, dict] = {
-    "bob-omb-battlefield": {
-        "rom": "BobOmbBattlefield.nes",
-        "nsf": "BobOmbBattlefield.nsf",
-        "title": "Bob-Omb Battlefield",
-        "load_addr": 0xC000,
-        "nsf_bytes": 16512,
-        "dmc_base": 0xFB00,
-    },
-    "dire-dire-docks": {
-        "rom": "DireDireDocks.nes",
-        "nsf": "DireDireDocks.nsf",
-        "title": "Dire, Dire Docks",
-        "load_addr": 0xC000,
-        "nsf_bytes": 16512,
-        "dmc_base": 0xF600,
-    },
-    "is-it-scary": {
-        "rom": "IsItScary.nes",
-        "nsf": "IsItScary.nsf",
-        "title": "Is It Scary",
-        "load_addr": 0xC000,
-        "nsf_bytes": 16512,
-        "dmc_base": 0xFB00,
-    },
-    "live-and-learn": {
-        "rom": "LiveAndLearn.nes",
-        "nsf": "LiveAndLearn.nsf",
-        "title": "Live and Learn",
-        "load_addr": 0xC000,
-        "nsf_bytes": 16512,
-        "dmc_base": None,
-    },
-    "mega-jean-trooper": {
-        "rom": "MegaJeanTrooper.nes",
-        "nsf": "MegaJeanTrooper.nsf",
-        "title": "Mega Jean Trooper",
-        "load_addr": 0xC000,
-        "nsf_bytes": 16512,
-        "dmc_base": None,
-    },
-    "merry-xmas-everybody": {
-        "rom": "MerryXmasEverybody.nes",
-        "nsf": "MerryXmasEverybody.nsf",
-        "title": "Merry Xmas Everybody",
-        "load_addr": 0xC000,
-        "nsf_bytes": 16512,
-        "dmc_base": 0xFB00,
-    },
-    "there-must-be-an-angel": {
-        "rom": "ThereMustBeAnAngel.nes",
-        "nsf": "ThereMustBeAnAngel.nsf",
-        "title": "There Must Be an Angel",
-        "load_addr": 0xC000,
-        "nsf_bytes": 16512,
-        "dmc_base": None,
-    },
-    "welcome-to-paradise": {
-        "rom": "WelcomeToParadise.nes",
-        "nsf": "WelcomeToParadise.nsf",
-        "title": "Welcome to Paradise",
-        "load_addr": 0xC000,
-        "nsf_bytes": 16512,
-        "dmc_base": None,
-    },
-    "wishmaster": {
-        "rom": "Wishmaster.nes",
-        "nsf": "Wishmaster.nsf",
-        "title": "Wishmaster",
-        "load_addr": 0x8000,
-        "nsf_bytes": 32896,
-        "dmc_base": 0xF500,
-    },
-}
+EXPECTED_PROJECTS: Dict[str, dict] = proj_reg.PROJECT_SPECS
 
 
 def _run(
@@ -146,8 +74,9 @@ def verify_nsf_binary(
     nsf_path: str,
     rom_dir: Optional[str] = None,
     expected_title: Optional[str] = None,
-    expected_artist: str = "Kent Hansen",
-    expected_copyright: str = "",
+    expected_artist: Optional[str] = None,
+    expected_copyright: Optional[str] = None,
+    expected_ntsc_period: Optional[int] = None,
 ) -> dict:
     spec = EXPECTED_PROJECTS[proj]
     data = open(nsf_path, "rb").read()
@@ -176,12 +105,19 @@ def verify_nsf_binary(
         )
 
     title = spec["title"] if expected_title is None else expected_title
+    artist = spec.get("artist", "Kent Hansen") if expected_artist is None else expected_artist
+    copyright_s = spec.get("copyright", "") if expected_copyright is None else expected_copyright
+    ntsc_period = (
+        spec.get("ntsc_period", build_nsf.NSF_NTSC_PERIOD_US)
+        if expected_ntsc_period is None
+        else expected_ntsc_period
+    )
     _assert_zero_padded_ascii(hdr["title_raw"], title, "title", proj)
-    _assert_zero_padded_ascii(hdr["artist_raw"], expected_artist, "artist", proj)
-    _assert_zero_padded_ascii(hdr["copyright_raw"], expected_copyright, "copyright", proj)
+    _assert_zero_padded_ascii(hdr["artist_raw"], artist, "artist", proj)
+    _assert_zero_padded_ascii(hdr["copyright_raw"], copyright_s, "copyright", proj)
 
-    if hdr["ntsc_period"] != 16639:
-        raise RuntimeError(f"{proj}: NTSC period {hdr['ntsc_period']} != 16639")
+    if hdr["ntsc_period"] != ntsc_period:
+        raise RuntimeError(f"{proj}: NTSC period {hdr['ntsc_period']} != {ntsc_period}")
     if hdr["banks"] != [0] * 8:
         raise RuntimeError(f"{proj}: non-zero bank registers {hdr['banks']}")
     if hdr["pal_period"] != 19997:
@@ -205,29 +141,37 @@ def verify_nsf_binary(
 
     dmc_report = None
     if rom_dir is not None:
-        rom_info = xorobj2.resolve_project(rom_dir)
-        if spec["dmc_base"] is not None:
-            if not rom_info["dmc"]:
-                raise RuntimeError(f"{proj}: expected DMC span in ROM at ${spec['dmc_base']:04X}")
-            d_start = rom_info["dmc"]["start_pc"]
-            d_size = rom_info["dmc"]["size"]
-            if d_start != spec["dmc_base"]:
-                raise RuntimeError(
-                    f"{proj}: DMC start ${d_start:04X} != expected ${spec['dmc_base']:04X}"
-                )
-            nsf_slice = prg[d_start - exp_load : d_start - exp_load + d_size]
-            nsf_dmc_sha = hashlib.sha256(nsf_slice).hexdigest()
-            if nsf_dmc_sha != rom_info["dmc"]["sha256"]:
-                raise RuntimeError(
-                    f"{proj}: NSF DMC span hash {nsf_dmc_sha} != ROM {rom_info['dmc']['sha256']}"
-                )
+        if spec.get("rom"):
+            rom_info = xorobj2.resolve_project(rom_dir)
+            if spec["dmc_base"] is not None:
+                if not rom_info["dmc"]:
+                    raise RuntimeError(f"{proj}: expected DMC span in ROM at ${spec['dmc_base']:04X}")
+                d_start = rom_info["dmc"]["start_pc"]
+                d_size = rom_info["dmc"]["size"]
+                if d_start != spec["dmc_base"]:
+                    raise RuntimeError(
+                        f"{proj}: DMC start ${d_start:04X} != expected ${spec['dmc_base']:04X}"
+                    )
+                nsf_slice = prg[d_start - exp_load : d_start - exp_load + d_size]
+                nsf_dmc_sha = hashlib.sha256(nsf_slice).hexdigest()
+                if nsf_dmc_sha != rom_info["dmc"]["sha256"]:
+                    raise RuntimeError(
+                        f"{proj}: NSF DMC span hash {nsf_dmc_sha} != ROM {rom_info['dmc']['sha256']}"
+                    )
+                dmc_report = {
+                    "base": f"${d_start:04X}",
+                    "bytes": d_size,
+                    "sha256": nsf_dmc_sha,
+                }
+            elif rom_info["dmc"] is not None:
+                raise RuntimeError(f"{proj}: unexpected DMC span in non-DMC project")
+        elif spec["dmc_base"] is not None:
+            dmc_info = xorobj2.resolve_nsf_dmc(rom_dir, prg, exp_load, spec["dmc_base"])
             dmc_report = {
-                "base": f"${d_start:04X}",
-                "bytes": d_size,
-                "sha256": nsf_dmc_sha,
+                "base": f"${dmc_info['start_pc']:04X}",
+                "bytes": dmc_info["size"],
+                "sha256": dmc_info["sha256"],
             }
-        elif rom_info["dmc"] is not None:
-            raise RuntimeError(f"{proj}: unexpected DMC span in non-DMC project")
 
     return {
         "project": proj,
@@ -237,6 +181,7 @@ def verify_nsf_binary(
         "load_addr": f"${exp_load:04X}",
         "init_target": f"${init_target:04X}",
         "play_target": f"${play_target:04X}",
+        "ntsc_period": hdr["ntsc_period"],
         "title": hdr["title"],
         "artist": hdr["artist"],
         "copyright": hdr["copyright"],
@@ -249,55 +194,74 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
     reproducibility, failure-safety, and cleanup tests."""
     report: Dict[str, object] = {"projects": {}}
 
-    # 1) Fresh NSF-only builds in the working tree (first!), verifying is-it-scary
-    #    needs no packchr/packnam, then build ROMs and validate every header & DMC span.
+    # 1) Fresh NSF builds in the working tree:
+    #    - For ROM+NSF projects: build `make nsf` first (verifying gfx tools never run),
+    #      then build ROM and confirm NSF stays untouched and DMC spans match.
+    #    - For NSF-only projects: plain `make` must default to building the NSF with no
+    #      ROM produced, and both `make -q` and `make -q <nsf>` must exit 0.
     for proj in projects:
         pdir = os.path.join(root, "music", proj)
         spec = EXPECTED_PROJECTS[proj]
         _run(["make", "clean-build"], cwd=pdir, check=True)
-
-        env = os.environ.copy()
-        if proj == "is-it-scary":
-            # Guard with failing packchr/packnam shims so any accidental invocation fails loudly.
-            with tempfile.TemporaryDirectory(prefix="no_gfx_") as fake_td:
-                for tool in ("packchr", "packnam"):
-                    tp = os.path.join(fake_td, tool)
-                    with open(tp, "w", encoding="utf-8") as f:
-                        f.write(f"#!/bin/sh\necho '{tool} must not run during make nsf' >&2\nexit 99\n")
-                    os.chmod(tp, 0o755)
-                env["PATH"] = fake_td + os.pathsep + env.get("PATH", "")
-                _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc", "nsf"], cwd=pdir, env=env, check=True)
-            for forbidden in ("packchr.chr", "packchr.nam", "packnam.dat", "main.o"):
-                if os.path.exists(os.path.join(pdir, forbidden)):
-                    raise RuntimeError(f"is-it-scary make nsf created unrelated artifact: {forbidden}")
-        else:
-            _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc", "nsf"], cwd=pdir, check=True)
-
         nsf_path = os.path.join(pdir, spec["nsf"])
-        first_sha = verify_sound.sha256_file(nsf_path)
 
-        # No-op query against the real NSF file target must exit 0.
-        rq = _run(["make", "-q", "-o", "song.inc", "-o", "song2.inc", spec["nsf"]], cwd=pdir)
-        if rq.returncode != 0:
-            raise RuntimeError(f"{proj}: make -q {spec['nsf']} returned {rq.returncode} after fresh build")
+        if spec.get("rom"):
+            env = os.environ.copy()
+            if spec.get("uses_gfx_tools"):
+                with tempfile.TemporaryDirectory(prefix="no_gfx_") as fake_td:
+                    for tool in ("packchr", "packnam"):
+                        tp = os.path.join(fake_td, tool)
+                        with open(tp, "w", encoding="utf-8") as f:
+                            f.write(f"#!/bin/sh\necho '{tool} must not run during make nsf' >&2\nexit 99\n")
+                        os.chmod(tp, 0o755)
+                    env["PATH"] = fake_td + os.pathsep + env.get("PATH", "")
+                    _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc", "nsf"], cwd=pdir, env=env, check=True)
+                for forbidden in ("packchr.chr", "packchr.nam", "packnam.dat", "main.o"):
+                    if os.path.exists(os.path.join(pdir, forbidden)):
+                        raise RuntimeError(f"{proj} make nsf created unrelated artifact: {forbidden}")
+            else:
+                _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc", "nsf"], cwd=pdir, check=True)
 
-        # Build the ROM (must leave NSF untouched and up-to-date) and verify headers + DMC span.
-        _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc"], cwd=pdir, check=True)
-        info = verify_nsf_binary(proj, nsf_path, rom_dir=pdir)
-        if info["sha256"] != first_sha:
-            raise RuntimeError(f"{proj}: building ROM unexpectedly altered {spec['nsf']}")
-        rq_after_rom = _run(["make", "-q", "-o", "song.inc", "-o", "song2.inc", spec["nsf"]], cwd=pdir)
-        if rq_after_rom.returncode != 0:
-            raise RuntimeError(f"{proj}: {spec['nsf']} became stale after ROM build")
+            first_sha = verify_sound.sha256_file(nsf_path)
 
-        # Deterministic rebuild check: clean-build + rebuild must produce byte-identical NSF.
-        _run(["make", "clean-build"], cwd=pdir, check=True)
-        _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc", spec["rom"], spec["nsf"]], cwd=pdir, check=True)
-        mixed_sha = verify_sound.sha256_file(nsf_path)
-        if mixed_sha != first_sha:
-            raise RuntimeError(
-                f"{proj}: mixed parallel rebuild NSF hash {mixed_sha} != fresh NSF hash {first_sha}"
-            )
+            rq = _run(["make", "-q", "-o", "song.inc", "-o", "song2.inc", spec["nsf"]], cwd=pdir)
+            if rq.returncode != 0:
+                raise RuntimeError(f"{proj}: make -q {spec['nsf']} returned {rq.returncode} after fresh build")
+
+            _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc"], cwd=pdir, check=True)
+            info = verify_nsf_binary(proj, nsf_path, rom_dir=pdir)
+            if info["sha256"] != first_sha:
+                raise RuntimeError(f"{proj}: building ROM unexpectedly altered {spec['nsf']}")
+            rq_after_rom = _run(["make", "-q", "-o", "song.inc", "-o", "song2.inc", spec["nsf"]], cwd=pdir)
+            if rq_after_rom.returncode != 0:
+                raise RuntimeError(f"{proj}: {spec['nsf']} became stale after ROM build")
+
+            _run(["make", "clean-build"], cwd=pdir, check=True)
+            _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc", spec["rom"], spec["nsf"]], cwd=pdir, check=True)
+            mixed_sha = verify_sound.sha256_file(nsf_path)
+            if mixed_sha != first_sha:
+                raise RuntimeError(
+                    f"{proj}: mixed parallel rebuild NSF hash {mixed_sha} != fresh NSF hash {first_sha}"
+                )
+        else:
+            # NSF-only project: plain `make` builds the standalone NSF with no .nes output.
+            _run(["make", "-j4", "-o", "song.inc"], cwd=pdir, check=True)
+            nes_files = [fn for fn in os.listdir(pdir) if fn.endswith(".nes")]
+            if nes_files:
+                raise RuntimeError(f"{proj}: NSF-only project produced unexpected ROM(s): {nes_files}")
+            first_sha = verify_sound.sha256_file(nsf_path)
+            if _run(["make", "-q", "-o", "song.inc"], cwd=pdir).returncode != 0:
+                raise RuntimeError(f"{proj}: plain `make -q` reported stale after fresh NSF-only build")
+            if _run(["make", "-q", "-o", "song.inc", spec["nsf"]], cwd=pdir).returncode != 0:
+                raise RuntimeError(f"{proj}: `make -q {spec['nsf']}` reported stale after fresh NSF-only build")
+            info = verify_nsf_binary(proj, nsf_path, rom_dir=pdir)
+            _run(["make", "clean-build"], cwd=pdir, check=True)
+            _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=pdir, check=True)
+            rebuilt_sha = verify_sound.sha256_file(nsf_path)
+            if rebuilt_sha != first_sha:
+                raise RuntimeError(
+                    f"{proj}: `make nsf` hash {rebuilt_sha} != plain `make` hash {first_sha}"
+                )
         report["projects"][proj] = info
     report["fresh_mixed_and_reproducible"] = "ok"
 
@@ -386,6 +350,13 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             (["NSF_TITLE=Caf\u00e9"], "NSF_TITLE"),
             (["NSF_ARTIST=" + ("B" * 32)], "NSF_ARTIST"),
             (["NSF_COPYRIGHT=" + ("C" * 32)], "NSF_COPYRIGHT"),
+            (["NSF_NTSC_PERIOD="], "NSF_NTSC_PERIOD"),
+            (["NSF_NTSC_PERIOD=0"], "NSF_NTSC_PERIOD"),
+            (["NSF_NTSC_PERIOD=-1"], "NSF_NTSC_PERIOD"),
+            (["NSF_NTSC_PERIOD=8333"], "NSF_NTSC_PERIOD"),
+            (["NSF_NTSC_PERIOD=19997"], "NSF_NTSC_PERIOD"),
+            (["NSF_NTSC_PERIOD=65536"], "NSF_NTSC_PERIOD"),
+            (["NSF_NTSC_PERIOD=abc"], "NSF_NTSC_PERIOD"),
         ]
         for bad_args, expected_field in invalid_meta_cases:
             res_bad = _run(["make", "-o", "song.inc", "nsf"] + bad_args, cwd=bdir)
@@ -400,6 +371,16 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             leftovers = [f for f in os.listdir(bdir) if f.startswith(".nsf_stage_")]
             if leftovers:
                 raise RuntimeError(f"Leftover staging dir after {bad_args}: {leftovers}")
+
+        # Valid optional NSF_NTSC_PERIOD override (16666 us) updates header + stamp without touching ROM.
+        _run(["make", "-o", "song.inc", "nsf", "NSF_NTSC_PERIOD=16666"], cwd=bdir, check=True)
+        verify_nsf_binary("bob-omb-battlefield", nsf_b, expected_ntsc_period=16666)
+        if _run(["make", "-q", "-o", "song.inc", spec_b["nsf"], "NSF_NTSC_PERIOD=16666"], cwd=bdir).returncode != 0:
+            raise RuntimeError("NSF_NTSC_PERIOD=16666 build was not up-to-date on make -q!")
+        if _run(["make", "-q", "-o", "song.inc", spec_b["nsf"]], cwd=bdir).returncode != 1:
+            raise RuntimeError("Switching NSF_NTSC_PERIOD back to default did not invalidate NSF stamp!")
+        if verify_sound.sha256_file(rom_b) != orig_rom_sha or os.stat(rom_b).st_mtime_ns != orig_rom_mtime:
+            raise RuntimeError("NSF_NTSC_PERIOD override unexpectedly touched ROM!")
         report["metadata_validation_and_isolation"] = "ok"
 
         # Restore default NSF and verify exact bytes return
@@ -677,6 +658,60 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
                 raise RuntimeError(f"nsf.asm assembled with only {bad_define}!")
         report["song_switch_dependency_and_guard"] = "ok"
 
+        # --- 2c. NSF-only sandbox hygiene (if any NSF-only project is present in selected projects) ---
+        nsf_only_cand = next((p for p in projects if proj_reg.is_nsf_only(p)), None)
+        if nsf_only_cand is not None:
+            _, ndir = _copy_project_sandbox(root, td, nsf_only_cand)
+            spec_n = EXPECTED_PROJECTS[nsf_only_cand]
+            nsf_n = os.path.join(ndir, spec_n["nsf"])
+            _run(["make", "-j4", "-o", "song.inc"], cwd=ndir, check=True)
+            orig_n_bytes = open(nsf_n, "rb").read()
+            if _run(["make", "-q", "-o", "song.inc"], cwd=ndir).returncode != 0:
+                raise RuntimeError(f"{nsf_only_cand}: plain `make -q` not up-to-date!")
+
+            # Dry-run & query with changed flags / period must be non-destructive
+            snap_n = verify_sound._snapshot_dir(ndir)
+            for margs in (["EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT"], ["NSF_NTSC_PERIOD=16639"]):
+                if _run(["make", "-n", "-o", "song.inc"] + margs, cwd=ndir).returncode != 0:
+                    raise RuntimeError(f"{nsf_only_cand}: make -n failed for {margs}")
+                if _run(["make", "-q", "-o", "song.inc"] + margs, cwd=ndir).returncode != 1:
+                    raise RuntimeError(f"{nsf_only_cand}: make -q expected 1 for {margs}")
+                if verify_sound._snapshot_dir(ndir) != snap_n:
+                    raise RuntimeError(f"{nsf_only_cand}: make -n/-q modified files for {margs}")
+
+            # Same-second flag switch, partial build, and restore
+            alt_n = "EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT"
+            _run(["make", "-j4", "-o", "song.inc", alt_n], cwd=ndir, check=True)
+            alt_n_bytes = open(nsf_n, "rb").read()
+            if alt_n_bytes == orig_n_bytes:
+                raise RuntimeError(f"{nsf_only_cand}: flag switch did not change NSF bytes!")
+            _run(["make", "-o", "song.inc", "nsf.o"], cwd=ndir, check=True)
+            if _run(["make", "-q", "-o", "song.inc"], cwd=ndir).returncode != 1:
+                raise RuntimeError(f"{nsf_only_cand}: partial nsf.o rebuild left NSF falsely up-to-date!")
+            _run(["make", "-j4", "-o", "song.inc"], cwd=ndir, check=True)
+            if open(nsf_n, "rb").read() != orig_n_bytes:
+                raise RuntimeError(f"{nsf_only_cand}: restore after partial build failed!")
+
+            # Cleanup preserves song.inc and unrelated hidden files
+            inc_n_before = verify_sound.sha256_file(os.path.join(ndir, "song.inc"))
+            sa = os.path.join(ndir, ".local.flags")
+            sb = os.path.join(ndir, ".other.flags.tmp")
+            open(sa, "wb").write(b"keep-a\n")
+            open(sb, "wb").write(b"keep-b\n")
+            _run(["make", "clean-build"], cwd=ndir, check=True)
+            for gone in (spec_n["nsf"], "nsf.o", ".nsf.o.flags", f".{spec_n['nsf']}.flags"):
+                if os.path.exists(os.path.join(ndir, gone)):
+                    raise RuntimeError(f"{nsf_only_cand}: clean-build left behind {gone}!")
+            if verify_sound.sha256_file(os.path.join(ndir, "song.inc")) != inc_n_before:
+                raise RuntimeError(f"{nsf_only_cand}: clean-build touched song.inc!")
+            if open(sa, "rb").read() != b"keep-a\n" or open(sb, "rb").read() != b"keep-b\n":
+                raise RuntimeError(f"{nsf_only_cand}: clean-build removed unrelated hidden files!")
+            _run(["make", "-j4", "-o", "song.inc"], cwd=ndir, check=True)
+            _run(["make", "clean"], cwd=ndir, check=True)
+            if os.path.exists(nsf_n) or os.path.exists(os.path.join(ndir, "song.inc")):
+                raise RuntimeError(f"{nsf_only_cand}: make clean left behind NSF or song.inc!")
+            report["nsf_only_hygiene"] = {"project": nsf_only_cand, "status": "ok"}
+
     return report
 
 
@@ -932,36 +967,371 @@ def compare_nsf_vs_rom_ticks(
     }
 
 
+def extract_nsf_dmc_events(nsf_bytes: bytes, ticks: List[List[str]]) -> Tuple[List[dict], str]:
+    """Decode every DMC trigger (4015=1F) and hash its exact nominal PRG payload."""
+    hdr = build_nsf.parse_nsf_header(nsf_bytes)
+    prg = nsf_bytes[build_nsf.NSF_HEADER_SIZE :]
+    prg_size = len(prg)
+    dmc_regs = {0x4010: 0, 0x4011: 0, 0x4012: 0, 0x4013: 0}
+    events: List[dict] = []
+    for play_idx, ws in enumerate(ticks, 1):
+        for tok in ws:
+            a_s, v_s = tok.split("=", 1)
+            addr = int(a_s, 16)
+            val = int(v_s, 16)
+            if addr in dmc_regs:
+                dmc_regs[addr] = val
+            elif addr == 0x4015 and val == 0x1F:
+                sample_cpu = 0xC000 + dmc_regs[0x4012] * 64
+                sample_len = dmc_regs[0x4013] * 16 + 1
+                ref_bytes = bytearray()
+                cur = sample_cpu
+                for _ in range(sample_len):
+                    if prg_size == 0x4000:
+                        b = prg[(cur - 0xC000) & 0x3FFF]
+                    else:
+                        b = prg[(cur - 0x8000) & 0x7FFF]
+                    ref_bytes.append(b)
+                    cur = 0x8000 if cur == 0xFFFF else cur + 1
+                events.append({
+                    "play": play_idx,
+                    "rate": dmc_regs[0x4010],
+                    "dac": dmc_regs[0x4011],
+                    "addr_reg": dmc_regs[0x4012],
+                    "len_reg": dmc_regs[0x4013],
+                    "cpu_addr": sample_cpu,
+                    "byte_len": sample_len,
+                    "bytes_sha256": hashlib.sha256(ref_bytes).hexdigest(),
+                })
+    digest = hashlib.sha256(json.dumps(events, sort_keys=True).encode("ascii")).hexdigest()
+    return events, digest
+
+
+def verify_nsf_repeat_init(
+    project: str,
+    nsf_path: str,
+    cold_ticks: List[List[str]],
+    fceux_path: str,
+    play_before_init: int = 1500,
+    check_plays: int = 300,
+    timeout: int = 120,
+) -> dict:
+    """Play deep into an NSF, trigger repeat INIT, and verify playback restarts cleanly."""
+    nsf_bytes = open(nsf_path, "rb").read()
+    hdr = build_nsf.parse_nsf_header(nsf_bytes)
+    init_addr = hdr["init_addr"]
+    play_addr = hdr["play_addr"]
+    check_n = min(check_plays, len(cold_ticks))
+    max_frames = play_before_init + check_n + 600
+
+    with tempfile.TemporaryDirectory(prefix="nsf_reinit_") as td:
+        out_csv = os.path.join(td, "reinit_ticks.csv")
+        meta_json = os.path.join(td, "reinit_meta.json")
+        lua = f"""
+local init_addr = {init_addr}
+local play_addr = {play_addr}
+local play_before_init = {play_before_init}
+local check_n = {check_n}
+local max_frames = {max_frames}
+
+local out = assert(io.open({out_csv!r}, "w"))
+out:write("play,writes\\n")
+
+local init_hits = 0
+local total_plays = 0
+local reinit_play = 0
+local reinit_written = 0
+local recording = false
+local done = false
+local cur_writes = {{}}
+
+local function on_apu_write(addr, size, val)
+  if not recording then return end
+  if addr == 0x4014 or addr == 0x4016 then return end
+  cur_writes[#cur_writes + 1] = string.format("%04X=%02X", addr, val)
+end
+memory.registerwrite(0x4000, 0x18, on_apu_write)
+
+memory.registerexec(init_addr, 1, function()
+  init_hits = init_hits + 1
+  if init_hits == 2 then
+    reinit_play = 0
+    cur_writes = {{}}
+  end
+end)
+
+memory.registerexec(play_addr, 1, function()
+  if done then return end
+  total_plays = total_plays + 1
+  if init_hits >= 2 then
+    if reinit_play >= 1 then
+      out:write(string.format("%d,%s\\n", reinit_play, table.concat(cur_writes, " ")))
+      reinit_written = reinit_written + 1
+      cur_writes = {{}}
+    end
+    reinit_play = reinit_play + 1
+    if reinit_play > check_n then
+      recording = false
+      done = true
+      return
+    end
+    recording = true
+  end
+end)
+
+emu.speedmode("maximum")
+local pressed = false
+local press_frames = 0
+for frame = 1, max_frames do
+  if not pressed and total_plays >= play_before_init then
+    pressed = true
+    press_frames = 2
+  end
+  if press_frames > 0 then
+    joypad.set(1, {{start=true}})
+    press_frames = press_frames - 1
+  else
+    joypad.set(1, {{}})
+  end
+  emu.frameadvance()
+  if done then break end
+end
+
+recording = false
+out:close()
+
+local mf = assert(io.open({meta_json!r}, "w"))
+mf:write(string.format(
+  '{{"completed":%s,"init_hits":%d,"total_plays":%d,"reinit_written":%d}}\\n',
+  done and "true" or "false", init_hits, total_plays, reinit_written
+))
+mf:close()
+emu.exit()
+"""
+        verify_sound.run_fceux(fceux_path, nsf_path, lua, timeout=timeout)
+        with open(meta_json, "r", encoding="utf-8") as f:
+            meta = json.load(f)
+        if not meta["completed"] or meta["init_hits"] < 2 or meta["reinit_written"] != check_n:
+            raise RuntimeError(f"{project}: repeat INIT test did not complete: {meta}")
+        re_ticks: List[List[str]] = []
+        with open(out_csv, "r", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                re_ticks.append(row["writes"].split() if row["writes"] else [])
+
+    for idx in range(check_n):
+        if re_ticks[idx] != cold_ticks[idx]:
+            # Distinguish silent pre-note duty/period residual vs actual audible mismatch
+            raise RuntimeError(
+                f"{project}: repeat INIT mismatch at PLAY {idx + 1} after {play_before_init} plays: "
+                f"cold={cold_ticks[idx][:8]} vs reinit={re_ticks[idx][:8]}"
+            )
+    return {
+        "play_before_init": play_before_init,
+        "checked_plays": check_n,
+        "init_hits": meta["init_hits"],
+        "exact_match": True,
+    }
+
+
+STANDALONE_REF_FIELDS = (
+    "play_calls",
+    "dmc_starts",
+    "play_writes_sha256",
+    "dmc_events_sha256",
+)
+
+
+def load_nsf_reference(
+    nsf_ref_path: str,
+    nsf_only_projs: List[str],
+    require_exact_keys: bool = False,
+) -> dict:
+    """Load and validate an approved standalone NSF playback reference JSON."""
+    if not os.path.isfile(nsf_ref_path):
+        raise RuntimeError(f"Missing standalone NSF playback reference: {nsf_ref_path}")
+    with open(nsf_ref_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Invalid standalone NSF reference format in {nsf_ref_path}: expected JSON object")
+    for proj in nsf_only_projs:
+        if proj not in data or not isinstance(data[proj], dict):
+            raise RuntimeError(
+                f"Missing standalone NSF reference entry for {proj} in {nsf_ref_path}"
+            )
+        for fld in STANDALONE_REF_FIELDS:
+            if fld not in data[proj]:
+                raise RuntimeError(
+                    f"Incomplete standalone NSF reference entry for {proj} in {nsf_ref_path}: missing {fld}"
+                )
+    if require_exact_keys:
+        extra = sorted(set(data.keys()) - set(proj_reg.NSF_ONLY_PROJECTS))
+        if extra:
+            raise RuntimeError(
+                f"Unexpected standalone NSF reference entries in {nsf_ref_path}: {', '.join(extra)}"
+            )
+    return data
+
+
+def validate_nsf_ref_write_projects(out_path: str, projects: List[str]) -> List[str]:
+    """Ensure --write-nsf-ref covers the full standalone NSF project set."""
+    selected = sorted(p for p in projects if proj_reg.is_nsf_only(p))
+    expected = sorted(proj_reg.NSF_ONLY_PROJECTS)
+    if not selected:
+        raise RuntimeError(
+            f"Cannot write standalone NSF reference {out_path}: "
+            "no standalone NSF-only projects selected"
+        )
+    missing = sorted(set(expected) - set(selected))
+    if missing:
+        raise RuntimeError(
+            f"Refusing to write incomplete standalone NSF reference {out_path}: "
+            f"missing standalone projects {', '.join(missing)}"
+        )
+    return selected
+
+
+def write_nsf_reference(
+    out_path: str,
+    projects: List[str],
+    project_results: Dict[str, dict],
+) -> None:
+    """Atomically write a complete standalone NSF playback reference JSON."""
+    selected = validate_nsf_ref_write_projects(out_path, projects)
+    standalone_entries: Dict[str, dict] = {}
+    for proj in selected:
+        if proj not in project_results or not isinstance(project_results[proj], dict):
+            raise RuntimeError(
+                f"Cannot write standalone NSF reference {out_path}: missing capture result for {proj}"
+            )
+        entry = {}
+        for fld in STANDALONE_REF_FIELDS:
+            if fld not in project_results[proj]:
+                raise RuntimeError(
+                    f"Cannot write standalone NSF reference {out_path}: "
+                    f"{proj} result missing field {fld}"
+                )
+            entry[fld] = project_results[proj][fld]
+        standalone_entries[proj] = entry
+
+    out_ref = os.path.abspath(out_path)
+    parent = os.path.dirname(out_ref)
+    os.makedirs(parent, exist_ok=True)
+    payload = json.dumps(standalone_entries, indent=2, sort_keys=True) + "\n"
+    fd, tmp_path = tempfile.mkstemp(prefix=".nsf-ref-", suffix=".tmp", dir=parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(payload)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, out_ref)
+    except BaseException:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
+def validate_standalone_against_ref(proj: str, res: dict, nsf_ref: dict) -> None:
+    """Compare one standalone NSF capture result against its approved reference."""
+    if proj not in nsf_ref or not isinstance(nsf_ref[proj], dict):
+        raise RuntimeError(f"Missing standalone NSF reference entry for {proj}")
+    exp = nsf_ref[proj]
+    for fld in STANDALONE_REF_FIELDS:
+        if fld not in exp:
+            raise RuntimeError(f"{proj}: standalone NSF reference missing field {fld}")
+        if res[fld] != exp[fld]:
+            raise RuntimeError(
+                f"{proj}: standalone NSF {fld} mismatch: got {res[fld]!r} != expected {exp[fld]!r}"
+            )
+
+
 def run_playback_tests(
     root: str,
-    rom_capture_dir: str,
+    rom_capture_dir: Optional[str],
     projects: List[str],
     fceux_path: str,
     workers: int = 2,
     run_negative_controls: bool = False,
+    nsf_ref_path: Optional[str] = None,
+    allow_missing_nsf_ref: bool = False,
 ) -> dict:
-    """Compare all built NSFs tick-by-tick against a validated ROM capture."""
-    # Pre-validate the ROM capture against disk before trusting it.
-    with open(os.path.join(rom_capture_dir, "summary.json"), "r", encoding="utf-8") as f:
-        rom_summary = json.load(f)
-    for proj in projects:
-        if proj not in rom_summary["projects"]:
-            raise RuntimeError(f"Missing project {proj} in ROM capture {rom_capture_dir}")
-        verify_sound.validate_capture_entry(
-            rom_capture_dir, rom_summary["projects"][proj], "rom-reference", require_wav=False
-        )
+    """Compare built NSFs tick-by-tick against a validated ROM capture (for ROM+NSF
+    projects) and validate standalone NSF playback, DMC payloads, repeat INIT, and
+    approved standalone references (for NSF-only projects)."""
+    rom_projs = [p for p in projects if proj_reg.has_rom(p)]
+    nsf_only_projs = [p for p in projects if proj_reg.is_nsf_only(p)]
+
+    if rom_projs:
+        if not rom_capture_dir:
+            raise RuntimeError(
+                f"--rom-capture is required for ROM+NSF projects: {', '.join(rom_projs)}"
+            )
+        with open(os.path.join(rom_capture_dir, "summary.json"), "r", encoding="utf-8") as f:
+            rom_summary = json.load(f)
+        for proj in rom_projs:
+            if proj not in rom_summary["projects"]:
+                raise RuntimeError(f"Missing project {proj} in ROM capture {rom_capture_dir}")
+            verify_sound.validate_capture_entry(
+                rom_capture_dir, rom_summary["projects"][proj], "rom-reference", require_wav=False
+            )
+
+    nsf_ref: Optional[dict] = None
+    if not allow_missing_nsf_ref:
+        if nsf_ref_path is not None:
+            full_standalone = set(nsf_only_projs) == set(proj_reg.NSF_ONLY_PROJECTS)
+            nsf_ref = load_nsf_reference(
+                nsf_ref_path, nsf_only_projs, require_exact_keys=full_standalone
+            )
+        elif nsf_only_projs:
+            raise RuntimeError(
+                "Standalone NSF reference is required for NSF-only projects "
+                f"({', '.join(nsf_only_projs)}); pass --nsf-ref or --no-nsf-ref"
+            )
 
     def _check_one(proj: str) -> Tuple[str, dict, dict]:
         spec = EXPECTED_PROJECTS[proj]
         nsf_path = os.path.join(root, "music", proj, spec["nsf"])
         if not os.path.isfile(nsf_path):
             raise RuntimeError(f"Missing built NSF file: {nsf_path} (run make nsf first)")
-        rom_data = load_rom_playback_ticks(rom_capture_dir, proj)
-        cap = capture_nsf_playback(nsf_path, rom_data["play_calls"], fceux_path)
-        res = compare_nsf_vs_rom_ticks(proj, rom_data, cap["ticks"])
-        res["nsf_sha256"] = verify_sound.sha256_file(nsf_path)
-        res["meta"] = cap["meta"]
-        return proj, res, rom_data
+        if proj_reg.has_rom(proj):
+            assert rom_capture_dir is not None
+            rom_data = load_rom_playback_ticks(rom_capture_dir, proj)
+            cap = capture_nsf_playback(nsf_path, rom_data["play_calls"], fceux_path)
+            res = compare_nsf_vs_rom_ticks(proj, rom_data, cap["ticks"])
+            res["nsf_sha256"] = verify_sound.sha256_file(nsf_path)
+            res["meta"] = cap["meta"]
+            return proj, res, rom_data
+        else:
+            target_plays = int(spec["nsf_only_target_plays"])
+            cap = capture_nsf_playback(nsf_path, target_plays, fceux_path)
+            nsf_bytes = open(nsf_path, "rb").read()
+            dmc_events, dmc_digest = extract_nsf_dmc_events(nsf_bytes, cap["ticks"])
+            reinit = verify_nsf_repeat_init(proj, nsf_path, cap["ticks"], fceux_path)
+            res = {
+                "project": proj,
+                "standalone": True,
+                "play_calls": target_plays,
+                "passes": 1,
+                "dmc_starts": len(dmc_events),
+                "dmc_events_sha256": dmc_digest,
+                "diff_ticks": 0,
+                "play_writes_sha256": cap["play_writes_sha256"],
+                "nsf_sha256": verify_sound.sha256_file(nsf_path),
+                "repeat_init": reinit,
+                "meta": cap["meta"],
+            }
+            if nsf_ref is not None:
+                validate_standalone_against_ref(proj, res, nsf_ref)
+            synthetic_ref = {
+                "project": proj,
+                "first_frame": 1,
+                "last_frame": target_plays,
+                "play_calls": target_plays,
+                "passes": [{"song_id": 1, "first_frame": 1, "last_frame": target_plays, "frames": target_plays, "dmc_starts": len(dmc_events)}],
+                "ticks": cap["ticks"],
+            }
+            return proj, res, synthetic_ref
 
     results: Dict[str, dict] = {}
     rom_cache: Dict[str, dict] = {}
@@ -1047,7 +1417,6 @@ def run_playback_tests(
                 open(mk_p, "w", encoding="utf-8").write(mk_mod)
                 _run(["make", "-j4", "-o", "song.inc", "-o", "song2.inc", "nsf"], cwd=sdir, check=True)
                 broken_nsf = os.path.join(sdir, EXPECTED_PROJECTS[two_proj]["nsf"])
-                # Capture past the part 1 -> part 2 transition (e.g. first_pass + 64 ticks)
                 p1_frames = int(rom_cache[two_proj]["passes"][0]["frames"])
                 probe_n = min(rom_cache[two_proj]["play_calls"], p1_frames + 64)
                 broken_cap = capture_nsf_playback(broken_nsf, probe_n, fceux_path)
@@ -1072,6 +1441,91 @@ def run_playback_tests(
                 "reason": "no two-song project in selected project subset",
             }
 
+        # 4) Standalone NSF reference validation negative controls: missing file,
+        #    missing project entry, and changed digest.
+        if nsf_only_projs:
+            sp = nsf_only_projs[0]
+            with tempfile.TemporaryDirectory(prefix="nsf_neg_ref_") as td:
+                missing_file = os.path.join(td, "does-not-exist.json")
+                try:
+                    load_nsf_reference(missing_file, nsf_only_projs)
+                    raise AssertionError("Missing standalone NSF reference file was not detected!")
+                except RuntimeError as exc:
+                    msg = str(exc)
+                    assert "Missing standalone NSF playback reference" in msg, f"Unexpected error: {msg}"
+                    neg["nsf_ref_missing_file"] = {"detected": True, "diagnostic": msg}
+
+                partial_ref = {
+                    p: {fld: ordered_results[p][fld] for fld in STANDALONE_REF_FIELDS}
+                    for p in nsf_only_projs
+                    if p != sp
+                }
+                partial_path = os.path.join(td, "partial.json")
+                with open(partial_path, "w", encoding="utf-8") as f:
+                    json.dump(partial_ref, f)
+                try:
+                    load_nsf_reference(partial_path, nsf_only_projs)
+                    raise AssertionError(f"Missing standalone entry {sp} was not detected!")
+                except RuntimeError as exc:
+                    msg = str(exc)
+                    assert sp in msg and "Missing standalone NSF reference entry" in msg, f"Unexpected error: {msg}"
+                    neg["nsf_ref_missing_project"] = {"detected": True, "project": sp, "diagnostic": msg}
+
+                mutated_ref = {
+                    p: {fld: ordered_results[p][fld] for fld in STANDALONE_REF_FIELDS}
+                    for p in nsf_only_projs
+                }
+                orig_hash = str(mutated_ref[sp]["play_writes_sha256"])
+                mutated_ref[sp]["play_writes_sha256"] = ("0" if orig_hash[0] != "0" else "1") + orig_hash[1:]
+                try:
+                    validate_standalone_against_ref(sp, ordered_results[sp], mutated_ref)
+                    raise AssertionError(f"Changed standalone digest for {sp} was not detected!")
+                except RuntimeError as exc:
+                    msg = str(exc)
+                    assert sp in msg and "play_writes_sha256 mismatch" in msg, f"Unexpected error: {msg}"
+                    neg["nsf_ref_changed_digest"] = {"detected": True, "project": sp, "diagnostic": msg}
+
+                # 5) Standalone reference write protection: reject empty (ROM-only)
+                #    and partial-subset writes without altering an existing file.
+                orig_ref_path = os.path.join(td, "existing-nsf-playback.json")
+                sentinel_bytes = (json.dumps(mutated_ref, indent=2, sort_keys=True) + "\n").encode("utf-8")
+                with open(orig_ref_path, "wb") as f:
+                    f.write(sentinel_bytes)
+
+                rom_only_sample = [proj_reg.ROM_PROJECTS[0]]
+                try:
+                    write_nsf_reference(orig_ref_path, rom_only_sample, ordered_results)
+                    raise AssertionError("Empty standalone --write-nsf-ref was not rejected!")
+                except RuntimeError as exc:
+                    msg = str(exc)
+                    assert "no standalone NSF-only projects selected" in msg, f"Unexpected error: {msg}"
+                    assert open(orig_ref_path, "rb").read() == sentinel_bytes
+                    assert not [n for n in os.listdir(td) if n.startswith(".nsf-ref-")]
+                    neg["nsf_ref_write_empty_safe"] = {"detected": True, "diagnostic": msg}
+
+                if len(proj_reg.NSF_ONLY_PROJECTS) > 1:
+                    try:
+                        write_nsf_reference(orig_ref_path, [sp], ordered_results)
+                        raise AssertionError("Subset --write-nsf-ref was not rejected!")
+                    except RuntimeError as exc:
+                        msg = str(exc)
+                        assert "Refusing to write incomplete standalone NSF reference" in msg, f"Unexpected error: {msg}"
+                        assert open(orig_ref_path, "rb").read() == sentinel_bytes
+                        assert not [n for n in os.listdir(td) if n.startswith(".nsf-ref-")]
+                        neg["nsf_ref_write_subset_safe"] = {"detected": True, "project": sp, "diagnostic": msg}
+        else:
+            for key in (
+                "nsf_ref_missing_file",
+                "nsf_ref_missing_project",
+                "nsf_ref_changed_digest",
+                "nsf_ref_write_empty_safe",
+                "nsf_ref_write_subset_safe",
+            ):
+                neg[key] = {
+                    "skipped": True,
+                    "reason": "no standalone NSF-only project in selected project subset",
+                }
+
         out["negative_controls"] = neg
 
     return out
@@ -1087,16 +1541,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     pb.add_argument("--projects", default=None, help="Comma-separated project subset")
     pb.add_argument("--json-out", default=None, help="Optional JSON report path")
 
-    pp = sub.add_parser("test-playback", help="Compare built NSFs tick-by-tick against a validated ROM capture")
+    pp = sub.add_parser("test-playback", help="Compare built NSFs tick-by-tick against a validated ROM capture and standalone NSF references")
     pp.add_argument("--root", default=".", help="Repository root")
-    pp.add_argument("--rom-capture", required=True, help="Validated ROM capture directory")
+    pp.add_argument("--rom-capture", default=None, help="Validated ROM capture directory (required when ROM+NSF projects are selected)")
+    pp.add_argument("--nsf-ref", default=None, help="Approved standalone NSF playback JSON reference (defaults to lib/nes/sound/tests/nsf-playback.json when standalone projects are selected)")
+    pp.add_argument("--no-nsf-ref", action="store_true", help="Skip standalone NSF reference comparison (for initial reference capture only)")
+    pp.add_argument("--write-nsf-ref", default=None, help="Write compact standalone NSF reference JSON from captured standalone projects")
     pp.add_argument("--projects", default=None, help="Comma-separated project subset")
     pp.add_argument("--workers", type=int, default=2, help="Parallel FCEUX worker count")
     pp.add_argument("--negative-controls", action="store_true", help="Also verify negative-control detection")
     pp.add_argument("--json-out", default=None, help="Optional JSON report path")
 
     args = ap.parse_args(argv)
-    projects = args.projects.split(",") if args.projects else list(verify_sound.PROJECTS)
+    projects = args.projects.split(",") if args.projects else list(proj_reg.ALL_PROJECTS)
+    for p in projects:
+        if p not in EXPECTED_PROJECTS:
+            raise RuntimeError(f"Unknown project {p!r}")
 
     if args.cmd == "test-build":
         report = run_build_and_header_tests(os.path.abspath(args.root), projects)
@@ -1104,23 +1564,45 @@ def main(argv: Optional[List[str]] = None) -> int:
             info = report["projects"][proj]
             dmc_s = f"DMC={info['dmc']['base']}({info['dmc']['bytes']}B)" if info["dmc"] else "no DMC"
             print(
-                f"NSF BUILD OK {proj:24s} {info['nsf']:24s} {info['bytes']:6d}B "
-                f"{info['load_addr']} {dmc_s:17s} sha={info['sha256'][:12]}"
+                f"NSF BUILD OK {proj:28s} {info['nsf']:28s} {info['bytes']:6d}B "
+                f"{info['load_addr']} p={info['ntsc_period']} {dmc_s:17s} sha={info['sha256'][:12]}"
             )
         print("ALL NSF BUILD, HEADER, METADATA, DEPENDENCY, AND CLEANUP TESTS PASSED!")
     else:
+        if args.nsf_ref and args.no_nsf_ref:
+            raise RuntimeError("Cannot combine --nsf-ref and --no-nsf-ref")
+        if args.write_nsf_ref:
+            validate_nsf_ref_write_projects(os.path.abspath(args.write_nsf_ref), projects)
+        abs_root = os.path.abspath(args.root)
+        default_nsf_ref = os.path.join(
+            abs_root, "lib", "nes", "sound", "tests", "nsf-playback.json"
+        )
+        has_standalone = any(proj_reg.is_nsf_only(p) for p in projects)
+        if args.no_nsf_ref:
+            nsf_ref_path = None
+        elif args.nsf_ref:
+            nsf_ref_path = os.path.abspath(args.nsf_ref)
+        elif has_standalone:
+            nsf_ref_path = default_nsf_ref
+        else:
+            nsf_ref_path = None
         report = run_playback_tests(
-            os.path.abspath(args.root),
-            os.path.abspath(args.rom_capture),
+            abs_root,
+            os.path.abspath(args.rom_capture) if args.rom_capture else None,
             projects,
             args.fceux,
             workers=args.workers,
             run_negative_controls=args.negative_controls,
+            nsf_ref_path=nsf_ref_path,
+            allow_missing_nsf_ref=bool(args.no_nsf_ref),
         )
+        if args.write_nsf_ref:
+            write_nsf_reference(args.write_nsf_ref, projects, report["projects"])
         for proj in projects:
             r = report["projects"][proj]
+            tag = "STANDALONE" if r.get("standalone") else "NSF PLAY  "
             print(
-                f"NSF PLAY  OK {proj:24s} plays={r['play_calls']:6d} "
+                f"{tag} OK {proj:28s} plays={r['play_calls']:6d} "
                 f"passes={r['passes']} dmc={r['dmc_starts']:4d} "
                 f"diffs={r['diff_ticks']} digest={r['play_writes_sha256'][:12]}"
             )

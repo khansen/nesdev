@@ -1,0 +1,1124 @@
+{
+  "format": "nesdev-music-projects-v1",
+  "original_nine": [
+    "bob-omb-battlefield",
+    "dire-dire-docks",
+    "is-it-scary",
+    "live-and-learn",
+    "mega-jean-trooper",
+    "merry-xmas-everybody",
+    "there-must-be-an-angel",
+    "welcome-to-paradise",
+    "wishmaster"
+  ],
+  "projects": {
+    "bob-omb-battlefield": {
+      "rom": "BobOmbBattlefield.nes",
+      "nsf": "BobOmbBattlefield.nsf",
+      "title": "Bob-Omb Battlefield",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": [
+          "A",
+          "B"
+        ]
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "dire-dire-docks": {
+      "rom": "DireDireDocks.nes",
+      "nsf": "DireDireDocks.nsf",
+      "title": "Dire, Dire Docks",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 62976,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": [
+          "A",
+          "B"
+        ]
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "is-it-scary": {
+      "rom": "IsItScary.nes",
+      "nsf": "IsItScary.nsf",
+      "title": "Is It Scary",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": [
+          "A",
+          "B"
+        ]
+      },
+      "note_callback": false,
+      "uses_gfx_tools": true
+    },
+    "live-and-learn": {
+      "rom": "LiveAndLearn.nes",
+      "nsf": "LiveAndLearn.nsf",
+      "title": "Live and Learn",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": []
+      },
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "mega-jean-trooper": {
+      "rom": "MegaJeanTrooper.nes",
+      "nsf": "MegaJeanTrooper.nsf",
+      "title": "Mega Jean Trooper",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": true,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "merry-xmas-everybody": {
+      "rom": "MerryXmasEverybody.nes",
+      "nsf": "MerryXmasEverybody.nsf",
+      "title": "Merry Xmas Everybody",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": [
+          "A",
+          "B"
+        ]
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "there-must-be-an-angel": {
+      "rom": "ThereMustBeAnAngel.nes",
+      "nsf": "ThereMustBeAnAngel.nsf",
+      "title": "There Must Be an Angel",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "welcome-to-paradise": {
+      "rom": "WelcomeToParadise.nes",
+      "nsf": "WelcomeToParadise.nsf",
+      "title": "Welcome to Paradise",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "wishmaster": {
+      "rom": "Wishmaster.nes",
+      "nsf": "Wishmaster.nsf",
+      "title": "Wishmaster",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 62720,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": true,
+      "controls": {
+        "tonal": {
+          "up": 0,
+          "down": 1,
+          "left": 2,
+          "right": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "froeken-franzen": {
+      "rom": "FroekenFranzen.nes",
+      "nsf": "FroekenFranzen.nsf",
+      "title": "Froeken Franzen",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 63744,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "deadlock": {
+      "rom": null,
+      "nsf": "Deadlock.nsf",
+      "title": "Deadlock",
+      "artist": "Elwood",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16666,
+      "dmc_base": 64512,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 9848
+    },
+    "i-want-to-break-free": {
+      "rom": "IWantToBreakFree.nes",
+      "nsf": "IWantToBreakFree.nsf",
+      "title": "I Want to Break Free",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "happy-xmas-vs-smb3": {
+      "rom": "HappyXmasVsSMB3.nes",
+      "nsf": "HappyXmasVsSMB3.nsf",
+      "title": "Happy Xmas vs SMB3 World 4",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "inferiority-complex": {
+      "rom": null,
+      "nsf": "InferiorityComplex.nsf",
+      "title": "Inferiority Complex",
+      "artist": "Elwood",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16666,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 13000
+    },
+    "satellite-one": {
+      "rom": null,
+      "nsf": "SatelliteOne.nsf",
+      "title": "Satellite One",
+      "artist": "Purple Motion",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16666,
+      "dmc_base": 64512,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 6392
+    },
+    "super-mario-land-ending": {
+      "rom": null,
+      "nsf": "SuperMarioLandEnding.nsf",
+      "title": "Super Mario Land Ending",
+      "artist": "Hip Tanaka",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16666,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 5064
+    },
+    "candy-shop": {
+      "rom": "CandyShop.nes",
+      "nsf": "CandyShop.nsf",
+      "title": "Candy Shop",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 53248,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "fade-into-a-dark-nes": {
+      "rom": "FadeIntoADarkNES.nes",
+      "nsf": "FadeIntoADarkNES.nsf",
+      "title": "Fade Into a Dark NES",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "desert-dream": {
+      "rom": "DesertDream.nes",
+      "nsf": "DesertDream.nsf",
+      "title": "Desert Dream",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "eh-eh": {
+      "rom": "EhEh.nes",
+      "nsf": "EhEh.nsf",
+      "title": "Eh, Eh (Nothing Else I Can Say)",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "the-way-you-make-me-feel": {
+      "rom": "TheWayYouMakeMeFeel.nes",
+      "nsf": "TheWayYouMakeMeFeel.nsf",
+      "title": "The Way You Make Me Feel",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 63872,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "harder-better-faster-stronger": {
+      "rom": "HarderBetterFasterStronger.nes",
+      "nsf": "HarderBetterFasterStronger.nsf",
+      "title": "Harder Better Faster Stronger",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 63488,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "sweet-child-o-mine": {
+      "rom": "SweetChildOMine.nes",
+      "nsf": "SweetChildOMine.nsf",
+      "title": "Sweet Child O' Mine",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 63488,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "levva-livet": {
+      "rom": "LevvaLivet.nes",
+      "nsf": "LevvaLivet.nsf",
+      "title": "Levva Livet",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "the-ocean": {
+      "rom": "TheOcean.nes",
+      "nsf": "TheOcean.nsf",
+      "title": "The Ocean",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "ripe-seeds-praying-hands": {
+      "rom": "RipeSeedsPrayingHands.nes",
+      "nsf": "RipeSeedsPrayingHands.nsf",
+      "title": "Ripe Seeds + Praying Hands",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "legend-of-the-black-shawarma": {
+      "rom": "LegendOfTheBlackShawarma.nes",
+      "nsf": "LegendOfTheBlackShawarma.nsf",
+      "title": "Legend of the Black Shawarma",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64448,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "max_frames": 28000
+    },
+    "countdown-to-extinction": {
+      "rom": "CountdownToExtinction.nes",
+      "nsf": "CountdownToExtinction.nsf",
+      "title": "Countdown to Extinction",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "love-is-a-blue-bomber": {
+      "rom": "LoveIsABlueBomber.nes",
+      "nsf": "LoveIsABlueBomber.nsf",
+      "title": "Love Is a Blue Bomber",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "castlevania-the-adventure": {
+      "rom": "CastlevaniaTheAdventure.nes",
+      "nsf": "CastlevaniaTheAdventure.nsf",
+      "title": "Castlevania The Adventure",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "super-castlevania-iv-stage-2": {
+      "rom": "SuperCastlevaniaIVStage2.nes",
+      "nsf": "SuperCastlevaniaIVStage2.nsf",
+      "title": "Super Castlevania IV Stage 2",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "help": {
+      "rom": "Help.nes",
+      "nsf": "Help.nsf",
+      "title": "Help!",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "melting-pot-of-songs-2": {
+      "rom": "MeltingPotOfSongs2.nes",
+      "nsf": "MeltingPotOfSongs2.nsf",
+      "title": "Melting Pot of Songs Part II",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "save-all-your-kisses": {
+      "rom": "SaveAllYourKisses.nes",
+      "nsf": "SaveAllYourKisses.nsf",
+      "title": "Save All Your Kisses",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "commando-rambo-combo": {
+      "rom": "CommandoRamboCombo.nes",
+      "nsf": "CommandoRamboCombo.nsf",
+      "title": "Combo (Commando + Rambo)",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "end-of-a-long-road": {
+      "rom": "EndOfALongRoad.nes",
+      "nsf": "EndOfALongRoad.nsf",
+      "title": "End of a Long Road",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "road-to-confrontation": {
+      "rom": "RoadToConfrontation.nes",
+      "nsf": "RoadToConfrontation.nsf",
+      "title": "Road to Confrontation",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 59392,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "everybodys-changing": {
+      "rom": "EverybodysChanging.nes",
+      "nsf": "EverybodysChanging.nsf",
+      "title": "Everybody's Changing",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "a-day-in-the-life": {
+      "rom": "ADayInTheLife.nes",
+      "nsf": "ADayInTheLife.nsf",
+      "title": "A Day in the Life",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 62976,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "imagine": {
+      "rom": "Imagine.nes",
+      "nsf": "Imagine.nsf",
+      "title": "Imagine",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "super-mario-vs-lady-madonna": {
+      "rom": "SuperMarioVsLadyMadonna.nes",
+      "nsf": "SuperMarioVsLadyMadonna.nsf",
+      "title": "Super Mario vs Lady Madonna",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "last-christmas": {
+      "rom": "LastChristmas.nes",
+      "nsf": "LastChristmas.nsf",
+      "title": "Last Christmas",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 62464,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "super-mario-land-world-1": {
+      "rom": "SuperMarioLandWorld1.nes",
+      "nsf": "SuperMarioLandWorld1.nsf",
+      "title": "Super Mario Land World 1",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "fort-boyard-mashup": {
+      "rom": "FortBoyardMashup.nes",
+      "nsf": "FortBoyardMashup.nsf",
+      "title": "Fort Boyard Mashup",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 62720,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "onward-ride": {
+      "rom": "OnwardRide.nes",
+      "nsf": "OnwardRide.nsf",
+      "title": "Onward Ride",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "game-of-thrones-mashup": {
+      "rom": "GameOfThronesMashup.nes",
+      "nsf": "GameOfThronesMashup.nsf",
+      "title": "Game of Thrones Mashup",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "trans-atlantic": {
+      "rom": "TransAtlantic.nes",
+      "nsf": "TransAtlantic.nsf",
+      "title": "Trans Atlantic",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "trojan-mashup": {
+      "rom": "TrojanMashup.nes",
+      "nsf": "TrojanMashup.nsf",
+      "title": "Trojan Mashup",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 62464,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "somebody": {
+      "rom": "Somebody.nes",
+      "nsf": "Somebody.nsf",
+      "title": "Somebody (Dagny)",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 61440,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "the-name-of-the-game": {
+      "rom": "TheNameOfTheGame.nes",
+      "nsf": "TheNameOfTheGame.nsf",
+      "title": "The Name of the Game",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    },
+    "mr-brownstone": {
+      "rom": "MrBrownstone.nes",
+      "nsf": "MrBrownstone.nsf",
+      "title": "Mr Brownstone",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "libertango": {
+      "rom": "Libertango.nes",
+      "nsf": "Libertango.nsf",
+      "title": "Libertango",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "pyt": {
+      "rom": "PYT.nes",
+      "nsf": "PYT.nsf",
+      "title": "P.Y.T. (Pretty Young Thing)",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "smooth-criminal": {
+      "rom": "SmoothCriminal.nes",
+      "nsf": "SmoothCriminal.nsf",
+      "title": "Smooth Criminal",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "wanna-be-startin-somethin": {
+      "rom": "WannaBeStartinSomethin.nes",
+      "nsf": "WannaBeStartinSomethin.nsf",
+      "title": "Wanna Be Startin' Somethin'",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "the-swing-of-things": {
+      "rom": "TheSwingOfThings.nes",
+      "nsf": "TheSwingOfThings.nsf",
+      "title": "The Swing of Things",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 63744,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": {
+        "tonal": {
+          "right": 0,
+          "left": 1,
+          "down": 2,
+          "up": 3
+        },
+        "dmc": []
+      },
+      "note_callback": false,
+      "uses_gfx_tools": false
+    },
+    "puppies-are-forever": {
+      "rom": "PuppiesAreForever.nes",
+      "nsf": "PuppiesAreForever.nsf",
+      "title": "Puppies Are Forever",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 61952,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": true,
+      "uses_gfx_tools": false
+    }
+  }
+}

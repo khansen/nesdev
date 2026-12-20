@@ -14,7 +14,7 @@
       }
     ],
     "state_sha256": "aaa41da05c5af349134faa2a3cf17d2ae425f9d32c512f981d7da4af6060c931",
-    "timed_writes_sha256": "5e482b18f4ba8cad28a70788b9ab830316035ce348aa3dd678c6984efadc30e5"
+    "timed_writes_sha256": "319ee9d9959cc896113a183906728219bf7178d3eba8f9c15cd7b243cbf7c0f2"
   },
   "bob-omb-battlefield": {
     "dmc_events_sha256": "455da7a09f43cb1e5d78f94d190a3fa541d3b710c2abd1d4e13d56e2d1adf5dc",
@@ -31,7 +31,7 @@
       }
     ],
     "state_sha256": "7a6d3cb406f7aecbcd41fca8c3b19bfc87c1cf61e26309d1845d420899ec29ad",
-    "timed_writes_sha256": "73c17c7c3323b1866ac7ce1d705928c36cc8606de3a4273aa410a08f2b8b94dd"
+    "timed_writes_sha256": "66b6cfa1df164b2ea2f38839f1fd22486ca0ca66908c65631d87bc162a0e2d3a"
   },
   "candy-shop": {
     "dmc_events_sha256": "394cd83091e341212741452cf14680fb088454c4486d495b03100b8a6d6d3ace",
@@ -48,7 +48,7 @@
       }
     ],
     "state_sha256": "0e43d5aee4bc71cccf495c8004dc172fee1fe92db266a0a68a350fcf331a9254",
-    "timed_writes_sha256": "ae104c6be127d07fe47cb414b94c256bcbcb8f357c613f2e98a8e3a522a0da68"
+    "timed_writes_sha256": "e57bde2ee26c50b668e24832aefdf7a9a7757a177a50046669158c036df67cb3"
   },
   "castlevania-the-adventure": {
     "dmc_events_sha256": "bee5c807604951711f20eed1c6b3e98950d380cbb0e75f2924668d3b5064e1cb",
@@ -65,7 +65,7 @@
       }
     ],
     "state_sha256": "ea050e0c4de12a00cb3e504b1f72cce64944a8de7ad272de909a90b2d111acf9",
-    "timed_writes_sha256": "4289ba3a442a231988ee7a0de3ad1195b9063af7b27f0035253a83bf13bc78ee"
+    "timed_writes_sha256": "b3450ac63f27492d2d9a74713e3b38c1c4a8d713957da24b2c089ff9f3cee0e0"
   },
   "commando-rambo-combo": {
     "dmc_events_sha256": "f075347cdb864a92934c5e08259b7dd3fc1b2d6026c7a9696a629b2bcb27a4a9",
@@ -82,7 +82,7 @@
       }
     ],
     "state_sha256": "4ca857488eb8135acc567bb9329c2b6b76ea7952da42fd1f7133b4c2b3840cf1",
-    "timed_writes_sha256": "1bfe176fa069a7554c38b4d0bf7784594b4c210e2a54508e223224b3c6c4a524"
+    "timed_writes_sha256": "6ca5723ae37db9f88f1f62e5c1a361989683dc0ff9c284cfff4b82e1f7019d89"
   },
   "countdown-to-extinction": {
     "dmc_events_sha256": "0ace8e0f2c135d9ccd2f77e9c0ba8a3a2e94e5d745c4062ff4f610171e7b5dd9",
@@ -99,7 +99,7 @@
       }
     ],
     "state_sha256": "aafc5c1634aab233a63d1c110fa4b0de51ad104e0ff5daa495bc73947647a16e",
-    "timed_writes_sha256": "54531afe034e4ec9fa5d92e7ce2c2e591e94eebe2a855c177a8d521eba408418"
+    "timed_writes_sha256": "dfa2f867b3128f4ec26b80cd8f75802291c13dbcccc2a929301bb7b7bfa930a0"
   },
   "desert-dream": {
     "dmc_events_sha256": "7ea32202d8d65231ecb0f4f275eb46f42d1848645956e25eb3e5a677243886a6",
@@ -116,7 +116,7 @@
       }
     ],
     "state_sha256": "cd00520bbccf9f29baafc927a3d7e838962c26059b31c42250af5927a292a45a",
-    "timed_writes_sha256": "36100bb9fdf2fa59c6c62532c4b098fb59e3604933c59a44bcb050b3eb6d3fe6"
+    "timed_writes_sha256": "16a59f145b0a7862ee9515fe98dcb8bfeeb6b0f199d74253410a6589487e9470"
   },
   "dire-dire-docks": {
     "dmc_events_sha256": "53e7394957d1d20413ad26f54bc4a51d29230cde337c091530157161624081a5",
@@ -133,7 +133,7 @@
       }
     ],
     "state_sha256": "fe3bd14f39c4465f70928a8a2672f597046b6078416b31d4257965d01dceea35",
-    "timed_writes_sha256": "0dfe61e2f2cf21d067438da6ab609f2a01018f55ddf966318dbfa5cebbef05ae"
+    "timed_writes_sha256": "c58cf04d14566c550655b0e121621b136d540ed0e3dd53964011d4c4b8ff45a4"
   },
   "eh-eh": {
     "dmc_events_sha256": "9526e113b6fd668ffad5f069b3d88f580ca2250cb7b2ae8c32a139d26ad1d3db",
@@ -150,7 +150,7 @@
       }
     ],
     "state_sha256": "3ca395642a2a4fba3cb33447bbc058c1655705e9ffd583a253233baebe46a07f",
-    "timed_writes_sha256": "933f3e88257e69ac8db452b2510dc779e1653f545918579da4a816b0eb140d5b"
+    "timed_writes_sha256": "dc874f5deacff3005064c1d7ecf0898d4dd82a1c289fe360d428ccd0f687cab2"
   },
   "end-of-a-long-road": {
     "dmc_events_sha256": "b1a262fb585fd465fe1dc79d0130e396eb972efa32f85b0bca00e50ff70464f8",
@@ -167,7 +167,7 @@
       }
     ],
     "state_sha256": "62a09ed7b7481bf52f6cd5cab049d9561dfe27d3d8ffa2c85fd7d8cfd8aa562e",
-    "timed_writes_sha256": "4d9288a09d8cfdd62a6c1a2a5df3c0ea8c0d8c81973bed4969dddb4b923a69bd"
+    "timed_writes_sha256": "5578089ca5fed79c6a58166b3866bb3a5807c6138dca472f72048c09fea724f3"
   },
   "everybodys-changing": {
     "dmc_events_sha256": "7b62859470d9643f73b20f85466e52729b369c7d1d976807dcaeb8cc2f40b156",
@@ -184,7 +184,7 @@
       }
     ],
     "state_sha256": "6c00ca8ae19db33bfc6a4185b543120c629e6fd67886e1281c372b810e703b2e",
-    "timed_writes_sha256": "2e0676c4a4df8bed88f604df3dbb6685ab7b831d974c56741070acb75f4857a2"
+    "timed_writes_sha256": "f0b17e6b99ae8895001885635b31fed2985f1747fd0d36546c3d62bb5f5c7cae"
   },
   "fade-into-a-dark-nes": {
     "dmc_events_sha256": "7500a32c38087c8cba509336e91f4669bf4f4abf4409e69fba73016f8123cd2f",
@@ -201,7 +201,7 @@
       }
     ],
     "state_sha256": "ad1feae45327b7769b340c9008bb1e591e8067ef4ccf9f0a84f06c52c462f2a8",
-    "timed_writes_sha256": "79b4018451b9a07b9a2406ec38e334acecf5fab81797e9f19cfabe417428302b"
+    "timed_writes_sha256": "0a438fc63086ee9e8e9bf4e9f03c9dc6424d64f092f090b0ecf118eba3c57190"
   },
   "fort-boyard-mashup": {
     "dmc_events_sha256": "800939a5498252c7833b4afdd5fa3372640e627377de3510c13d60ef3a596104",
@@ -218,7 +218,7 @@
       }
     ],
     "state_sha256": "eeab038d4fe543b4d325de5663c53e0bbf9b9e3c2729296634f6fc2b9de45bf5",
-    "timed_writes_sha256": "47b9af247b689c118f1ef2d2b987f78e94e8bf753728c7cfc3b65fbd180626b6"
+    "timed_writes_sha256": "aca60cf7c4dceac304775106a3635cee6e9249a7a231ab15862b5735f5a7bc06"
   },
   "froeken-franzen": {
     "dmc_events_sha256": "4977c1201f055f3f8ddb8f8028d7e58ae5edc83b838605fb3af30fa77ca61240",
@@ -235,7 +235,7 @@
       }
     ],
     "state_sha256": "9189a628b46983d203b12cd848b49d1ff2be14171d9f8aabbb0d63f5dc54bfcb",
-    "timed_writes_sha256": "e5db99b55458f1cf1830ff881867f408555e29aab39b697c7d06d59424fc5770"
+    "timed_writes_sha256": "974d4b9d19ea2bcb12ff033f1a6541ee51e4f396c88d0e415bf378c898de82d1"
   },
   "game-of-thrones-mashup": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -252,7 +252,7 @@
       }
     ],
     "state_sha256": "3a57f1f526e2582b3b83fec56261be3e50265c957bd349ed83646ad520a374b8",
-    "timed_writes_sha256": "bff4580e8709c4732ff649229a7251be8a44521d4d08d4131fa98045604cae1e"
+    "timed_writes_sha256": "47703243cca32666f0f6ac94109daa2a74e50006da6715670dfbed298e1ece3e"
   },
   "happy-xmas-vs-smb3": {
     "dmc_events_sha256": "e3d2b75c23172ccf52f3e3919d371d7c7327c442d240bd067ddda4890d96aebf",
@@ -269,7 +269,7 @@
       }
     ],
     "state_sha256": "34f6605e97388c47c9d0c4832a8faf62f0872e5adfd4056245cc2bc4d2de14e3",
-    "timed_writes_sha256": "3e6f8b933e0ef0fb821055a69cf5d637e56aa3e68311b913c54706760e64eaf1"
+    "timed_writes_sha256": "ea698b5ca390e1fb47420ad402d360db88041a0f8383e0dad775fdc179eed94f"
   },
   "harder-better-faster-stronger": {
     "dmc_events_sha256": "eb33642d222da2cb358caad5251a944a56a84758f13c04bf31fd306d4e49559d",
@@ -286,7 +286,7 @@
       }
     ],
     "state_sha256": "6dabd30e40544c9513bfff0d03a47e69b1d123e0de41ff9b38474208c73e6e39",
-    "timed_writes_sha256": "39726af8c9edc33123b9d4427e2da23822fef0315fd37b5c0e9e24ec62121e44"
+    "timed_writes_sha256": "d3f7c19551073096de3ee56727ee5188da708e3cf52eceaea78a8cf7574f256e"
   },
   "help": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -303,7 +303,7 @@
       }
     ],
     "state_sha256": "fdf197365b8e5c9e06f8e0925069649fc5de88bc88482e47869ed541f54a9611",
-    "timed_writes_sha256": "152bc88f8cca56781923c1b775c3470c1792f56b07a7a9e9645f66b5e82d4d35"
+    "timed_writes_sha256": "76c5d8dc189c49dc97cc1c88f256d6832fc4e159b3285b658cd8f48bfd431830"
   },
   "i-want-to-break-free": {
     "dmc_events_sha256": "fb5cf39cdc078f14a5860e05cbea9f7eae16317dc14a7756d3c3ab5e3f00332b",
@@ -320,7 +320,7 @@
       }
     ],
     "state_sha256": "7934b123359cce1d9509430ea5f39dcc75e6ef24eae0dc73e4af60288ab96b2c",
-    "timed_writes_sha256": "ae1c4657642ce4c26bd8101f2d85cb6708c33bdc6ccfa33ac847b2e32531b366"
+    "timed_writes_sha256": "4faf4cf892463bd8864bcf460c0cb9c228619ff8eb8459129139348996bac71b"
   },
   "imagine": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -337,7 +337,7 @@
       }
     ],
     "state_sha256": "aed42cdda16f30db0c516922353689a139e3a2d0ad994e50637e588c7588d88d",
-    "timed_writes_sha256": "02f9455ed49e43335e3e7777853109b2e807339a0020dc0b798ea1a495986cf4"
+    "timed_writes_sha256": "67e7eb311ccf4b1aae26427912b0ddbe1cb45fb4c010ecaf23363ffdfaa39a98"
   },
   "is-it-scary": {
     "dmc_events_sha256": "cd3d2891cfe3a374fc8a3ecad14553e0fbfb2ff754699ddfb0a3d986e0d0ad23",
@@ -354,7 +354,7 @@
       }
     ],
     "state_sha256": "0c93babf1cdf8febd2e1fbe5410351df2ffed69a49d81cfbde128ac1c41c3b76",
-    "timed_writes_sha256": "f8958e4f1710762bb54936d07a8d5154058e8cb355c444d75a05de66fc932416"
+    "timed_writes_sha256": "098922e330a1fe8572411c4c541fcb5f84ef956fe3aa557176474b44a9f078fb"
   },
   "last-christmas": {
     "dmc_events_sha256": "cd050a78e3bbba0b0d4f9999716eb10ed65a846dcb15ea02aa369762a2e5907d",
@@ -371,7 +371,7 @@
       }
     ],
     "state_sha256": "e5d242d3d0f174a7876effbd2743787e18a8acea72b83631e2d147341d98c8d3",
-    "timed_writes_sha256": "1486fa6d33a8a781e7b8c906942d58cb9718c89c910cc1c5af3350746a4606d1"
+    "timed_writes_sha256": "3aacdc51628488976a35b827f5f167b9649b927501eb1bf3022b947c431c61dd"
   },
   "legend-of-the-black-shawarma": {
     "dmc_events_sha256": "9fc226e931532c654a4b63cd184aa350aa76cfc9d23a96e46c3e34962b262968",
@@ -388,7 +388,7 @@
       }
     ],
     "state_sha256": "380292f770cd33f064c22c3404be9a19c2d707c186365dc03c9a763c2da79d05",
-    "timed_writes_sha256": "288879bbee11e6fe5e6e8e3057c2d9f85391454aeeecdae4c5995aa70d685582"
+    "timed_writes_sha256": "278f8dcba0c0994c53522b5ffaec3c12b95dcdc462a7c4fdce687fa81bc4d45d"
   },
   "levva-livet": {
     "dmc_events_sha256": "185eb4f58868b14e05c2a3fe8453807ef07f1b56c4df932c099e47f456a0690c",
@@ -405,7 +405,7 @@
       }
     ],
     "state_sha256": "1c43ce3d8e67b7a149704eef5fb3ae1147da43c51ea6bfb491ebeba9cfd920e4",
-    "timed_writes_sha256": "079f3f059cd6e8b365e8acba43e9f25d6130b5e4a2184a8eeeb9fdf398a6ee7d"
+    "timed_writes_sha256": "ab56e46b48998a1d48d001491ef1df59af6cd2710b1ba3bf99f9d8c28fbe6f0c"
   },
   "libertango": {
     "dmc_events_sha256": "704ec029b2000ddcfecaf0c3b8b49dc26eed10567f16d6c1f1141b9f70a286cb",
@@ -422,7 +422,7 @@
       }
     ],
     "state_sha256": "3a7969dab9d2191a048370b268bb26723cd5f614f096f165deac38930beb57ba",
-    "timed_writes_sha256": "0ed87fea0d9c88d7803e14a04707ff0ff57114c60b3cfca780601590da0f8ebc"
+    "timed_writes_sha256": "47aa7a84bd6d29f1b5e9f522e8d7aca16d134489b01ae9114785f40792a1abfd"
   },
   "live-and-learn": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -456,7 +456,7 @@
       }
     ],
     "state_sha256": "c591b45b0b7be9f2d0175a726c159e84c29fc5bf514b3ab316eae3dd5dc0b050",
-    "timed_writes_sha256": "676aa3c0b92e35d795fd472f3b3956982e486434a0fc8f51d59d5ce0200f5ac3"
+    "timed_writes_sha256": "e185292c0154746f2381311b1aeae7d0b555f2c809e76f4d604cda9cee6940d1"
   },
   "mega-jean-trooper": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -497,7 +497,7 @@
       }
     ],
     "state_sha256": "87851535cc93d6816695793a4d348a3cbb47aa7faf0adc208cf92e29bff51d95",
-    "timed_writes_sha256": "b3dc2aa4cc472f471ce834dc59cf82ef32e2ab03dd62688dc85e2f60d8720edd"
+    "timed_writes_sha256": "0c55f55bdd6f11c4001fffdcb93aefb7cbcdd73ff96da70adee94a858463d3bb"
   },
   "merry-xmas-everybody": {
     "dmc_events_sha256": "7b1f9e82087e94aac35047fd94f69e9713b49981d81f50b6bc4acb3b3dd572ac",
@@ -514,7 +514,7 @@
       }
     ],
     "state_sha256": "363118fdfaa58a43f3810a709d3ff3b9542dfd3a594e736cac4271d1beb7694a",
-    "timed_writes_sha256": "a1da0b12d3d73b9a7d790bd34b919e1668f49e667ba688c81e2f1dd424e7ee90"
+    "timed_writes_sha256": "53bb4a684da880299fc845bb5c5779fea44dcc58ce7f6089c1df5bc70d5efb14"
   },
   "mr-brownstone": {
     "dmc_events_sha256": "2203329d9a8a42e6c81ca3e074acc3a61e105c52887277336832eb1e89af5590",
@@ -531,7 +531,7 @@
       }
     ],
     "state_sha256": "9726bd63d7a08e5381298979cc6790f0c1aa2f6f843b9861f403410d20ebac26",
-    "timed_writes_sha256": "125fca8a879a1f0e4d57e51fa1e092527f045bd140c890d6b3d15187efa325a0"
+    "timed_writes_sha256": "2a7c4dbf56e9b28e9e172c33d0199231c468a84851482dced6af7466362740a4"
   },
   "onward-ride": {
     "dmc_events_sha256": "3b7ebe5402a5dfb8f29851d1df931fa5f1925f9ff0f7f27e25ffe502e616abd0",
@@ -548,7 +548,7 @@
       }
     ],
     "state_sha256": "34e3b6375b6e149ee6b04ea8bf4f5773371beb9760b910f6a9f5229a555d4ff2",
-    "timed_writes_sha256": "a7e54d689222808f8869b97b4cc99295bbf93309a3af25ade72c9e9c65597b92"
+    "timed_writes_sha256": "a2f2b5789c694857cc8e85ffeddf18322fe094312de96e04f6d1ff69dd6bab17"
   },
   "puppies-are-forever": {
     "dmc_events_sha256": "2f15954cb87fa125f4979c519fb214e9ce9ac8e78c0ad6cdd69429d7fdbce2de",
@@ -565,7 +565,7 @@
       }
     ],
     "state_sha256": "5fa94b51829e2d79314e13f38715735e21107749cdfaec8c8ab0723d96490289",
-    "timed_writes_sha256": "d6755f252bda0b96e412f9d5b647fb822d8338b529392f7e640b75037e9cabdd"
+    "timed_writes_sha256": "0c002db1501941155ff06e428e82062ff15c5fc55d270a0607fcdd85b6dad15c"
   },
   "pyt": {
     "dmc_events_sha256": "005ea5203e9e2bc594cea0dc623bf8917dc333b6183c2af4f3be2a049eb76d9a",
@@ -582,7 +582,7 @@
       }
     ],
     "state_sha256": "d8e851e50b3dcaa35923efaaab568fbbf5472b81e86be329b7f8465d9e4ea5cd",
-    "timed_writes_sha256": "c0c17262e0747ec5aee7f30888dc3e95d1871d1f7cbb955f1511c7bb3bc707c4"
+    "timed_writes_sha256": "d961460932ebf2652e7e08f7b4696eca8284f5420c3d6057b3f32f699ce97575"
   },
   "ripe-seeds-praying-hands": {
     "dmc_events_sha256": "13a8e149f71edc436ddc5e36e78b976a223844ec9278de00331d0aabba8cb3a5",
@@ -599,7 +599,7 @@
       }
     ],
     "state_sha256": "14137b5bb50c039dd121b4229b1b16fe79d2133beeedb157b6dece97151c23a0",
-    "timed_writes_sha256": "46c2ee46cd6b7435e0b01e26a8967d04776217af899d82a1a4ca6a79ed13d54d"
+    "timed_writes_sha256": "4fc32bb3a2958487cdcdf45e0dd0526c1ce9ea31771389e851a167bf2d452fc0"
   },
   "road-to-confrontation": {
     "dmc_events_sha256": "495570ca8f83b3e05dc8b94ec4bc28a51f555468cac04396fe6590ffabbfbe98",
@@ -616,7 +616,7 @@
       }
     ],
     "state_sha256": "2f54aa8a4dfc858260ce14639abe4267ae85a3e3940f2b9acd8d682a7408c365",
-    "timed_writes_sha256": "5a32290b34d20c1b1b17d06f0e8840b4880ea1c795338fc207d3a7d7e7b006e4"
+    "timed_writes_sha256": "b3b93bb57189d7f4ef1acf165ef7d7e3665ec45d262f5560de5bd2661b4cd1d6"
   },
   "save-all-your-kisses": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -633,7 +633,7 @@
       }
     ],
     "state_sha256": "341fe1d4909e0bf3cf364da68112a0be2d759f3be3fa3c094404f41fcb02f358",
-    "timed_writes_sha256": "b0f2acb485b02bc7f9641490d606f63ac4f33b91588dde2d54cd096963bb0c66"
+    "timed_writes_sha256": "b2c82dd6562f904ed94026e04bfb252b1b2b2f93e3480ac96a34538131d6beef"
   },
   "smooth-criminal": {
     "dmc_events_sha256": "6bc7b5ef2ab0c1b9690bc4dccb8a014c3845657687c3288bf0c4d351d7bdf58a",
@@ -650,7 +650,7 @@
       }
     ],
     "state_sha256": "4113162a3407f9e77bc59c7224c920685fe107171d01106f8a9330bcd6b9da0a",
-    "timed_writes_sha256": "505600271095ff68f94ce746f8b5c95bc679ca331cfce3a36fec809edf21305c"
+    "timed_writes_sha256": "0f9d40b09608d102d51084812545e6b39ef11ccd137416f86470ee1c6abd102e"
   },
   "somebody": {
     "dmc_events_sha256": "9d1d8a52943f800ea2ffbcf04fc30ceca2d2352aa3a2ae9d27e67c5b4494f086",
@@ -667,7 +667,7 @@
       }
     ],
     "state_sha256": "9928d02e64b3d1ef9b6389740b98ee897d451b4080acb601204e422787841a88",
-    "timed_writes_sha256": "8a4d74886f4e1dc2f9fbed5f30a749869a027b9221c5d8f2b9f94893e0bc15bc"
+    "timed_writes_sha256": "bc4edbbedfdc3a04d30760b63f0dd737253a7380a4becdd94ef354ebc0ee9835"
   },
   "super-castlevania-iv-stage-2": {
     "dmc_events_sha256": "2279fbf80f9e4279f733e75318fc10d9afcf96f70827e2da128985729a93554f",
@@ -684,7 +684,7 @@
       }
     ],
     "state_sha256": "e8f1eb25cebd21d64e4a2a9a37aa6c8fbce4a5229a07abef52ae379db680c8b0",
-    "timed_writes_sha256": "1f7173f6a2c9c7005bba4c9be0f5c2ca3791b3b295d3e61e8064eaca38bcdc95"
+    "timed_writes_sha256": "0079a0311b6c63f5fd1cca6fd0f751c38eef9326ad7a0fc5743594dada2599ef"
   },
   "super-mario-land-world-1": {
     "dmc_events_sha256": "377cce880437dce7d6a7a95b40d168ae7d67f6ed5dc4d8662dcbc46e1d37b701",
@@ -701,7 +701,7 @@
       }
     ],
     "state_sha256": "1dc8b365209e75fc3a5a86d3d36cb95cce91b529e58a603055805b3810d20d5a",
-    "timed_writes_sha256": "4b1a3db27e5443c695e29453a2ac2d5668c32f97b1e625a8a3049da5fd347d9b"
+    "timed_writes_sha256": "0427787312010b4e16cd5a65b2dec06b780df6cd7431923dafd3d8b3621eaac4"
   },
   "super-mario-vs-lady-madonna": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -718,7 +718,7 @@
       }
     ],
     "state_sha256": "06b2c468f729ccc54d6d3db10986091391c1dba6210012824048029792a05406",
-    "timed_writes_sha256": "a7d34bb156d548295d784ec441fb6af87460fd6cef26cfed09e11a3e5cf29fef"
+    "timed_writes_sha256": "ed5f646603a1e71b89be8175f934356a74b0ba092398cf83869c17af852afa71"
   },
   "sweet-child-o-mine": {
     "dmc_events_sha256": "1cca1da2397d801e1700dde1ca006e8a1628b0883dfa13ef7e70f21ea68d8229",
@@ -735,7 +735,7 @@
       }
     ],
     "state_sha256": "48f0becf6bc180c942a7e883bdd2059f82492b3b8d4822ecce7ee668772643fd",
-    "timed_writes_sha256": "568b3f2a70b70e92d075837d58c78515e4fdd989449767946d2674a90caa06c2"
+    "timed_writes_sha256": "51fafcba14bcddb77e7f1f8eb836748b16f8952f8edb1f5906c18c6df8b77d95"
   },
   "the-name-of-the-game": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -752,7 +752,7 @@
       }
     ],
     "state_sha256": "cf7d6bf9414396f5d169212e93bb4d82b5633cf264d45c099b53691df8c59699",
-    "timed_writes_sha256": "9738e327ef7d530931f39f7bcc39175b368c18eb5f524167c23022140794eb63"
+    "timed_writes_sha256": "ff4f534993980ab7c04dc17980d6efe9d6098dff5efc4c2302834380a9aeb1aa"
   },
   "the-ocean": {
     "dmc_events_sha256": "2dc4678cda62f70fcc8e10f8953a6f06b877e439f763ab06c81d5cae7d24ce5b",
@@ -769,7 +769,7 @@
       }
     ],
     "state_sha256": "c5c8a19d00f8ed8b55ef6c7c2153bef82b8d9789b271b405b9546be6f061dfb4",
-    "timed_writes_sha256": "1933d4c56ae1106041c01916a22d8d1f498aa295261019abcde2440888dc892b"
+    "timed_writes_sha256": "bf66cb108258963ff81b27c79db2759f735662c837a436ac3fd2878e86e522db"
   },
   "the-swing-of-things": {
     "dmc_events_sha256": "b7bbd29b0f2051c945465e6081b522a502498d2d9e6331a9040af67a67bc9cf6",
@@ -786,7 +786,7 @@
       }
     ],
     "state_sha256": "574fe537282ca9cedf690056e0c4049009ca7f230f33af019240f876719ababf",
-    "timed_writes_sha256": "e2d6208911b4e90834fd10cfc59f189777523df4388ac1c8fd87fde07116d5b9"
+    "timed_writes_sha256": "cb808933ecdb8b906d764b394ad367f0c375822151003446896a63d1e43ae8ba"
   },
   "the-way-you-make-me-feel": {
     "dmc_events_sha256": "d6d5534644f422578f40af13b3f2c3cf4b752c441726538c0be7c701eda2ee8b",
@@ -803,7 +803,7 @@
       }
     ],
     "state_sha256": "541979bf7603c0b5115d143c912b31ba99a4133367585ee078e7e6595dcf9f8a",
-    "timed_writes_sha256": "1008ea1b99a82d83ebb07cd30f4c8c06c0396296592e90842b765bed9cf670d4"
+    "timed_writes_sha256": "65fec055ad870d21ac3f391b7b262f5997bdfa6402ab0f3b711cea673f1ccea0"
   },
   "there-must-be-an-angel": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -837,7 +837,7 @@
       }
     ],
     "state_sha256": "59965053c0c082da374e595c42e904fd27e58a6ccaccc9e7f6200d92669e7d73",
-    "timed_writes_sha256": "5a8c32a0ff28681d2ab48bbca9730de325493d4b3cd212d7304429fd720625e0"
+    "timed_writes_sha256": "c705fc814cadfd17d82bd9d886a08f29be0284bd383dc0a1014b3c201345162a"
   },
   "trojan-mashup": {
     "dmc_events_sha256": "f01a5412cea60446ba45d72e368fcfcbec6284387333e141430473d012be178a",
@@ -854,7 +854,7 @@
       }
     ],
     "state_sha256": "4dc3b63356a79050393c08da7d69c01c067b162fa07e533c3684ac8ac6d23995",
-    "timed_writes_sha256": "684dd72714d22a57b00f5c2d5ae83abb7fed775c031615d952e8297d2f87e582"
+    "timed_writes_sha256": "ec6784614b9a5a9f31e053460e33e1cb8d2bd731ced8c6203aeeba7a55dd584c"
   },
   "wanna-be-startin-somethin": {
     "dmc_events_sha256": "830a56bc26cc205a5cb1fb9fb04a9ba80b07b56b36052e011289d45da209a16d",
@@ -871,7 +871,7 @@
       }
     ],
     "state_sha256": "a34757aaf343f23a0f89fa48a8c584942fd6454cb1558481996fe611271fddba",
-    "timed_writes_sha256": "45c37d17a36ffee43439e0916bac7dc7e8613cebbbdca15857c7233c4b41e9c3"
+    "timed_writes_sha256": "8f472972995dac1c273058941bff6da36bc5e00bf161c4dab8928dc1524cfdad"
   },
   "welcome-to-paradise": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -912,6 +912,6 @@
       }
     ],
     "state_sha256": "162d8ddb240b7e7257f3f2f6adb7f5a7d19262ffdc486d6b8f5cee65b1e1b1b1",
-    "timed_writes_sha256": "06317b685fb1330598b062ca591f308c96d3eac8d3f431259d094ce975b19b68"
+    "timed_writes_sha256": "a3ba37c5a784d2b838fb0a51c130ee955ec20c5383cb0f1f7fd9a75e98fc036a"
   }
 }

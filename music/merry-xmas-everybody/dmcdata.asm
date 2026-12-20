@@ -1,5 +1,6 @@
 sample0:
 .incbin "adjusted_quiet_x2.dmc"
+.public sample0_end
 sample0_end:
 ; Align the next DMC start to 64 bytes.
 .rept 16

@@ -21,6 +21,8 @@ bassdrum:
 .incbin "bassdrum.bin"
 ; Byte 257 previously came from the snare. Align its independent copy.
 .db $FF
+.public bassdrum_end
+bassdrum_end:
 .rept 63
     .db 0
 .endm

@@ -49,6 +49,7 @@ sample0:
 .db $65,$D5,$6A,$56,$A6,$32,$56,$15,$47,$A9,$8A,$A2,$28,$95,$52,$49
 .db $E5,$52,$56,$6B,$7B,$6F,$F7,$F6,$7A,$6B,$B7,$2E,$93,$54,$52,$28
 .db $AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA,$AA
+.public sample0_end
 sample0_end:
 ; Align the next DMC start to 64 bytes.
 .rept 48
@@ -89,6 +90,7 @@ sample1:
 .db $AB,$AA,$75,$AC,$AA,$AA,$AA,$A2,$BA,$AA,$AA,$CA,$4A,$29,$D5,$8A
 ; Match the complete 513-byte snare used by Froeken Franzen.
 .db $0F
+.public sample1_end
 sample1_end:
 ; Align the next DMC start to 64 bytes.
 .rept 63

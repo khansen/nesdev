@@ -4,5 +4,6 @@ ram{start=$200,end=$800}
 # PRG bank (16 KiB)
 bank{size=$4000,origin=$C000}
 
-pad{origin=$E800}
+# Keep the snare at $E900 and indexed table reads at $F1C0.
+pad{origin=$E7C0}
 link{file=dmcdata.o}

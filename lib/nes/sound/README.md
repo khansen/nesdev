@@ -9,7 +9,8 @@ and 4 standalone NSF-only pieces, totaling 59 internal song entries).
 
 - `sound_init`: one-time startup mixer initialization (master volume, tonal/envelope reset, `$4015 = $0F`)
 - `set_play_note_callback`: register callback invoked on new non-portamento tonal notes (`A` = lo, `Y` = hi; `X` = channel byte offset)
-- `start_song`: load song descriptor by 1-based song ID in `A`, preserving mute mask, pause state, and mix
+- `start_song` starts a standalone part by 1-based ID in `A`
+- `start_song_header` starts a mapped part from a header pointer (low byte in `A`, high byte in `Y`) and a 1-based part ID in `X`. Both calls preserve the mute mask, pause state, callback and mix.
 - `update_sound`: advance sequencer (when unpaused) and render mixer once per NMI
 - `mixer_get_muted_channels` / `mixer_set_muted_channels`: read/write channel mute bits 0–4 while preserving pause bit 5 and upper status bits
 - `sound_get_current_song` / `sound_get_order_pos`: read active song ID and channel-0 order byte position without exposing `track_state` struct offsets
@@ -35,8 +36,36 @@ for both ROM and NSF links. Remove any old project-local `songtable.asm`
 before building. Slot zero is null and song IDs start at 1. The object list
 selects the layout automatically. Linking `song2.o` adds the second pointer
 after the first, independently of the order thresholds used for switching.
-The seven projects that link `dmc.o` without `dmcdata.o` retain an empty
-`dmc_sample_table` label for the fifth track's timing commands.
+
+### Part headers
+
+Each nonzero entry in `song_table` points to an eight-byte header emitted
+by [song-header.h](song-header.h). All words are little-endian.
+
+| Offset | Bytes | Meaning |
+| --- | --- | --- |
+| 0 | 2 | Pointer to the original variable-length `xm2nes` song body |
+| 2 | 2 | DMC table address, or zero without samples |
+| 4 | 2 | Pattern bank array address, zero in standalone builds |
+| 6 | 1 | Bit 0 adds one speed tick. Bit 1 enables groove. All other bits are clear. |
+| 7 | 1 | Number of four-byte DMC records (1–64), or zero without samples |
+
+The standalone builds derive the timing byte from the same compile-time
+settings as the player. Runtime timing selection is a separate change
+tracked in [#19](https://github.com/khansen/nesdev/issues/19).
+The record count comes from the validated span between
+`dmc_sample_table` and `dmc_sample_table_end`.
+
+The loader copies the entire header to `active_song` in zero page before
+passing the body pointer to `sequencer_load`. A caller that maps banks
+must map the header and song data before calling `start_song_header`.
+The ID identifies the part within an arrangement. Keep any catalog index
+separately.
+
+Eleven projects have no sample table. Four omit the DMC driver entirely.
+The other seven still link it, including six with a fifth track carrying
+timing commands. A null pointer or an out-of-range sample index produces
+no DMC reads or register writes. Speed commands still run.
 
 ### Active Per-Project Flags
 
@@ -131,8 +160,17 @@ to reproduce the deferred reset policies (7b-2 and 7b-3). The
 [Game Boy comparison](arpeggio.md#nes-and-game-boy-playback-differences)
 covers effect state, row timing, command decoding and channel support.
 
-Dire, Dire Docks has five bytes free before the fixed DMC samples at
-`$F600` with this behavior.
+### Standalone ROM space
+
+Dire, Dire Docks places the 150-byte period table after the samples, keeping
+the DMC base at `$F600`. The NSF linker uses its own object order and keeps
+the same sample addresses. The build tests check these linked ROM gaps.
+
+| ROM | Free before DMC | Free before vectors |
+| --- | ---: | ---: |
+| Dire, Dire Docks | 119 B | 67 B |
+| Bob-Omb Battlefield | 310 B | 61 B |
+| Mega Jean Trooper | No DMC | 66 B |
 
 ## Verification Harness
 
@@ -159,7 +197,18 @@ standalone PLAY/DMC digests for the 4 NSF-only projects (`deadlock`,
 `inferiority-complex`, `satellite-one`, `super-mario-land-ending`). The
 [CI workflow](../../../.github/workflows/ci.yml) compares
 each song's frame range and sample starts, plus hashes of the sequencer state,
-ordered APU writes, write timing and DMC events. A missed NMI also fails CI.
+ordered APU writes, write timing and DMC events. A missed playback NMI also
+fails CI. The verifier pairs NMI entry and return events and reports nested
+interrupts during screen setup separately. The capture summary includes
+peak playback and startup cycle counts, observed stack use in `$01C0–$01FF`,
+RAM usage and the decoded part headers.
+
+The header migration changes instruction timing through indirect DMC reads,
+the loader and shifts in code and RAM placement. The five state hash changes
+are confined to frames 1–4, when FCEUX still exposes power-on RAM. They affect
+Mega Jean Trooper, Welcome to Paradise, Wishmaster, Everybody's Changing and
+Super Mario Land World 1. All 53 ROMs preserve the order and values of APU
+writes, sample events and pass lengths.
 
 Ubuntu's packaged FCEUX runs under Xvfb with a separate configuration directory
 per instance. CI uses `--no-wav`. For a sound change, compare full captures
@@ -225,7 +274,7 @@ python3 lib/nes/sound/tools/verify_sound.py compare \
 ### Targeted Verification Suites
 
 ```sh
-# Synthetic 6502/FCEUX tests for envelopes, note cuts, vibrato delay, arpeggio continuity and volume slides
+# Synthetic 6502/FCEUX tests for part handoffs, DMC bounds, envelopes and effects
 python3 lib/nes/sound/tools/test_effects.py
 
 # Negative controls (proves CLI rejection of shifts, missing DMC/WAV, dropped songs, bad refs)

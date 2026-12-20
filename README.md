@@ -10,9 +10,11 @@
 
 ## MMC3 music compilation
 
-Run `make -C music/nes-compilation` to pack the selected music into a 512 KiB
-PRG data image. See the [catalog guide](music/nes-compilation/README.md)
-for subset builds and verification. Cartridge playback is still in development.
+Run `make -C music/nes-compilation` and open
+`music/nes-compilation/build/NesCompilation.nes` in an NTSC MMC3 emulator.
+Use Left and Right to switch tracks. A or Start restarts the current track.
+The [compilation guide](music/nes-compilation/README.md) covers smaller
+editions, playback checks and the pilot player's controls.
 
 ## Continuous integration
 

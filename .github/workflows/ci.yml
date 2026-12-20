@@ -73,6 +73,7 @@ jobs:
         run: |
           make -C music/nes-compilation
           make -C music/nes-compilation test
+          make -C music/nes-compilation verify
           cp music/nes-compilation/build/catalog.json "$RUNNER_TEMP/nesdev-ci/"
       - name: Test effects, banked patterns, mixer reset and playback controls in FCEUX
         if: runner.os == 'Linux'
@@ -83,6 +84,7 @@ jobs:
           {
             xvfb-run -a python3 -u "$tools/test_effects.py"
             xvfb-run -a python3 -u "$tools/test_pattern_banks.py"
+            xvfb-run -a python3 -u music/nes-compilation/test_cartridge.py --limit 512
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-mixer-reset --root .
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-controls --root .
           } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/sound.log"

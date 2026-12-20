@@ -34,7 +34,7 @@ link{file=main.o}
 link{file=songtable.o}
 link{file=song.o}
 
-pad{origin=$FBC0}
+pad{origin=$FB80}
 link{file=dmcdata.o}
 
 pad{origin=$FFFA}

@@ -20,12 +20,15 @@ and 4 standalone NSF-only pieces, totaling 59 internal song entries).
 
 ## Build Contract & Compile-Time Selectors
 
-Projects include `../../lib/nes/sound.mk` with `-I$(SHARED_NES_LIB)` first in
-`AFLAGS` and must not keep a local `src/sound/` or `sound/` directory.
-`sound.mk` tracks shared sound headers, common header dependencies (`ptr.h`,
-`int16.h`, `fixedpoint.h`, `ldc.h`, `tablecall.h`), and per-target assembler
-flag stamps (`.*.flags`, written only after each compile/link succeeds so
-dry runs, queries, partial builds, and failed builds remain accurate).
+Projects include `../../lib/nes/sound.mk` (which includes `../../lib/nes/common.mk`
+and `../../lib/nes/nsf.mk`) with `-I$(SHARED_NES_LIB)` first in `AFLAGS`, and
+must not keep a local `src/sound/`, `sound/`, `src/common/`, or `common/`
+directory. `common.mk` provides the shared NES utility sources and headers under
+`lib/nes/common/`, while `sound.mk` tracks shared sound headers, common header
+dependencies (`ptr.h`, `int16.h`, `fixedpoint.h`, `ldc.h`, `tablecall.h`), and
+per-target assembler flag stamps (`.*.flags`, written only after each
+compile/link succeeds so dry runs, queries, partial builds, and failed builds
+remain accurate).
 
 ### Active Per-Project Flags
 

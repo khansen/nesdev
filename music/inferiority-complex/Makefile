@@ -1,9 +1,8 @@
 .DELETE_ON_ERROR:
 
-BASESRCDIR = ./src
 SHARED_NES_LIB = ../../lib/nes
 
-AFLAGS = --debug -I$(SHARED_NES_LIB) -I. -I$(BASESRCDIR) -DNO_SFX $(EXTRA_AFLAGS)
+AFLAGS = --debug -I$(SHARED_NES_LIB) -I. -DNO_SFX $(EXTRA_AFLAGS)
 LFLAGS =
 
 XASM = xasm $(AFLAGS)
@@ -37,14 +36,6 @@ NSF_NTSC_PERIOD = 16666
 SCRIPTFILE = link.s
 
 include $(SHARED_NES_LIB)/sound.mk
-
-bitmasktable.o: $(BASESRCDIR)/common/bitmasktable.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
-tablecall.o: $(BASESRCDIR)/common/tablecall.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
 
 songtable.o: songtable.asm
 	$(XASM) $< -o $@

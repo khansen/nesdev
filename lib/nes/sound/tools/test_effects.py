@@ -37,7 +37,7 @@ import verify_sound
 import xorobj2
 
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..", "..", ".."))
-COMMON_DIR = os.path.join(REPO_ROOT, "music", "bob-omb-battlefield", "src", "common")
+COMMON_DIR = os.path.join(REPO_ROOT, "lib", "nes", "common")
 SOUND_DIR = os.path.join(REPO_ROOT, "lib", "nes", "sound")
 
 INES_HEADER = bytes([
@@ -244,13 +244,11 @@ def build_test_rom(td: str, source: str, flags: list[str], label: str) -> dict:
     with open(os.path.join(td, "link.s"), "w", encoding="utf-8") as f:
         f.write(LINK_S)
 
-    inc_common_parent = os.path.dirname(COMMON_DIR)
-    inc_sound_parent = os.path.dirname(SOUND_DIR)
+    inc_nes_lib = os.path.dirname(SOUND_DIR)
     aflags = [
         "xasm", "--debug",
-        f"-I{inc_sound_parent}",
+        f"-I{inc_nes_lib}",
         f"-I{td}",
-        f"-I{inc_common_parent}",
         "-DNO_SFX", "-DNO_DMC", "-DNO_SPEED_ADJUSTMENT",
     ] + flags
 

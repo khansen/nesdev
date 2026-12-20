@@ -2058,15 +2058,23 @@ def _snapshot_dir(pdir: str) -> Dict[str, Tuple[int, int, str]]:
 
 def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
     """Test fresh, incremental, concurrent (-j), dry-run/query non-destructiveness,
-    header invalidation, same-second flag invalidation, packchr.nam recovery,
-    conversion-failure include preservation, and absence of local src/sound shadowing."""
+    sound and common header invalidation, same-second flag invalidation,
+    packchr.nam recovery, conversion-failure include preservation, and absence
+    of local sound/common shadowing."""
     report = {}
-    # 1) Verify no local src/sound directory exists to shadow lib/nes/sound
-    for proj in projects:
-        shadow = os.path.join(root, "music", proj, "src", "sound")
-        if os.path.exists(shadow):
-            raise RuntimeError(f"Stale local sound directory exists: {shadow}")
+    # 1) Verify no local sound/common directory exists to shadow lib/nes/{sound,common}
+    shadow_projects = list(proj_reg.PROJECT_SPECS) if set(projects) == set(PROJECTS) else projects
+    for proj in shadow_projects:
+        for rel in (("src", "sound"), ("sound",)):
+            shadow = os.path.join(root, "music", proj, *rel)
+            if os.path.exists(shadow):
+                raise RuntimeError(f"Stale local sound directory exists: {shadow}")
+        for rel in (("src", "common"), ("common",)):
+            shadow = os.path.join(root, "music", proj, *rel)
+            if os.path.exists(shadow):
+                raise RuntimeError(f"Stale local common directory exists: {shadow}")
     report["no_local_sound_shadow"] = True
+    report["no_local_common_shadow"] = True
 
     # 2) Fresh concurrent build across all projects
     for proj in projects:
@@ -2112,20 +2120,93 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
             )
     report["dry_run_and_query_nondestructive"] = "ok"
 
-    # 5) Header invalidation: touch lib/nes/sound/track.h -> verify consumer rebuilds
-    hdr = os.path.join(root, "lib", "nes", "sound", "track.h")
-    old_mtime = os.path.getmtime(os.path.join(pdir, "sequencer.o"))
-    old_main_mtime = os.path.getmtime(os.path.join(pdir, "main.o"))
-    time.sleep(1.1)
-    os.utime(hdr, None)
-    build_project(root, test_proj, keep_includes=True, clean=False, jobs=4)
-    new_mtime = os.path.getmtime(os.path.join(pdir, "sequencer.o"))
-    new_main_mtime = os.path.getmtime(os.path.join(pdir, "main.o"))
-    if new_mtime <= old_mtime or new_main_mtime <= old_main_mtime:
-        raise RuntimeError(
-            f"Header invalidation failed: seq {old_mtime}->{new_mtime}, main {old_main_mtime}->{new_main_mtime}"
-        )
+    # 5) Header invalidation in disposable sandboxes (so caller shared header
+    #    timestamps are never modified and unrelated project builds stay valid).
+    def _snapshot_shared_header_mtimes() -> Dict[str, int]:
+        mtimes: Dict[str, int] = {}
+        for sub in ("sound", "common"):
+            hdir = os.path.join(root, "lib", "nes", sub)
+            if not os.path.isdir(hdir):
+                continue
+            for fn in sorted(os.listdir(hdir)):
+                if fn.endswith(".h"):
+                    fp = os.path.join(hdir, fn)
+                    mtimes[f"{sub}/{fn}"] = os.stat(fp).st_mtime_ns
+        return mtimes
+
+    def _check_header_invalidation_sandbox(
+        proj_name: str,
+        cases: List[Tuple[Tuple[str, ...], Tuple[str, ...]]],
+    ) -> None:
+        with tempfile.TemporaryDirectory(prefix=f"hdr_inv_{proj_name}_") as td:
+            sim_root = os.path.join(td, "repo")
+            shutil.copytree(os.path.join(root, "lib"), os.path.join(sim_root, "lib"))
+            shutil.copytree(
+                os.path.join(root, "music", proj_name),
+                os.path.join(sim_root, "music", proj_name),
+            )
+            sim_pdir = os.path.join(sim_root, "music", proj_name)
+            build_project(sim_root, proj_name, keep_includes=True, clean=True, jobs=4)
+            for hdr_rel, expected_objs in cases:
+                hdr_path = os.path.join(sim_root, *hdr_rel)
+                old_mtimes = {
+                    obj: os.stat(os.path.join(sim_pdir, obj)).st_mtime_ns
+                    for obj in expected_objs
+                }
+                time.sleep(1.1)
+                os.utime(hdr_path, None)
+                rq = subprocess.run(
+                    ["make", "-q", "-o", "song.inc", "-o", "song2.inc"],
+                    cwd=sim_pdir, capture_output=True, text=True,
+                )
+                if rq.returncode != 1:
+                    raise RuntimeError(
+                        f"Touching {'/'.join(hdr_rel)} did not mark {proj_name} out of date (rc={rq.returncode})"
+                    )
+                build_project(sim_root, proj_name, keep_includes=True, clean=False, jobs=4)
+                for obj in expected_objs:
+                    new_mt = os.stat(os.path.join(sim_pdir, obj)).st_mtime_ns
+                    if new_mt <= old_mtimes[obj]:
+                        raise RuntimeError(
+                            f"Header invalidation failed in {proj_name} after touching {'/'.join(hdr_rel)}: "
+                            f"{obj} mtime {old_mtimes[obj]}->{new_mt}"
+                        )
+                rq_after = subprocess.run(
+                    ["make", "-q", "-o", "song.inc", "-o", "song2.inc"],
+                    cwd=sim_pdir, capture_output=True, text=True,
+                )
+                if rq_after.returncode != 0:
+                    raise RuntimeError(
+                        f"{proj_name} still out of date after rebuilding for {'/'.join(hdr_rel)} (rc={rq_after.returncode})"
+                    )
+
+    hdr_mtimes_before = _snapshot_shared_header_mtimes()
+    _check_header_invalidation_sandbox(
+        test_proj,
+        [
+            (("lib", "nes", "sound", "track.h"), ("sequencer.o", "main.o")),
+            (("lib", "nes", "common", "ppu.h"), ("ppu.o", "main.o")),
+        ],
+    )
     report["header_invalidation"] = "ok"
+    report["common_header_invalidation"] = "ok"
+
+    if "somebody" in projects:
+        _check_header_invalidation_sandbox(
+            "somebody",
+            [
+                (("lib", "nes", "common", "int16.h"), ("scroller.o",)),
+                (
+                    ("lib", "nes", "common", "dimension.h"),
+                    ("attribtable.o", "nametable.o", "renderer.o", "scroller.o"),
+                ),
+            ],
+        )
+        report["somebody_scroller_header_invalidation"] = "ok"
+
+    if _snapshot_shared_header_mtimes() != hdr_mtimes_before:
+        raise RuntimeError("Header invalidation tests modified caller shared header timestamps!")
+    report["caller_headers_untouched"] = "ok"
 
     # 6) Obtain clean reference hash for alternate flag build, then test:
     #    (a) same-second full switch + restore,
@@ -2291,6 +2372,35 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
             if sha256_file(os.path.join(mjt_dir, "song.inc")) != inc1_before or sha256_file(os.path.join(mjt_dir, "song2.inc")) != inc2_before:
                 raise RuntimeError("make clean-build modified song*.inc!")
         report["clean_preserves_unrelated_hidden_files"] = "ok"
+
+    # 10) Verify Make rejects stale local shadow directories (src/common, common, src/sound, sound)
+    #     even when BASESRCDIR is unset.
+    with tempfile.TemporaryDirectory(prefix="shadow_guard_") as td:
+        sim_root = os.path.join(td, "repo")
+        shutil.copytree(os.path.join(root, "lib"), os.path.join(sim_root, "lib"))
+        shutil.copytree(
+            os.path.join(root, "music", test_proj),
+            os.path.join(sim_root, "music", test_proj),
+        )
+        sdir = os.path.join(sim_root, "music", test_proj)
+        for rel in (("src", "common"), ("common",), ("src", "sound"), ("sound",)):
+            target_dir = os.path.join(sdir, *rel)
+            os.makedirs(target_dir, exist_ok=True)
+            res = subprocess.run(
+                ["make", "-n", "-o", "song.inc", "-o", "song2.inc"],
+                cwd=sdir, capture_output=True, text=True,
+            )
+            shutil.rmtree(target_dir)
+            if len(rel) > 1:
+                parent_dir = os.path.join(sdir, rel[0])
+                if os.path.isdir(parent_dir) and not os.listdir(parent_dir):
+                    os.rmdir(parent_dir)
+            if res.returncode == 0 or "shadow" not in res.stderr:
+                raise RuntimeError(
+                    f"Make did not reject local shadow directory {'/'.join(rel)}: "
+                    f"rc={res.returncode}, stderr={res.stderr!r}"
+                )
+    report["local_shadow_rejected"] = "ok"
 
     return report
 

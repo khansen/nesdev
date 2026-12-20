@@ -86,5 +86,5 @@ $(NSFFILE): export NSF_NTSC_PERIOD := $(NSF_NTSC_PERIOD)
 $(NSFFILE): export NSF_XASM := $(XASM)
 $(NSFFILE): export NSF_XLNK := $(XLNK)
 
-$(NSFFILE): $(NSF_OBJS) $(SCRIPTFILE) Makefile $(SHARED_NES_LIB)/sound.mk $(SHARED_NES_LIB)/nsf.mk $(NSF_HELPER) $(NSF_XOROBJ2)
+$(NSFFILE): $(NSF_OBJS) $(SCRIPTFILE) Makefile $(SHARED_NES_LIB)/common.mk $(SHARED_NES_LIB)/sound.mk $(SHARED_NES_LIB)/nsf.mk $(NSF_HELPER) $(NSF_XOROBJ2)
 	$(NSF_PYTHON) $(NSF_HELPER) --link-script $(SCRIPTFILE) --output $@ --stamp $(NSF_STAMP_FILE) --objects $(NSF_OBJS)

@@ -230,11 +230,12 @@ def main():
             nsf = root/"music"/slug/spec["nsf"]
             ref = test_nsf.capture_nsf_playback(str(nsf), count, args.fceux, 300)["ticks"]
             lines = trace(rom, info, report, entry, count, args.fceux)
-            result = compare(rom, entry, lines, ref, song.samples)
-            print(slug, json.dumps(result), flush=True)
+            return compare(rom, entry, lines, ref, song.samples)
 
         with ThreadPoolExecutor(args.workers) as pool:
-            list(pool.map(check, chosen))
+            # Keep each song and its JSON together under unbuffered CI output.
+            for slug, result in zip(chosen, pool.map(check, chosen)):
+                print(slug, json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":

@@ -129,11 +129,19 @@ def check_linked(directory, spec):
             continue
         path = directory / spec[kind]
         image = path.read_bytes()
+        header_size = 16 if kind == "rom" else build_nsf.NSF_HEADER_SIZE
+        if len(image) < header_size:
+            raise ValueError(f"{path}: truncated header ({len(image)} of {header_size} bytes)")
         if kind == "rom":
-            offset = 16 + base - (0x10000 - 16384 * image[4])
+            origin = 0x10000 - 16384 * image[4]
         else:
-            offset = 128 + base - int.from_bytes(image[8:10], "little")
-        linked = image[offset:offset + len(data)]
+            origin = int.from_bytes(image[8:10], "little")
+        offset = header_size + base - origin
+        end = offset + len(data)
+        if offset < header_size or end > len(image):
+            raise ValueError(f"{path}: DMC range ${base:04X}..${base + len(data) - 1:04X} "
+                             f"outside linked payload (origin ${origin:04X}, {len(image) - header_size} bytes)")
+        linked = image[offset:end]
         if linked != data:
             raise ValueError(f"{path}: linked DMC bytes differ from source at ${base:04X}")
     return expected

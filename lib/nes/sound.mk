@@ -136,6 +136,7 @@ DMC_CHECK := $(SHARED_SOUND_DIR)/tools/validate_dmc.py
 dmcdata.o: dmcdata.asm $(SCRIPTFILE) $(DMC_CHECK) $(NSF_HELPER) $(NSF_XOROBJ2)
 	@set -e; tmp=$$(mktemp .dmcdata.o.XXXXXX); \
 	trap 'rm -f "$$tmp"' 0; \
+	trap 'exit 1' 1 2 15; \
 	rm -f .$@.flags; \
 	$(XASM) $< -o "$$tmp"; \
 	DMC_XASM='$(XASM)' $(NSF_PYTHON) $(DMC_CHECK) --object "$$tmp" --link-script $(SCRIPTFILE); \

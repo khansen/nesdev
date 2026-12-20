@@ -76,6 +76,32 @@ class DmcTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "vectors"):
             self.build(fixture(sample(257), KICK), 0xFF00)
 
+    def test_linked_image_bounds(self):
+        self.build(fixture(sample(257), KICK))
+        for kind, size in (("rom", 16), ("nsf", 128)):
+            path = self.root / ("test." + kind)
+            spec = {"dmc_base": 0xC000, "rom": None, "nsf": None, kind: path.name}
+            header = bytearray(size)
+            with self.subTest(kind=kind, case="short header"):
+                path.write_bytes(header[:4])
+                with self.assertRaisesRegex(ValueError, "truncated header"):
+                    dmc.check_linked(self.root, spec)
+            with self.subTest(kind=kind, case="start before payload"):
+                # Zero PRG banks or an NSF load address above the DMC base.
+                if kind == "nsf":
+                    header[8:10] = (0xC040).to_bytes(2, "little")
+                path.write_bytes(header + bytes(16384))
+                with self.assertRaisesRegex(ValueError, "outside linked"):
+                    dmc.check_linked(self.root, spec)
+            with self.subTest(kind=kind, case="missing last byte"):
+                if kind == "rom":
+                    header[4] = 1
+                else:
+                    header[8:10] = (0xC000).to_bytes(2, "little")
+                path.write_bytes(header + bytes(257 + 4 - 1))
+                with self.assertRaisesRegex(ValueError, "outside linked"):
+                    dmc.check_linked(self.root, spec)
+
     def test_make_blocks_bad_data_before_linking(self):
         repo = Path(__file__).resolve().parents[4]
         directory = self.root / "music/bob-omb-battlefield"
@@ -92,6 +118,18 @@ class DmcTest(unittest.TestCase):
         outputs = [directory / name for name in ("dmcdata.o", "BobOmbBattlefield.nes",
                                                  "BobOmbBattlefield.nsf")]
         before = [p.read_bytes() for p in outputs]
+        # A validator returning success after signalling the recipe shell
+        # must not cause the interrupted build to publish the staged object.
+        interrupt = directory / "interrupt.sh"
+        interrupt.write_text('#!/bin/sh\nkill -TERM "$PPID"\nexit 0\n')
+        interrupt.chmod(0o755)
+        result = make("-B", "dmcdata.o", "NSF_PYTHON=./interrupt.sh")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertEqual([p.read_bytes() for p in outputs], before)
+        self.assertFalse((directory / ".dmcdata.o.flags").exists())
+        self.assertFalse(list(directory.glob(".dmcdata.o.??????")))
+        self.assertEqual(make("dmcdata.o").returncode, 0)
+
         source = directory / "dmcdata.asm"
         source.write_text(fixture(sample(256) + "\nsnare:\n.db $FF", KICK))
         # Coarse timestamps can mask a failed rebuild. Force a failure once,

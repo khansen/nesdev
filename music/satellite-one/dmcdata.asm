@@ -26,10 +26,12 @@ sample1:
 .db $00
 
 .public dmc_sample_table
+.public dmc_sample_table_end
 
 ; Values written to $4010..$4013.
 dmc_sample_table:
 .db $0F,$00,(sample0-$C000)/64,$10     ; bassdrum (257 bytes from $FC00)
 .db $0F,$00,(sample1-$C000)/64,$20     ; snare (513 bytes from $FD00)
+dmc_sample_table_end:
 
 .end

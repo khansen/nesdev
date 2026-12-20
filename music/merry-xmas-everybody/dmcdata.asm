@@ -5,6 +5,8 @@ sample1:
 sample1_end:
 
 .public dmc_sample_table
+.public dmc_sample_table_end
 dmc_sample_table:
 .db $0F,$48,(sample0-$C000)/64,8 ; 0=bass drum
 .db $0F,$48,(sample1-$C000)/64,(sample1_end-sample1)/16-1 ; 1=snare drum
+dmc_sample_table_end:

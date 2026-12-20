@@ -20,7 +20,9 @@
 .include "snare.inc"
 
 .public dmc_sample_table
+.public dmc_sample_table_end
 dmc_sample_table:
 .db $0F,$81,(sample0-$C000)/64,$50
 .db $0F,$8C,(sample0+256-$C000)/64,$47
 .db $0F,$80,(sample2-$C000)/64,$4F
+dmc_sample_table_end:

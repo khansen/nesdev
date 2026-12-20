@@ -86,9 +86,11 @@ sample1:
 .include "sample3.inc"
 
 .public dmc_sample_table
+.public dmc_sample_table_end
 dmc_sample_table:
 ;.db $0F,$00,(sample0-$C000)/64,$37
 .db $0F,$00,(sample0-$C000)/64,$09
 .db $0F,$00,(sample1-$C000)/64,$0A
 .db $0F,$80,(sample2-$C000)/64,$17
 .db $0F,$6E,(sample3-$C000)/64,$13
+dmc_sample_table_end:

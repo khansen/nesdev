@@ -1,4 +1,5 @@
 .public dmc_sample_table
+.public dmc_sample_table_end
 sample0:
 .db $A5,$CA,$AA,$CA,$55,$25,$F8,$BF,$00,$00,$F0,$FF,$3F,$00,$D5,$FF
 .db $56,$01,$80,$AC,$FF,$FF,$56,$01,$00,$00,$20,$50,$FD,$07,$FE,$57
@@ -200,3 +201,4 @@ dmc_sample_table:
 .db $0F,$80,(sample2-$C000)/64,(sample3-sample2)/16-1 ; 27=A#7
 .db $0F,$80,(sample1-$C000)/64,(sample2-sample1)/16-1 ; 28=B-7
 .db $0F,$80,(sample0-$C000)/64,(sample1-sample0)/16-1 ; 29=C-8
+dmc_sample_table_end:

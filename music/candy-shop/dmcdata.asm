@@ -427,6 +427,7 @@ sample13:
 .db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 
 public dmc_sample_table
+.public dmc_sample_table_end
 dmc_sample_table:
 .db $0F,$3E,(sample0-$C000)/64,$1B
 .db $0F,$3E,(sample1-$C000)/64,$17
@@ -442,3 +443,4 @@ dmc_sample_table:
 .db $0F,$3E,(sample11-$C000)/64,$1B
 .db $0F,$3E,(sample12-$C000)/64,$1B
 .db $0F,$7D,(sample13-$C000)/64,$17
+dmc_sample_table_end:

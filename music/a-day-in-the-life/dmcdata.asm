@@ -53,6 +53,8 @@ sample1:
 .incbin "snare_1_q.dmc"
 
 .public dmc_sample_table
+.public dmc_sample_table_end
 dmc_sample_table:
 .db $0F,$00,(sample0-$C000)/64,$12
 .db $0F,$00,(sample1-$C000)/64,$37
+dmc_sample_table_end:

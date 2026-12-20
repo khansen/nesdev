@@ -50,6 +50,7 @@ sample6:
 .incbin "snare_1_q.dmc"
 
 .public dmc_sample_table
+.public dmc_sample_table_end
 dmc_sample_table:
 .db $00,$80,(sample4-$C000)/64,(sample5-sample4)/16-1 ; 00=G-4
 .db $00,$80,(sample3-$C000)/64,(sample4-sample3)/16-1 ; 01=G#4
@@ -95,3 +96,4 @@ dmc_sample_table:
 .db $0F,$80,(sample0-$C000)/64,(sample1-sample0)/16-1 ; 29=C-8
 .db $0F,$48,(sample5-$C000)/64,$08 ; 2A=bass drum
 .db $0F,$48,(sample6-$C000)/64,$40 ; 2B=snare drum
+dmc_sample_table_end:

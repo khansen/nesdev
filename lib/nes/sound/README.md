@@ -69,6 +69,37 @@ make       # NSF-only project: builds Deadlock.nsf directly
 - Two-part arrangements (`mega-jean-trooper` and `wishmaster`) expose one looping
   track that transitions seamlessly between parts 1 and 2 via `song-switch.inc`.
 
+### DMC samples
+
+Each DMC project exports `dmc_sample_table` and `dmc_sample_table_end`.
+Put 1–64 four-byte records at the end of `dmcdata.asm`. Use
+`(label-$C000)/64` or `(label+offset-$C000)/64` for the address byte.
+An offset may select part of the same sample, as in Desert Dream. Multiple
+records can use the same label at different rates or DAC settings.
+
+Label every sample and the start of any padding or metadata. Keep register
+expressions in the table. The hardware reads `16 × $4013 + 1` bytes, so a
+256-byte file with `$4013=$10` needs an explicit 257th byte. End labels
+before alignment padding keep length calculations independent of placement.
+
+Both build targets validate the DMC object at the pad address in `link.s`
+before linking. XORcyst cross-references preserve the intended address before
+division and boundaries that have no callers. The validator rejects an
+unaligned target or a fetch reaching the next label, the table or the vectors.
+
+After building all ROMs and NSFs, run these commands from the repository root.
+
+```sh
+python3 lib/nes/sound/tools/test_dmc.py
+python3 lib/nes/sound/tools/validate_dmc.py --root . --json-out /tmp/dmc-ranges.json
+```
+
+The second command verifies the full data in each linked output against the
+source, including unused records. Add `--compare-root /path/to/other/build`
+to compare two validated builds by index. Relocation may change `$4012`.
+The rate, initial DAC, length and entire programmed byte stream must match,
+even when a retrigger would prevent playback of the last byte.
+
 ### Volume envelopes
 
 Each new point takes its first step on the tick that loads it. See

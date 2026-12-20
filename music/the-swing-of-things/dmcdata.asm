@@ -106,7 +106,12 @@ sample1:
 .db $AA,$CC,$45,$29,$55,$15,$55,$55,$55,$55,$55,$D5,$5D,$2D,$29,$2A
 .db $AB,$AA,$75,$AC,$AA,$AA,$AA,$A2,$BA,$AA,$AA,$CA,$4A,$29,$D5,$8A
 
+; Byte 513 previously came from the first table record.
+.db $0F
+
 .public dmc_sample_table
+.public dmc_sample_table_end
 dmc_sample_table:
 .db $0F,$00,(sample0-$C000)/64,$28
 .db $0F,$00,(sample1-$C000)/64,$20
+dmc_sample_table_end:

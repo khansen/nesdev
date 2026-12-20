@@ -84,9 +84,7 @@ song.inc: song.xm instruments.map
 	@tmp="$@.tmp.$$$$"; rm -f "$$tmp"; \
 	if xm2nes --channels=0,1,2,3,4 --instruments-map=instruments.map $< > "$$tmp"; then mv -f "$$tmp" $@; else rm -f "$$tmp"; exit 1; fi
 
-dmcdata.o: dmcdata.asm adjusted_quiet_x2.dmc clap.dmc Kirby_$$FE80.dmc
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
+dmcdata.o: adjusted_quiet_x2.dmc clap.dmc Kirby_$$FE80.dmc
 
 packch%.chr packch%.nam: ghosts.chr
 	packchr --null-tile=0 --nametable-base=56 $<

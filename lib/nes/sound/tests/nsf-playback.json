@@ -1,21 +1,21 @@
 {
   "deadlock": {
-    "dmc_events_sha256": "7bb4bc44864b4c1a24f9156b6928822257ea9cb40bf77017e241565289c280e6",
+    "dmc_events_sha256": "a9c2d221632fbbc212f5225b9533953a7d0b449d34d7469fbc743fb6c604e307",
     "dmc_starts": 263,
     "play_calls": 9848,
-    "play_writes_sha256": "ba178576967a1763847670f778d238e138127e34f19b07421128aa164506dbfe"
+    "play_writes_sha256": "70a02cd8867bdffed93b7f44675525e5c73317b55ecebd0a57d14d54764ad54c"
   },
   "inferiority-complex": {
-    "dmc_events_sha256": "e665ac1bc30f60d381c4e7a05099271d4748a5ae7d5dc49906882780c0c661ad",
+    "dmc_events_sha256": "560bda64e42095d21fd9e12dd4d649c6d72fd840154f61133efda229abd28ddd",
     "dmc_starts": 1135,
     "play_calls": 13000,
-    "play_writes_sha256": "12f4e8e50b098606a161adff498fb4ada4dbe39b0ba2bd5ee8549c29df8fe7d8"
+    "play_writes_sha256": "091ad1a4a3cf640e136512a62aaab272a8af723b1d80747ff884debdb80deecc"
   },
   "satellite-one": {
-    "dmc_events_sha256": "3aa96d77b8bfe5fcb0b82f2622375a3710eab4dbec3bd685e2f0aa515facc42c",
+    "dmc_events_sha256": "5828c91df8e2c00248cbd05685f8d8356f170f826875d4c4542d9e9e396ea172",
     "dmc_starts": 281,
     "play_calls": 6392,
-    "play_writes_sha256": "968d1e8541b35f80b9b6f03da4f7f3b4bba3c8ecc4c05ba02250280c68dd4097"
+    "play_writes_sha256": "4b197e14c0702b60a6477a7c644633c125736122f40b5276b4bfe8e870402cff"
   },
   "super-mario-land-ending": {
     "dmc_events_sha256": "232fa6b16115b1c1a1ee206a519af7f5ac61bd290057e97f937cbc01c867a1f1",

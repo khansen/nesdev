@@ -16,8 +16,16 @@
 ;
 
 .public dmc_sample_table
+.public dmc_sample_table_end
 bassdrum:
 .incbin "bassdrum.bin"
+; Byte 257 previously came from the snare. Align its independent copy.
+.db $FF
+.public bassdrum_end
+bassdrum_end:
+.rept 63
+    .db 0
+.endm
 snare:
 .incbin "snare.bin"
 .db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
@@ -180,3 +188,4 @@ dmc_sample_table:
 .db $0F,$79,(sample0-$C000)/64,(sample1-sample0)/16-1 ; 29=C-8
 .db $0F,$00,(bassdrum-$C000)/64,$10     ; bassdrum
 .db $0F,$00,(snare-$C000)/64,$20     ; combined bassdrum+snare
+dmc_sample_table_end:

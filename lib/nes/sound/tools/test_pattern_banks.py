@@ -17,13 +17,16 @@ WINDOW = 0xA000
 PULSE = (bytes.fromhex("02 03 D1 F3 D2 F3"), bytes.fromhex("02 03 D3 F3 D4 F3"))
 EDGE = bytes.fromhex("01 01 D5 F3")
 DRUM = bytes.fromhex("02 03 F2 01 00 81 00")
-# 152 rows in 19 groups of eight. The status for row 120 is at byte 256.
+# An extra volume command on row 0 puts row 119's $D5 and $F3 at offsets
+# 255 and 256. The next fetch needs the live pointer before row 120 reloads it.
 LONG = bytes([152]) + b"".join(
-    bytes([0xFF]) + b"".join(bytes([0xD0 + (group + i) % 16, 0xF3]) for i in range(8))
+    bytes([0xFF, 0xD0] if group == 0 else [0xFF])
+    + b"".join(bytes([0xD0 + (group + i) % 16, 0xF3]) for i in range(8))
     for group in range(19)
 )
+LONG_START = WINDOW + PAGE - len(LONG)  # Last byte must be at $BFFF.
 
-DRIVER = r"""
+DRIVER = rf"""
 .include <sound/sound.h>
 .include <sound/song-header.h>
 .include <sound/track.h>
@@ -58,7 +61,7 @@ patterns:
 .rept 127
 .dw $A100
 .endm
-.dw $A040,$A040,$A080,$BEBC
+.dw $A040,$A040,$A080,${LONG_START:04X}
 .rept 108
 .dw $A100
 .endm
@@ -186,6 +189,8 @@ irq:
 
 
 def cartridge(td: str):
+    if LONG[255:257] != bytes.fromhex("D5 F3"):
+        raise RuntimeError("Expected row 119 to cross the pattern position wrap")
     info = test_effects.build_test_rom(td, DRIVER, ["-DSOUND_BANKED_PATTERNS"], "banks", dmc=True)
     symbols = info["syms"]
     if symbols["bank_table"] != 0xE100 or info["sym_sizes"]["track_bank"] != 5:
@@ -197,7 +202,7 @@ def cartridge(td: str):
     pages = bytearray([0xF3]) * (6 * PAGE)
     for bank, start, stream in (
         (0, 0xA040, PULSE[0]), (1, 0xA040, PULSE[1]), (2, 0xBFFC, EDGE),
-        (3, 0xA080, DRUM), (4, 0xBEBC, LONG),
+        (3, 0xA080, DRUM), (4, LONG_START, LONG),
     ):
         offset = bank * PAGE + start - WINDOW
         pages[offset:offset + len(stream)] = stream
@@ -297,10 +302,11 @@ def expected_trace(plain_address: int):
             select(5)
         select(4)
         i = row % 152
-        # One count byte, one status per eight rows and two commands per row.
-        start = 0 if i == 0 else 1 + 2 * i + (i + 7) // 8
-        end = 4 + 2 * i + i // 8
-        read(3, 4, 0xBEBC + start, LONG[start:end])
+        # Count and extra command on row 0, one status per eight rows,
+        # and two regular commands per row.
+        start = 0 if i == 0 else 2 + 2 * i + (i + 7) // 8
+        end = 5 + 2 * i + i // 8
+        read(3, 4, LONG_START + start, LONG[start:end])
     # The synthetic repeat starts at the first status, skipping the count.
     for start, end in ((0, 4), (4, 6), (1, 4), (4, 6)):
         if start == 1:

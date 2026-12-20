@@ -23,6 +23,9 @@ endif
 ifneq ($(wildcard sound),)
 $(error Local ./sound directory would shadow $(SHARED_SOUND_DIR); remove it)
 endif
+ifneq ($(wildcard songtable.asm),)
+$(error Local songtable.asm would shadow $(SHARED_SOUND_DIR)/songtable.asm; remove it)
+endif
 
 SOUND_HDRS := \
     $(SHARED_SOUND_DIR)/apu.h \
@@ -44,11 +47,23 @@ SOUND_COMMON_HDRS := \
     $(SHARED_COMMON_DIR)/ptr.h \
     $(SHARED_COMMON_DIR)/tablecall.h
 
+# Derive the table layout from the linked objects, independently of playback
+# thresholds. Only songtable.o needs the defines, but both links must track
+# them even when songtable.o was rebuilt separately within the same second.
+SONGTABLE_FLAGS :=
+ifneq ($(filter song2.o,$(OBJS)),)
+SONGTABLE_FLAGS += -DSONGTABLE_PART_TWO
+endif
+ifeq ($(filter dmc.o dmcdata.o,$(OBJS)),dmc.o)
+SONGTABLE_FLAGS += -DSONGTABLE_DMC_PLACEHOLDER
+endif
+
 # Per-target flag stamps: read-only at parse time (so make -n / make -q have no
 # side effects) and written only after each compile or link succeeds (so partial
 # or failed builds can never mark unbuilt objects or the ROM as up to date).
 SOUND_FLAGGED_OBJS := $(OBJS)
-SOUND_FLAGS_KEY := flags:$(strip $(XASM))
+SOUND_XASM_KEY := $(XASM)$(if $(SONGTABLE_FLAGS), $(SONGTABLE_FLAGS))
+SOUND_FLAGS_KEY := flags:$(strip $(SOUND_XASM_KEY))
 SOUND_FLAGS_FILE := .sound_flags $(foreach f,$(SOUND_FLAGGED_OBJS) $(BINFILE),.$(f).flags .$(f).flags.tmp)
 SOUND_STAMP_CMD = @printf '%s\n' '$(SOUND_FLAGS_KEY)' > .$@.flags.tmp && mv -f .$@.flags.tmp .$@.flags
 
@@ -73,6 +88,10 @@ endif
 endif
 
 SOUND_DEPS := $(SOUND_HDRS) $(SOUND_COMMON_HDRS)
+
+songtable.o: $(SHARED_SOUND_DIR)/songtable.asm $(SOUND_DEPS)
+	$(XASM) $(SONGTABLE_FLAGS) $< -o $@
+	$(SOUND_STAMP_CMD)
 
 periodtable.o: $(SHARED_SOUND_DIR)/periodtable.asm $(SOUND_DEPS)
 	$(XASM) $< -o $@

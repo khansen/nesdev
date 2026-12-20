@@ -37,10 +37,6 @@ SCRIPTFILE = link.s
 
 include $(SHARED_NES_LIB)/sound.mk
 
-songtable.o: songtable.asm
-	$(XASM) $< -o $@
-	$(SOUND_STAMP_CMD)
-
 song.o: song.asm song.inc
 	$(XASM) $< -o $@
 	$(SOUND_STAMP_CMD)

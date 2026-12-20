@@ -83,7 +83,8 @@ local function allow(key)
     check(not resume_at,"no later authored hit")
 end
 target=0
-for i=1,3 do
+-- Mute alone, zero alone, then both with each release order.
+for i=1,4 do
     epoch=i
     quiet=0
     start()
@@ -97,22 +98,29 @@ for i=1,3 do
         step("B") step()
         check(r(s.mixer+120)==0,"master lower limit")
     end
-    if i==3 then
-        step("select") step()
-        step("A") step()
-        check(gate,"volume overrode mute")
-        step("B") step()
-        step("select") step()
-        check(gate,"unmute overrode volume")
+    if i>=3 then
+        restrict("select")
+        check(r(s.mixer+120)==0 and r(s.sound_status)%32>=16,"combined restrictions")
+        step(i==3 and "A" or "select")
+        step()
     end
-    for j=1,80 do step() end
-    check(quiet>0,"restriction missed all notes")
-    if i==1 then allow("select") else allow("A") end
+    -- Only count authored hits after exactly one restriction remains.
+    local muted=i==1 or i==3
+    quiet=0
+    for j=1,80 do
+        step()
+        local mute_on=r(s.sound_status)%32>=16
+        local zero=r(s.mixer+120)==0
+        check(mute_on==muted and zero~=mute_on,
+              "wrong remaining restriction in test "..i)
+    end
+    check(quiet>0,"restriction missed all notes in test "..i)
+    allow(muted and "select" or "A")
     check(target==epoch,"resume count")
 end
 -- Pause an active, unmuted sample. The next music tick must still
 -- agree with the reference, including the exact tick of the next hit.
-epoch=4
+epoch=5
 start()
 until_hit()
 local paused_at=tick
@@ -120,7 +128,7 @@ step("start")
 for j=1,8 do step() end
 check(tick==paused_at and not active(),"pause did not stop the reader")
 allow("B")
-check(target==4,"missing hit after pause")
+check(target==5,"missing hit after pause")
 done=true
 if failed then f:write("error ",failed,"\n")
 else f:write("done ",target,"\n") end

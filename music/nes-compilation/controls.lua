@@ -19,6 +19,7 @@ local function press(key)
 end
 local boots, starts, strobes, ticks, seq, mix, clicks, stops, hits = 0,0,0,0,0,0,0,0,0
 local loading, engine, last, force, pending, fault, frozen
+local resume_writes
 local peak, display, parts = 0,0,0
 local function cycle() return debugger.getcyclescount() end
 local function sample_active() return r(0x4015)%32>=16 end
@@ -57,6 +58,7 @@ memory.registerexec(s.music_frame,1,function()
     ticks=ticks+1
 end)
 memory.registerwrite(0x4000,22,function(a,size,v)
+    if resume_writes then resume_writes[a]=true end
     if a==0x4003 and r(0x400)~=2 then clicks=clicks+1 end
     if a==0x4015 then
         if v==0 then stops=stops+1 end
@@ -217,7 +219,14 @@ frozen=false
 check(clicks==tones+2 and stops==off+1 and hits==notes,"menu sound isolation")
 check(seq==sq and mix==mx and memory_state()==ram and r(s.mixer+10)==1
       and r(s.mixer+9)==64,"paused engine changed")
-press("B")
+-- Pause clears the pulse length counters. A later pitch change must
+-- not conceal a failure to reload them on the first active tick.
+resume_writes={}
+frames(1,{B=true})
+check(mix==mx+1 and resume_writes[0x4003] and resume_writes[0x4007],
+      "missing pulse reload on first resumed tick")
+resume_writes=nil
+frames(1)
 for y=20,24 do screen_text(11,y,"           ") end
 screen_text(10,26,"START PAUSE")
 check(r(0x400)==2 and word(0xEB)==298 and seq==sq+2 and mix==mx+2
@@ -245,10 +254,21 @@ clock(300)
 menu(4)
 check(r(0x400)==0 and r(0x402)==0,"quit to root")
 press("down")
+local seed=(r(0x409)+1)%256  -- input increments entropy before seeding
 press("A")
 clock(300)
 local initial=r(0xEE)
 check(r(0x401)==1 and initial==r(0x480),"Shuffle start")
+if count>1 then
+    -- End the bag on its first song and reuse its seed. The first
+    -- draw must collide, so the player must swap the first two slots.
+    w(0x408,count-1)
+    w(0x40A,seed)
+    clock(1)
+    frames(3)
+    check(r(0xEE)~=initial and r(0x481)==initial,"forced shuffle boundary repeat")
+    clock(300)
+end
 menu(2)
 check(r(0xEE)==r(0x480+count-1),"Shuffle previous")
 menu(4)

@@ -210,7 +210,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="mmc3-samples-") as temp:
             setup = f"local choice={entries['candy-shop']['index']+1}"
             run_lua(Path(temp), rom, info, "sample-controls.lua", setup, args.fceux)
-        print("PASS DMC mute, master zero, combined restrictions, pause and later authored hits")
+        print("PASS DMC mute, master zero, both release orders, pause and later authored hits")
     if {"candy-shop", "live-and-learn"} <= set(chosen):
         switches(rom, info, report, args.fceux)
     with tempfile.TemporaryDirectory(prefix="mmc3-sources-") as td:

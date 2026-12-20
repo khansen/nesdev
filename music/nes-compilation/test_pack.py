@@ -14,6 +14,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import cartridge
 import pack
 import packing
 from packing import PAGE, PRG_SIZE
@@ -45,6 +46,18 @@ class Catalog(unittest.TestCase):
         self.assertEqual(self.lookup["mega-jean-trooper"].end_orders, (42, 34))
         self.assertEqual(self.lookup["inferiority-complex"].ticks, 12880)
         print("Full selection", self.report["sha256"], totals, flush=True)
+
+    def test_cartridge(self):
+        rom, info = cartridge.build(self.image, self.report)
+        cartridge.verify(rom, rom, self.songs, self.report)
+        self.assertEqual(rom[:7], b"NES\x1a\x20\x01\x41")
+        self.assertEqual(len(rom), 16 + PRG_SIZE + PAGE)
+        for pos in (6, 16, 16+62*PAGE, 16+63*PAGE, 16+PRG_SIZE-4, -1):
+            with self.subTest(offset=pos):
+                changed = bytearray(rom)
+                changed[pos] ^= 1
+                self.assertRaises(ValueError, cartridge.verify, bytes(changed), rom, self.songs, self.report)
+        self.assertTrue(all(n >= 0 for n in info["free"]))
 
     def test_editions(self):
         no_samples = [s for s in self.songs if not s.samples]
@@ -147,7 +160,7 @@ class Builds(unittest.TestCase):
             output = directory / "build"
 
             def files():
-                return tuple((output / n).read_bytes() for n in (pack.IMAGE, pack.REPORT))
+                return tuple((output / n).read_bytes() for n in (pack.IMAGE, pack.REPORT, cartridge.ROM))
 
             def make(slugs, *args, error=None):
                 env = os.environ.copy()
@@ -228,6 +241,11 @@ class Builds(unittest.TestCase):
             make("not-a-song", error="unknown")
             make("help", "TICKS_help=65536", error="TICKS_help")
             make("help", "TITLE_help=" + "x"*8192, error="fixed bank")
+            make("help", "TITLE_help=" + "x"*57, error="two 28-column rows")
+            rom = directory / "build" / cartridge.ROM
+            rom.write_bytes(full[2][:-1])
+            make(PILOT, "verify", error="invalid mapper 4")
+            self.assertEqual(make(PILOT), full)
             (root / "music/deadlock/Makefile").write_text("$(error deliberately broken)\n")
             self.assertEqual(make(smaller), reduced)
             make(PILOT, error="deadlock")
@@ -239,19 +257,19 @@ class Builds(unittest.TestCase):
     def test_publication_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            pack.publish(out, b"good", b"map")
+            good = {pack.REPORT: b"map", pack.IMAGE: b"image", cartridge.ROM: b"good"}
+            bad = {name: b"changed" for name in good}
+            pack.publish(out, good)
             original = os.replace
 
             def fail_image(src, dst):
-                if dst.name == pack.IMAGE:
+                if dst.name == cartridge.ROM:
                     raise OSError("late failure")
                 original(src, dst)
 
             with patch("os.replace", fail_image):
-                self.assertRaises(OSError, pack.publish, out, b"new", b"new map")
-            self.assertEqual((out / pack.IMAGE).read_bytes(), b"good")
-            self.assertEqual((out / pack.REPORT).read_bytes(), b"map")
-            self.assertEqual(len(list(out.iterdir())), 2)
+                self.assertRaises(OSError, pack.publish, out, bad)
+            self.assertEqual({f.name: f.read_bytes() for f in out.iterdir()}, good)
 
 
 if __name__ == "__main__":

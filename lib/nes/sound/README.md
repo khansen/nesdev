@@ -64,6 +64,13 @@ The other seven still link it, including six with a fifth track carrying
 timing commands. A null pointer or an out-of-range sample index produces
 no DMC reads or register writes. Speed commands still run.
 
+The [MMC3 cartridge](../../../music/nes-compilation/player.asm) defines
+`SOUND_HEADER_ONLY` to omit the ID-based adapters and their local table.
+It starts each mapped header directly. [The shared part handoff](song-switch.inc)
+compares the order after the music update and tail-calls the appropriate
+loader with the next part ID. The standalone builds use immediate thresholds.
+The cartridge reads the same thresholds from the selected catalog record.
+
 ### Runtime timing
 
 The standalone Makefile selects the timing bits emitted in each header.

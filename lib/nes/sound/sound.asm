@@ -17,8 +17,10 @@
 .codeseg
 
 .public sound_init
+.ifndef SOUND_HEADER_ONLY
 .public start_song
 .public maybe_start_song
+.endif
 .public update_sound
 .public pause_music
 .public unpause_music
@@ -33,8 +35,10 @@
 .extrn mixer_invalidate_period_save:proc
 .extrn tracks:track_state
 
+.ifndef SOUND_HEADER_ONLY
 ; Slot zero is null. Each other slot points to a song_header.
 .extrn song_table:ptr
+.endif
 
 ; Initializes the sound engine once at startup.
 
@@ -52,6 +56,7 @@
   + jmp mixer_tick
 .endp
 
+.ifndef SOUND_HEADER_ONLY
 ; Starts a song.
 ; Params:   A = song #
 
@@ -66,6 +71,7 @@
     pla
     jmp start_song_header
 .endp
+.endif
 
 .proc pause_music
     lda #$20
@@ -87,6 +93,7 @@
     rts
 .endp
 
+.ifndef SOUND_HEADER_ONLY
 ; Starts song only if it's different from current song.
 ; Params:   A = song #
 
@@ -96,6 +103,7 @@
     jmp start_song
   + rts
 .endp
+.endif
 
 .proc sound_get_current_song
     lda current_song

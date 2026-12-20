@@ -10,7 +10,7 @@ override_args = $(foreach name,$(OVERRIDES),$(call quote,$(name)=$($(name))))
 
 # Re-evaluate the selected projects on every invocation, including overrides.
 # The packer replaces the verified outputs only when their contents change.
-.PHONY: all verify test clean clean-build
+.PHONY: all verify test test-playback clean clean-build
 all:
 	$(PYTHON) -B pack.py $(override_args)
 
@@ -20,5 +20,8 @@ verify:
 test:
 	$(PYTHON) -B test_pack.py
 
+test-playback: all
+	$(PYTHON) -B test_cartridge.py
+
 clean clean-build:
-	rm -f build/catalog.prg build/catalog.json
+	rm -f build/catalog.prg build/catalog.json build/NesCompilation.nes

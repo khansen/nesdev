@@ -7,7 +7,6 @@ bank{size=$4000,origin=$C000}
 link{file=song.o}
 link{file=progbuf.o}
 link{file=bitmasktable.o}
-link{file=periodtable.o}
 link{file=volumetable.o}
 link{file=envelope.o}
 link{file=effect.o}
@@ -30,6 +29,7 @@ link{file=main.o}
 link{file=songtable.o}
 pad{origin=$F600}
 link{file=dmcdata.o}
+link{file=periodtable.o}
 pad{origin=$FFFA}
 link{file=vectors.o}
 # CHR banks

@@ -35,6 +35,11 @@ sample0:
 .db $B3,$A6,$54,$31,$A1,$28,$A9,$30,$88,$32,$4A,$89,$50,$CB,$14,$4E
 .db $A9,$0A,$AE,$EB,$B9,$EE,$FE,$AB,$FF,$5F,$EF,$D6,$76,$56,$D5,$A6
 .db $76,$9D,$56,$C9,$AD,$DB,$68,$4A,$A6,$50,$91,$1A,$8E,$1A,$89,$9A
+sample0_end:
+; Align the next DMC start to 64 bytes.
+.rept 16
+    .db 0
+.endm
 sample1:
 .incbin "snare.dmc"
 

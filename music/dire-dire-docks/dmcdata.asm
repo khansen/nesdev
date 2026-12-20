@@ -46,6 +46,11 @@ sample4:
 .db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 sample5:
 .incbin "adjusted_quiet_x2.dmc"
+sample5_end:
+; Align the next DMC start to 64 bytes.
+.rept 16
+    .db 0
+.endm
 sample6:
 .incbin "snare_1_q.dmc"
 

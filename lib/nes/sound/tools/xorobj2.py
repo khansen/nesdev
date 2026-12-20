@@ -142,10 +142,66 @@ def get_linked_rom_name(project_dir: str) -> str:
     raise ValueError(f"No output{{file=...}} directive in {project_dir}/link.s")
 
 
-def resolve_project(project_dir: str) -> dict:
+# Host-side interpretation of song-header.h, checked against the actual linked
+# table and each referenced object. The DMC count is never a project setting.
+SONG_HEADER = struct.Struct("<HHHBB")
+
+
+def check_song_headers(info: dict, project_dir: str) -> List[dict]:
+    """Check the standalone table and headers in a linked ROM or staged NSF PRG."""
+    syms = info["syms"]
+    spans = info["obj_spans"]
+    bodies = [syms["song_song"]]
+    if "song2.o" in spans:
+        bodies.append(syms["song2_song"])
+    if info["sym_sizes"]["active_song"] != SONG_HEADER.size or syms["active_song"] + SONG_HEADER.size > 256:
+        raise ValueError("active_song must fit in zero page and match the serialized header")
+
+    table, end = spans["songtable.o"]
+    first = table + 2 * (1 + len(bodies))
+    if syms["song_table"] != table or end != first + len(bodies) * SONG_HEADER.size:
+        raise ValueError("incorrect song table span or part count")
+    with open(info["rom_path"], "rb") as f:
+        f.seek(info["obj_file_offsets"]["songtable.o"][0])
+        data = f.read(end - table)
+    if len(data) != end - table or data[:2] != b"\0\0":
+        raise ValueError("truncated song table or missing null slot")
+
+    dmc = count = 0
+    if "dmcdata.o" in spans:
+        lo, hi = spans["dmcdata.o"]
+        dmc = syms["dmc_sample_table"]
+        limit = syms["dmc_sample_table_end"]
+        count, remainder = divmod(limit - dmc, 4)
+        if not lo <= dmc < limit <= hi or not 1 <= count <= 64 or remainder:
+            raise ValueError("invalid linked DMC table span")
+    elif "dmc_sample_table" in syms:
+        raise ValueError("unexpected placeholder DMC table")
+
+    # Compare the emitted flags with the player build, independently of the
+    # assembler defines used to build songtable.o.
+    with open(os.path.join(project_dir, ".sequencer.o.flags"), encoding="utf-8") as f:
+        flags = {arg.split("=", 1)[0] for arg in f.read().split()}
+    if ("-DNO_DMC" in flags) != ("dmc.o" not in spans) or (count and "dmc.o" not in spans):
+        raise ValueError("DMC driver, sample data and NO_DMC disagree")
+    timing = int("-DNO_SPEED_ADJUSTMENT" not in flags) | (2 if info["has_groove"] else 0)
+    headers = []
+    for i, body in enumerate(bodies):
+        ptr = struct.unpack_from("<H", data, 2 * (i + 1))[0]
+        if ptr != first + i * SONG_HEADER.size:
+            raise ValueError(f"wrong header pointer for part {i + 1}: ${ptr:04X}")
+        fields = SONG_HEADER.unpack_from(data, ptr - table)
+        expected = (body, dmc, 0, timing, count)
+        if fields != expected:
+            raise ValueError(f"part {i + 1} header {fields} != {expected}")
+        headers.append(dict(address=ptr, body=body, dmc=dmc, pattern_banks=0, flags=timing, dmc_count=count))
+    return headers
+
+
+def resolve_project(project_dir: str, link_script: str = "link.s") -> dict:
     """Resolve all symbols, RAM allocations, ROM spans, pad gaps, vectors,
     and helper probe locations for a built NES project."""
-    link_path = os.path.join(project_dir, "link.s")
+    link_path = os.path.join(project_dir, link_script)
     cmds = parse_link_script(link_path)
 
     ram_blocks: List[List[int]] = []

@@ -395,6 +395,8 @@ def capture_project(
     prg_size = info["prg_size"]
     prg_bytes = rom_bytes[16 : 16 + prg_size]
 
+    # Historical exports predate the outer header.
+    headers = xorobj2.check_song_headers(info, pdir) if "active_song" in syms else None
     cur_addr = syms["current_song"]
     tracks_addr = syms["tracks"]
     off = info["track_offsets"]
@@ -784,6 +786,7 @@ emu.exit()
             "layout": {
                 "prg_origin": info["prg_origin"],
                 "prg_size": info["prg_size"],
+                "song_headers": headers,
                 "stride": info["stride"],
                 "mixer_size": info["mixer_size"],
                 "pads": info["pads"],
@@ -2216,6 +2219,7 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
         test_proj,
         [
             (("lib", "nes", "sound", "track.h"), ("sequencer.o", "main.o", "songtable.o")),
+            (("lib", "nes", "sound", "song-header.h"), ("sequencer.o", "songtable.o")),
             (("lib", "nes", "common", "ppu.h"), ("ppu.o", "main.o")),
         ],
     )

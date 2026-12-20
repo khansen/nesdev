@@ -27,15 +27,13 @@
 .public sound_get_order_pos
 
 .extrn sequencer_tick:proc
-.extrn sequencer_load:proc
+.extrn start_song_header:proc
 .extrn mixer_tick:proc
 .extrn mixer_reset:proc
 .extrn mixer_invalidate_period_save:proc
 .extrn tracks:track_state
 
-; The song table must be defined by each program that uses the sound
-; engine. It must be a table of pointers to the songs that can be
-; played.
+; Slot zero is null. Each other slot points to a song_header.
 .extrn song_table:ptr
 
 ; Initializes the sound engine once at startup.
@@ -58,7 +56,7 @@
 ; Params:   A = song #
 
 .proc start_song
-    sta current_song
+    tax
     asl
     tay
     lda song_table.lo,y
@@ -66,7 +64,7 @@
     lda song_table.hi,y
     tay
     pla
-    jmp sequencer_load
+    jmp start_song_header
 .endp
 
 .proc pause_music

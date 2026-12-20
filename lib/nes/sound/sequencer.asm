@@ -24,8 +24,13 @@
 ; See also: mixer.asm, effect.asm, envelope.asm, tonals.asm, dmc.asm
 
 .include "track.h"
+.include "song-header.h"
 
 .dataseg zeropage
+
+; Current part, including its indirect DMC and pattern-bank pointers.
+.public active_song
+active_song .song_header
 
 ; Pointer to order (temp).
 order   .ptr
@@ -61,6 +66,7 @@ pattern_row_callback .ptr
 
 .public sequencer_tick
 .public sequencer_load
+.public start_song_header
 .public fetch_pattern_byte
 .public set_track_speed
 .public set_all_tracks_speed
@@ -71,6 +77,7 @@ pattern_row_callback .ptr
 .public sequencer_seek_order_relative
 .endif
 
+.extrn current_song:byte
 .extrn bitmasktable:byte
 
 .extrn process_dmc_pattern_byte:proc
@@ -343,6 +350,22 @@ TICK_BIAS_LENGTH .equ 8
     jmp process_tonal_pattern_byte
   + jmp process_dmc_pattern_byte
 .endif
+.endp
+
+; Start a mapped part. A:Y = header address (low:high), X = one-based part ID.
+; Use order as scratch until sequencer_load installs the actual order table.
+.proc start_song_header
+    stx current_song
+    sta order.lo
+    sty order.hi
+    ldy #sizeof song_header - 1
+  - lda [order],y
+    sta active_song,y
+    dey
+    bpl -
+    ; A still holds the low byte of the body pointer.
+    ldy active_song.body+1
+    ; fall through
 .endp
 
 ; Loads the sequencer tracks/order tables/pattern table.

@@ -1,6 +1,8 @@
 ; Description:
 ; DMC audio stuff.
 
+.include "song-header.h"
+
 .codeseg
 
 ; exported API
@@ -9,7 +11,7 @@
 
 .extrn fetch_pattern_byte:proc
 .extrn set_all_tracks_speed:proc
-.extrn dmc_sample_table:byte
+.extrn active_song:song_header
 
 .ifndef NO_MUTABLE_CHANNELS
 .extrn mixer_get_muted_channels:proc
@@ -69,21 +71,32 @@
 ; Plays a DMC sample.
 ; Params:   A = sample #
 .proc play_dmc_sample
+    cmp     active_song.dmc_count   ; compare the original index, before scaling
+    bcs     @@done
+    tay
+    lda     active_song.dmc
+    ora     active_song.dmc+1
+    beq     @@done
+    tya
     asl
     asl
     tay
-    lda     dmc_sample_table+0,y
+    lda     [active_song.dmc],y
     sta     $4010                   ; write sample frequency
-    lda     dmc_sample_table+1,y
+    iny
+    lda     [active_song.dmc],y
     sta     $4011                   ; write initial delta value
-    lda     dmc_sample_table+2,y
+    iny
+    lda     [active_song.dmc],y
     sta     $4012                   ; write sample address
-    lda     dmc_sample_table+3,y
+    iny
+    lda     [active_song.dmc],y
     sta     $4013                   ; write sample length
     lda     #$0F
     sta     $4015                   ; turn bit 4 off...
     lda     #$1F
     sta     $4015                   ; ... then on again
+  @@done:
     rts
 .endp
 

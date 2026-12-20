@@ -129,11 +129,17 @@ include $(SHARED_NES_LIB)/nsf.mk
 
 # The local Makefiles add any .inc/.dmc/.bin prerequisites. Check the actual
 # pad address before either linker runs, including for standalone NSFs.
+# A failed same-second write may survive .DELETE_ON_ERROR. Stage the
+# object and invalidate its success stamp before starting the assembler.
 ifneq ($(filter dmcdata.o,$(OBJS)),)
 DMC_CHECK := $(SHARED_SOUND_DIR)/tools/validate_dmc.py
 dmcdata.o: dmcdata.asm $(SCRIPTFILE) $(DMC_CHECK) $(NSF_HELPER) $(NSF_XOROBJ2)
-	$(XASM) $< -o $@
-	DMC_XASM='$(XASM)' $(NSF_PYTHON) $(DMC_CHECK) --object $(SCRIPTFILE)
+	@set -e; tmp=$$(mktemp .dmcdata.o.XXXXXX); \
+	trap 'rm -f "$$tmp"' 0; \
+	rm -f .$@.flags; \
+	$(XASM) $< -o "$$tmp"; \
+	DMC_XASM='$(XASM)' $(NSF_PYTHON) $(DMC_CHECK) --object "$$tmp" --link-script $(SCRIPTFILE); \
+	mv -f "$$tmp" $@
 	$(SOUND_STAMP_CMD)
 endif
 

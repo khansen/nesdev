@@ -111,8 +111,8 @@ def compare(old, new):
                              f"{a.describe()['sha256']} -> {b.describe()['sha256']}")
 
 
-def check_object(directory, base, xasm):
-    obj = xorobj2.decode_xorobj2(directory / "dmcdata.o")
+def check_object(directory, base, xasm, object_file="dmcdata.o"):
+    obj = xorobj2.decode_xorobj2(directory / object_file)
     public = {obj["blobs"][name].decode() for name, kind, exported, *_ in obj["definitions"]
               if kind == 1 and exported}
     if not {TABLE, END} <= public:
@@ -154,17 +154,18 @@ def catalog(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group(required=True)
-    modes.add_argument("--object", type=Path, metavar="LINK_SCRIPT",
+    modes.add_argument("--object", type=Path, metavar="FILE",
                        help="check dmcdata.o before linking in the current project")
     modes.add_argument("--root", type=Path, help="check every built ROM and NSF")
+    parser.add_argument("--link-script", type=Path, default=Path("link.s"))
     parser.add_argument("--compare-root", type=Path, help="require unchanged streams from another build")
     parser.add_argument("--json-out", type=Path, help="write inclusive ranges, registers and SHA-256")
     args = parser.parse_args()
     if args.object:
         if args.compare_root or args.json_out:
             parser.error("--compare-root and --json-out require --root")
-        base = build_nsf.extract_link_layout(args.object, ["dmcdata.o"])["dmc_origin"]
-        check_object(Path.cwd(), base, shlex.split(os.getenv("DMC_XASM", "xasm")))
+        base = build_nsf.extract_link_layout(args.link_script, ["dmcdata.o"])["dmc_origin"]
+        check_object(Path.cwd(), base, shlex.split(os.getenv("DMC_XASM", "xasm")), args.object)
         return
     result = catalog(args.root.resolve())
     if args.compare_root:

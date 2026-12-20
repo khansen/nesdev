@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise DMC bounds with real XORcyst labels, fixups and linked bytes."""
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -88,15 +89,22 @@ class DmcTest(unittest.TestCase):
 
         built = make("BobOmbBattlefield.nes", "nsf")
         self.assertEqual(built.returncode, 0, built.stdout)
-        for ext, goal in (("nes", "BobOmbBattlefield.nes"), ("nsf", "nsf")):
-            path = directory / ("BobOmbBattlefield." + ext)
-            before = path.read_bytes()
-            (directory / "dmcdata.asm").write_text(fixture(sample(256) + "\nsnare:\n.db $FF", KICK))
-            result = make("-B", goal)
+        outputs = [directory / name for name in ("dmcdata.o", "BobOmbBattlefield.nes",
+                                                 "BobOmbBattlefield.nsf")]
+        before = [p.read_bytes() for p in outputs]
+        source = directory / "dmcdata.asm"
+        source.write_text(fixture(sample(256) + "\nsnare:\n.db $FF", KICK))
+        # Coarse timestamps can mask a failed rebuild. Force a failure once,
+        # then ensure the missing stamp forces validation on ordinary retries.
+        stamp = outputs[0].stat().st_mtime_ns
+        os.utime(source, ns=(stamp, stamp))
+        for goals in (("-B", "nsf"), ("BobOmbBattlefield.nes",), ("nsf",)):
+            result = make(*goals)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("overlaps snare", result.stdout)
-            self.assertEqual(path.read_bytes(), before)
-            self.assertFalse((directory / "dmcdata.o").exists())
+            self.assertEqual([p.read_bytes() for p in outputs], before)
+            self.assertFalse((directory / ".dmcdata.o.flags").exists())
+            self.assertFalse(list(directory.glob(".dmcdata.o.??????")))
 
     def test_last_byte_and_registers(self):
         old = self.build(fixture(sample(257), KICK))

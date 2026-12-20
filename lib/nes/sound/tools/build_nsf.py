@@ -401,6 +401,11 @@ def build_nsf(
                 f"init=${init_target:04X}, play=${play_target:04X}"
             )
 
+        # Resolve the PRG with the exact object order and RAM map used by xlnk.
+        if "songtable.o" in non_dmc_objs:
+            linked = xorobj2.resolve_project(out_dir, staged_link_abs)
+            xorobj2.check_song_headers(linked, out_dir)
+
         nsf_bytes = header + prg
         expected_total = NSF_HEADER_SIZE + layout["prg_size"]
         if len(nsf_bytes) != expected_total:

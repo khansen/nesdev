@@ -35,6 +35,7 @@ SOUND_HDRS := \
     $(SHARED_SOUND_DIR)/mixer.h \
     $(SHARED_SOUND_DIR)/sequencer.h \
     $(SHARED_SOUND_DIR)/sfx.h \
+    $(SHARED_SOUND_DIR)/song-header.h \
     $(SHARED_SOUND_DIR)/sound.h \
     $(SHARED_SOUND_DIR)/square.h \
     $(SHARED_SOUND_DIR)/tonal.h \
@@ -54,8 +55,8 @@ SONGTABLE_FLAGS :=
 ifneq ($(filter song2.o,$(OBJS)),)
 SONGTABLE_FLAGS += -DSONGTABLE_PART_TWO
 endif
-ifeq ($(filter dmc.o dmcdata.o,$(OBJS)),dmc.o)
-SONGTABLE_FLAGS += -DSONGTABLE_DMC_PLACEHOLDER
+ifneq ($(filter dmcdata.o,$(OBJS)),)
+SONGTABLE_FLAGS += -DSONGTABLE_HAS_DMC
 endif
 
 # Per-target flag stamps: read-only at parse time (so make -n / make -q have no

@@ -30,6 +30,13 @@ import xorobj2
 
 EXPECTED_PROJECTS: Dict[str, dict] = proj_reg.PROJECT_SPECS
 
+# Linked gaps before each pad in link.s. The last pad is always the vectors.
+EXPECTED_ROM_GAPS = {
+    "dire-dire-docks": [119, 67],
+    "bob-omb-battlefield": [310, 61],
+    "mega-jean-trooper": [66],
+}
+
 
 def _run(
     cmd: List[str],
@@ -140,9 +147,16 @@ def verify_nsf_binary(
         raise RuntimeError(f"{proj}: INIT and PLAY JMPs share target ${init_target:04X}")
 
     dmc_report = None
+    gaps = None
     if rom_dir is not None:
         if spec.get("rom"):
             rom_info = xorobj2.resolve_project(rom_dir)
+            parts = xorobj2.check_song_headers(rom_info, rom_dir)
+            if len(parts) != 1 + int(spec["two_song"]):
+                raise RuntimeError(f"{proj}: incorrect part count")
+            gaps = [pad["gap_bytes"] for pad in rom_info["pads"]]
+            if proj in EXPECTED_ROM_GAPS and gaps != EXPECTED_ROM_GAPS[proj]:
+                raise RuntimeError(f"{proj}: linked gaps changed from {EXPECTED_ROM_GAPS[proj]} to {gaps}")
             if spec["dmc_base"] is not None:
                 if not rom_info["dmc"]:
                     raise RuntimeError(f"{proj}: expected DMC span in ROM at ${spec['dmc_base']:04X}")
@@ -186,6 +200,7 @@ def verify_nsf_binary(
         "artist": hdr["artist"],
         "copyright": hdr["copyright"],
         "dmc": dmc_report,
+        "rom_gaps": gaps,
     }
 
 
@@ -669,20 +684,26 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             if _run(wmake + ["-q", "-W", table_src, target], cwd=wdir).returncode != 1:
                 raise RuntimeError(f"{target} did not depend on {table_src}")
 
-        def image_hashes():
-            return [verify_sound.sha256_file(os.path.join(wdir, name)) for name in images]
-
-        original = image_hashes()
-        _run(wmake + ["-j4", "SONGTABLE_FLAGS=", *images], cwd=wdir, check=True)
-        if any(a == b for a, b in zip(original, image_hashes())):
-            raise RuntimeError("Removing the second song pointer must change both Wishmaster images")
-        _run(wmake + ["songtable.o"], cwd=wdir, check=True)
-        for target in images:
+        # An incomplete selector set is now invalid at link time. Compile the
+        # one-part object in isolation, then require a normal build to repair it.
+        table_obj = os.path.join(wdir, "songtable.o")
+        before = verify_sound.sha256_file(table_obj)
+        original = [verify_sound.sha256_file(os.path.join(wdir, name)) for name in images]
+        _run(wmake + ["SONGTABLE_FLAGS=-DSONGTABLE_HAS_DMC", "songtable.o"], cwd=wdir, check=True)
+        if verify_sound.sha256_file(table_obj) == before:
+            raise RuntimeError("Removing the second part did not change the song table")
+        for target in ["songtable.o", *images]:
             if _run(wmake + ["-q", target], cwd=wdir).returncode != 1:
                 raise RuntimeError(f"Partial song table rebuild left {target} falsely up-to-date")
         _run(wmake + ["-j4", *images], cwd=wdir, check=True)
-        if image_hashes() != original:
+        if [verify_sound.sha256_file(os.path.join(wdir, name)) for name in images] != original:
             raise RuntimeError("Restoring the two-part table did not restore both Wishmaster images")
+        # An incomplete two-part table must be rejected even if it links.
+        bad_table = _run(wmake + ["SONGTABLE_FLAGS=-DSONGTABLE_HAS_DMC", spec_w["nsf"]], cwd=wdir)
+        if bad_table.returncode == 0 or "part count" not in bad_table.stderr:
+            raise RuntimeError(f"Missing second header was not rejected: {bad_table.stderr}")
+        if verify_sound.sha256_file(os.path.join(wdir, spec_w["nsf"])) != original[1]:
+            raise RuntimeError("Invalid song table overwrote the last good NSF")
         report["shared_songtable_dependency_and_flags"] = "ok"
 
         # --- 2c. NSF-only sandbox hygiene (if any NSF-only project is present in selected projects) ---

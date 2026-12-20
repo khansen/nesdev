@@ -3,6 +3,7 @@
 
 Assembles minimal real NES test ROMs against the actual lib/nes/sound/ sources
 and runs them in offscreen NTSC FCEUX to verify:
+  - Standalone and mapped part headers, DMC selection, bounds and timing-only tracks.
   - Step 3 note-cut invariants across both build configurations:
       (standard vs SOUND_TICK_BIAS groove)
     covering EC0, repeated cuts, portamento -> held EC4, intervening rows
@@ -51,6 +52,7 @@ TEST_DRIVER_ASM = r"""
 .include <common/ptr.h>
 .include <common/ldc.h>
 .include <sound/sound.h>
+.include <sound/song-header.h>
 .include <sound/mixer.h>
 .include <sound/track.h>
 
@@ -62,7 +64,6 @@ frame_done .byte
 .public nmi
 .public irq
 .public song_table
-.public dmc_sample_table
 
 .extrn clear_ram:proc
 
@@ -115,12 +116,10 @@ frame_done .byte
     rts
 .endp
 
-dmc_sample_table:
-.db 0,0,0,0
-
 song_table:
-.dw 0
-.dw test_song
+.dw 0, test_part
+test_part:
+    emit_song_header test_song, 0, 0, SONG_FLAGS, 0
 
 """
 
@@ -228,29 +227,33 @@ link{file=effect.o}
 link{file=tonal.o}
 link{file=mixer.o}
 link{file=sequencer.o}
-link{file=sound.o}
-link{file=test_main.o}
+@DMC@link{file=sound.o}
+@DRIVER@link{file=test_main.o}
 pad{origin=$FFFA}
 link{file=vectors.o}
 bank{size=$2000}
 """
 
 
-def build_test_rom(td: str, source: str, flags: list[str], label: str) -> dict:
+def build_test_rom(td: str, source: str, flags: list[str], label: str, *, dmc: bool = False) -> dict:
     with open(os.path.join(td, "header.bin"), "wb") as f:
         f.write(INES_HEADER)
     with open(os.path.join(td, "test_main.asm"), "w", encoding="utf-8") as f:
         f.write(source)
     with open(os.path.join(td, "link.s"), "w", encoding="utf-8") as f:
-        f.write(LINK_S)
+        # Pin the header fixture so both indexed copies cross a page boundary.
+        script = LINK_S.replace("@DMC@", "link{file=dmc.o}\n" if dmc else "")
+        f.write(script.replace("@DRIVER@", "pad{origin=$E0FC}\n" if dmc else ""))
 
     inc_nes_lib = os.path.dirname(SOUND_DIR)
     aflags = [
         "xasm", "--debug",
         f"-I{inc_nes_lib}",
         f"-I{td}",
-        "-DNO_SFX", "-DNO_DMC", "-DNO_SPEED_ADJUSTMENT",
+        "-DNO_SFX", "-DNO_SPEED_ADJUSTMENT",
     ] + flags
+    if not dmc:
+        aflags.append("-DNO_DMC")
 
     sources = [
         ("bitmasktable.o", os.path.join(COMMON_DIR, "bitmasktable.asm")),
@@ -267,6 +270,8 @@ def build_test_rom(td: str, source: str, flags: list[str], label: str) -> dict:
         ("sound.o", os.path.join(SOUND_DIR, "sound.asm")),
         ("test_main.o", os.path.join(td, "test_main.asm")),
     ]
+    if dmc:
+        sources.append(("dmc.o", os.path.join(SOUND_DIR, "dmc.asm")))
     for obj, src in sources:
         res = subprocess.run(aflags + [src, "-o", os.path.join(td, obj)], capture_output=True, text=True)
         if res.returncode != 0:
@@ -936,10 +941,245 @@ emu.exit()
         }
 
 
+HEADER_HARNESS_ASM = r"""
+.include <common/ldc.h>
+.include <sound/sound.h>
+.include <sound/song-header.h>
+
+.dataseg
+.public phase .byte
+.codeseg
+.public reset
+.public nmi
+.public irq
+.public song_table
+.public body_a
+.public body_b
+.public table_a
+.public table_b
+.extrn clear_ram:proc
+.extrn play_dmc_sample:proc
+.extrn process_dmc_pattern_byte:proc
+.extrn sequencer_tick:proc
+.public first_part
+.public body_disabled
+
+first_part:                         ; $E0FC..$E103
+    emit_song_header body_a, table_a, 0, SONG_FLAGS, 1
+.rept 250
+.db 0
+.endm
+table_a:                            ; $E1FE..$E201
+.db $0F,$21,$40,$00
+
+.proc reset
+    sei
+    cld
+    ldx #$FF
+    txs
+    jsr clear_ram
+    jsr sound_init
+    lda #1
+    jsr start_song
+    inc phase
+    lda #0
+    jsr play_dmc_sample
+    inc phase
+    lda #1
+    jsr play_dmc_sample
+    lda #$40
+    jsr play_dmc_sample
+
+    ; A catalog caller can install a mapped header without a song_table slot.
+    ldcay second_part
+    ldx #2
+    jsr start_song_header
+    inc phase
+    lda #0
+    jsr play_dmc_sample
+
+    lda #2
+    jsr start_song
+    inc phase
+    lda #0
+    jsr process_dmc_pattern_byte
+    lda #$86
+    jsr process_dmc_pattern_byte
+    inc phase
+
+    ; Exercise the pointer check separately, even with a malformed count.
+    ldcay null_with_count
+    ldx #3
+    jsr start_song_header
+    inc phase
+    lda #0
+    jsr play_dmc_sample
+
+    ldcay second_part
+    ldx #2
+    jsr start_song_header
+    inc phase
+    lda #63
+    jsr play_dmc_sample
+    inc phase
+    lda #64
+    jsr play_dmc_sample
+    lda #$FF
+    jsr play_dmc_sample
+    inc phase
+
+    ; Fetch $F2 and its operand from a real row. Muting blocks the drum only.
+    lda #$10
+    jsr mixer_set_muted_channels
+    lda #1
+    jsr start_song
+    jsr sequencer_tick
+    inc phase
+    lda #0
+    jsr mixer_set_muted_channels
+    ldcay disabled_part
+    ldx #4
+    jsr start_song_header
+    jsr sequencer_tick
+    inc phase
+  - jmp -
+.endp
+
+nmi:
+irq:
+    rti
+
+song_table:
+.dw 0, first_part, silent_part
+second_part:
+    emit_song_header body_b, table_b, $BEEF, SONG_GROOVE, 64
+silent_part:
+    emit_song_header body_a, 0, 0, SONG_FLAGS, 0
+null_with_count:
+    emit_song_header body_a, 0, 0, SONG_FLAGS, 1
+disabled_part:
+    emit_song_header body_disabled, table_a, 0, SONG_FLAGS, 1
+body_disabled:
+.db $FF,$FF,$FF,$FF,$FF
+.dw 0,patterns
+.db 0,$FF
+body_a:
+.db $FF,$FF,$FF,$FF,0,3
+.dw 0,patterns
+.db 0,$FF
+patterns:
+.dw drum_row
+drum_row:
+.db 1,1,$F2,9,0
+body_b:
+.db $FF,$FF,$FF,$FF,0,5
+.dw 0,0
+table_b:
+.db $0C,$23,$41,$00
+.rept 62
+.db 0,0,0,0
+.endm
+.db $0D,$24,$42,$00
+.end
+"""
+
+
+def run_header_suite(fceux_path: str) -> None:
+    with tempfile.TemporaryDirectory(prefix="part_header_") as td:
+        info = build_test_rom(td, HEADER_HARNESS_ASM, [], "part_header", dmc=True)
+        syms = info["syms"]
+        if (syms["first_part"], syms["table_a"]) != (0xE0FC, 0xE1FE):
+            raise RuntimeError("Header and DMC fixtures must straddle page boundaries")
+        fifth = syms["tracks"] + 4 * info["stride"]
+        output = os.path.join(td, "part.log")
+        # FCEUX 2.6.5 lacks memory.registerread. Hook the actual LDA (zp),Y
+        # instructions instead, so even an invalid read with no APU write fails.
+        with open(info["rom_path"], "rb") as f:
+            rom = f.read()
+        pc = syms["play_dmc_sample"]
+        reads = []
+        while pc < info["obj_spans"]["dmc.o"][1]:
+            op = rom[16 + pc - info["prg_origin"]]
+            if op == 0x60:  # RTS
+                break
+            if op == 0xB1:
+                reads.append(str(pc))
+            pc += xorobj2.OP_LEN[op]
+        if len(reads) != 4:
+            raise RuntimeError(f"Expected four indirect DMC reads, found {len(reads)}")
+        lua = f"""
+local f = assert(io.open({output!r}, "w"))
+local phase = 0
+memory.registerexec({syms['sequencer_load']}, 1, function()
+  local ptr = memory.getregister("a") + 256 * memory.getregister("y")
+  f:write(string.format("load %d %04X ", memory.readbyte({syms['current_song']}), ptr))
+  for i = 0, {xorobj2.SONG_HEADER.size - 1} do
+    f:write(string.format("%02x", memory.readbyte({syms['active_song']} + i)))
+  end
+  f:write("\\n")
+end)
+memory.registerwrite({syms['phase']}, 1, function(addr, size, v)
+  phase = v
+  if v == 5 then
+    f:write("speed ", memory.readbyte({fifth}), "\\n")
+  elseif v == 10 or v == 11 then
+    f:write("track5 ", memory.readbyte({fifth}), " ",
+            memory.readbyte({fifth + info['track_offsets']['order_pos']}), "\\n")
+  end
+end)
+for _, pc in ipairs({{{",".join(reads)}}}) do
+  memory.registerexec(pc, 1, function()
+    f:write("read ", phase, " ", memory.getregister("y"), "\\n")
+  end)
+end
+memory.registerwrite(0x4010, 6, function(addr, size, v)
+  if phase > 0 then f:write(string.format("%d %04X %02X\\n", phase, addr, v)) end
+end)
+emu.speedmode("maximum")
+for i=1,10 do
+  emu.frameadvance()
+  if phase == 11 then break end
+end
+f:write("done ", phase, "\\n")
+f:close()
+emu.exit()
+"""
+        verify_sound.run_fceux(fceux_path, info["rom_path"], lua, timeout=30)
+        with open(output, encoding="ascii") as f:
+            actual = f.read().splitlines()
+
+        def trigger(phase, rate, dac, address, index=0):
+            events = []
+            for i, value in enumerate((rate, dac, address, 0)):
+                events.append(f"read {phase} {4 * index + i}")
+                events.append(f"{phase} {0x4010 + i:04X} {value:02X}")
+            return events + [f"{phase} 4015 0F", f"{phase} 4015 1F"]
+
+        def load(part, body, table, banks, timing, count):
+            raw = xorobj2.SONG_HEADER.pack(body, table, banks, timing, count)
+            return [f"load {part} {body:04X} {raw.hex()}"]
+
+        first = load(1, syms["body_a"], syms["table_a"], 0, 0, 1)
+        second = load(2, syms["body_b"], syms["table_b"], 0xBEEF, 2, 64)
+        expected = (first + trigger(1, 15, 0x21, 0x40)
+                    + second + trigger(3, 12, 0x23, 0x41)
+                    + load(2, syms["body_a"], 0, 0, 0, 0) + ["speed 6"]
+                    + load(3, syms["body_a"], 0, 0, 0, 1)
+                    + second + trigger(7, 13, 0x24, 0x42, index=63)
+                    + first + ["track5 9 1"]
+                    + load(4, syms["body_disabled"], syms["table_a"], 0, 0, 1)
+                    + ["track5 9 255", "done 11"])
+        if actual != expected:
+            raise RuntimeError(f"DMC handoff, timing or guard mismatch: {actual!r}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run synthetic 6502/FCEUX effect unit tests")
     ap.add_argument("--fceux", default=verify_sound.DEFAULT_FCEUX)
     args = ap.parse_args()
+
+    run_header_suite(args.fceux)
+    print("PASS part headers and DMC handoffs")
 
     configs = [
         ("std-common", []),

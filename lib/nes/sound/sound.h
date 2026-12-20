@@ -4,6 +4,7 @@
 ; Exported symbols.
 .extrn sound_init:proc
 .extrn start_song:proc
+.extrn start_song_header:proc
 .extrn maybe_start_song:proc
 .extrn update_sound:proc
 .extrn pause_music:proc

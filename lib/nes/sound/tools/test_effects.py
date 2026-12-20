@@ -4,6 +4,7 @@
 Assembles minimal real NES test ROMs against the actual lib/nes/sound/ sources
 and runs them in offscreen NTSC FCEUX to verify:
   - Standalone and mapped part headers, DMC selection, bounds and timing-only tracks.
+  - Runtime speed and groove switching, raw order speeds and track indices.
   - Step 3 note-cut invariants across both build configurations:
       (standard vs SOUND_TICK_BIAS groove)
     covering EC0, repeated cuts, portamento -> held EC4, intervening rows
@@ -1173,6 +1174,180 @@ emu.exit()
             raise RuntimeError(f"DMC handoff, timing or guard mismatch: {actual!r}")
 
 
+# A single player must switch timing in either direction without a rebuild.
+# Tracks 0, 2 and 4 stay in sync while speed commands come from different
+# channels. Decrease speed on the first channel so later tracks also advance
+# on that tick, then increase it on the last. Part 6 uses raw $FA order speeds.
+TIMING_HARNESS_ASM = r"""
+.include <common/ldc.h>
+.include <sound/sound.h>
+.include <sound/song-header.h>
+
+.dataseg
+ticks_left .byte
+.codeseg
+.public reset
+.public nmi
+.public irq
+.public song_table
+.public loaded
+.public tick_done
+.extrn clear_ram:proc
+.extrn sequencer_tick:proc
+
+reset:
+    sei
+    cld
+    ldx #$FF
+    txs
+    jsr clear_ram
+    jsr sound_init
+    lda #$10
+    jsr mixer_set_muted_channels
+    ldcay groove
+    jsr run_part
+    ldcay literal
+    jsr run_part
+    ldcay adjusted
+    jsr run_part
+    ldcay literal
+    jsr run_part
+    ldcay groove
+    jsr run_part
+    ldcay staggered
+    jsr run_part
+    lda #0
+    jsr mixer_set_muted_channels
+    ldcay null_kit
+    jsr run_part
+finished:
+    jmp finished
+run_part:
+    ldx #1
+    jsr start_song_header
+loaded:
+    lda #60
+    sta ticks_left
+  - jsr sequencer_tick
+tick_done:
+    dec ticks_left
+    bne -
+    rts
+nmi:
+irq:
+    rti
+
+song_table:
+.dw 0, literal
+groove:
+    emit_song_header body, kit, 0, SONG_GROOVE, 1
+literal:
+    emit_song_header body, kit, 0, 0, 1
+adjusted:
+    emit_song_header body, kit, 0, SONG_EXTRA_TICK, 1
+staggered:
+    emit_song_header orders, 0, 0, SONG_EXTRA_TICK | SONG_GROOVE, 0
+null_kit:
+    emit_song_header body, 0, 0, SONG_EXTRA_TICK, 0
+kit:
+.db $0F,$21,$40,0
+body:
+.db 0,5,$FF,2,5,$FF,4,5
+.dw 0,patterns
+.db 0,$FF,1,$FF,2,$FF
+patterns:
+.dw pulse,empty,drums
+pulse:
+.db 16,$30,$C4,$F3,$F2,3,$F3,0   ; compact then extended on rows 4 and 5
+drums:
+.db 16,$C0,$88,0,$F2,9,0,0       ; rows 6 and 7, each followed by sample 0
+orders:
+.db 0,5,4,5,8,5,12,5,16,5
+.dw 0,patterns
+.db $FA,2,1,$FF, $FA,3,1,$FF, $FA,4,1,$FF, $FA,5,1,$FF, $FA,6,1,$FF
+empty:
+.db 64,0,0,0,0,0,0,0,0
+.end
+"""
+
+
+def run_timing_suite(fceux_path: str) -> None:
+    with tempfile.TemporaryDirectory(prefix="runtime_timing_") as td:
+        info = build_test_rom(td, TIMING_HARNESS_ASM, [], "runtime_timing", dmc=True)
+        syms = info["syms"]
+        if info["stride"] != 13 or info["mixer_size"] != 121:
+            raise RuntimeError("Runtime timing must use the common 13-byte layout")
+        output = os.path.join(td, "timing.log")
+        lua = f"""
+local f = assert(io.open({output!r}, "w"))
+local part, tick = 0, 0
+local tracks, bias = {syms['tracks']}, {syms['tick_bias_pos']}
+memory.registerexec({syms['loaded']}, 1, function()
+  part, tick = part + 1, 0
+  for i = 0, 4 do
+    if memory.readbyte(bias + i) ~= 0 then f:write("stale groove position\\n") end
+    local t = tracks + 13 * i
+    if memory.readbyte(t + 2) ~= 255 then
+      f:write("start ", part, " ", i, " ", memory.readbyte(t), "\\n")
+    end
+  end
+end)
+memory.registerexec({syms['fetch_pattern_byte']}, 1, function()
+  if memory.getregister("x") ~= 13 * memory.readbyte({syms['track_index']}) then
+    f:write("incorrect logical track index\\n")
+  end
+end)
+memory.registerexec({syms['tick_done']}, 1, function()
+  for i = 0, 4 do
+    local t = tracks + 13 * i
+    if memory.readbyte(t + 2) ~= 255 then
+      f:write(part, " ", tick, " ", i, " ", memory.readbyte(t + 9), " ",
+              memory.readbyte(t + 1), " ", memory.readbyte(t), "\\n")
+    end
+  end
+  tick = tick + 1
+end)
+memory.registerwrite(0x4010, 6, function()
+  if part > 0 then f:write("unexpected sample write\\n") end
+end)
+emu.speedmode("maximum")
+for i = 1, 12 do
+  emu.frameadvance()
+  if part == 7 and tick == 60 then break end
+end
+f:close()
+emu.exit()
+"""
+        verify_sound.run_fceux(fceux_path, info["rom_path"], lua, timeout=30)
+        with open(output, encoding="ascii") as f:
+            actual = f.read().splitlines()
+
+        expected = []
+        for part, flags in enumerate((2, 0, 1, 0, 2, 3, 1), 1):
+            extra = flags & 1
+            channels = range(5) if part == 6 else (0, 2, 4)
+            frames = {}
+            for i in channels:
+                expected.append(f"start {part} {i} {5 + extra}")
+                frames[i] = []
+                # Derive intervals from the score, independently of the player.
+                for row in range(64):
+                    score = (5, 5, 5, 5, 4, 3, 8, 9)
+                    speed = i + 2 if part == 6 else score[min(row, 7)] + extra
+                    first = -1 if flags & 2 and row % 4 == 3 else 0
+                    for tick in range(first, speed):
+                        frames[i].append(f"{row} {tick & 255} {speed}")
+                    if len(frames[i]) >= 60:
+                        break
+            for frame in range(60):
+                expected.extend(f"{part} {frame} {i} {frames[i][frame]}" for i in channels)
+        for i, (want, got) in enumerate(zip(expected, actual)):
+            if got != want:
+                raise RuntimeError(f"Runtime timing event {i}: wanted {want!r}, got {got!r}")
+        if len(actual) != len(expected):
+            raise RuntimeError(f"Runtime timing: {len(actual)} events, expected {len(expected)}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run synthetic 6502/FCEUX effect unit tests")
     ap.add_argument("--fceux", default=verify_sound.DEFAULT_FCEUX)
@@ -1180,6 +1355,9 @@ def main() -> None:
 
     run_header_suite(args.fceux)
     print("PASS part headers and DMC handoffs")
+
+    run_timing_suite(args.fceux)
+    print("PASS runtime timing switches, muted fifth track and per-track groove")
 
     configs = [
         ("std-common", []),

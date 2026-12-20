@@ -2128,11 +2128,23 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
             raise RuntimeError(f"Incremental build not up-to-date in {proj}: rc={res.returncode}")
     report["incremental_noop"] = "ok"
 
-    # 4) Select an active code-changing engine flag (altering tonal.o and ROM output)
-    #    to verify dry-run/query safety, same-second switching, partial rebuilds, and retries.
+    # 4) Toggle a live header bit, including when a subset already uses literal
+    # speeds. The player code must remain identical for every timing policy.
     test_proj = "bob-omb-battlefield" if "bob-omb-battlefield" in projects else projects[0]
     pdir = os.path.join(root, "music", test_proj)
-    alt_flag_arg = "EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT"
+    original = xorobj2.resolve_project(pdir)
+    parts = xorobj2.check_song_headers(original, pdir)
+    timing = parts[0]["flags"]
+    if timing & 1:
+        alt_flag_arg, toggle_bit = "EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT", 1
+    elif timing & 2:
+        alt_flag_arg, toggle_bit = "SOUND_VARIANT_FLAGS=", 2
+    else:
+        alt_flag_arg, toggle_bit = "EXTRA_AFLAGS=-DSOUND_TICK_BIAS", 2
+    with open(original["rom_path"], "rb") as f:
+        expected_alt = bytearray(f.read())
+    for part in parts:
+        expected_alt[16 + part["address"] - original["prg_origin"] + 6] ^= toggle_bit
 
     # 4b) Dry-run (make -n) and query (make -q) with changed flags MUST NOT delete or modify any files!
     before_snap = _snapshot_dir(pdir)
@@ -2251,13 +2263,13 @@ def run_build_hygiene_test(root: str, projects: List[str]) -> dict:
     #    (a) same-second full switch + restore,
     #    (b) partial target (main.o) with alt flags followed by full build in same second,
     #    (c) failed build with alt flags followed by retry.
-    orig_rom_sha = xorobj2.resolve_project(pdir)["rom_sha256"]
+    orig_rom_sha = original["rom_sha256"]
     clean_alt_sha = build_project(
         root, test_proj, keep_includes=True, clean=True, jobs=4,
         extra_make_args=[alt_flag_arg],
     )["rom_sha256"]
-    if clean_alt_sha == orig_rom_sha:
-        raise RuntimeError(f"Clean alternate flag build ({alt_flag_arg}) unexpectedly matched default ROM!")
+    if clean_alt_sha != hashlib.sha256(expected_alt).hexdigest():
+        raise RuntimeError(f"{alt_flag_arg} must change exactly the timing bit in each part header")
 
     # (a) Same-second restore and flip
     info_restored = build_project(root, test_proj, keep_includes=True, clean=False, jobs=4)

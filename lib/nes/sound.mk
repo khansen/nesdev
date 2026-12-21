@@ -66,13 +66,28 @@ SOUND_FLAGGED_OBJS := $(OBJS)
 SOUND_XASM_KEY := $(XASM)$(if $(SONGTABLE_FLAGS), $(SONGTABLE_FLAGS))
 SOUND_FLAGS_KEY := flags:$(strip $(SOUND_XASM_KEY))
 SOUND_FLAGS_FILE := .sound_flags $(foreach f,$(SOUND_FLAGGED_OBJS) $(BINFILE),.$(f).flags .$(f).flags.tmp)
-SOUND_STAMP_CMD = @printf '%s\n' '$(SOUND_FLAGS_KEY)' > .$@.flags.tmp && mv -f .$@.flags.tmp .$@.flags
+# Only standalone ROMs own a boot delay. Track the setting on nmi.o and
+# the final ROM independently, even for a same-second partial rebuild.
+ifneq ($(strip $(BINFILE)),)
+ROM_START_DELAY ?= 30
+ifneq ($(words $(ROM_START_DELAY)),1)
+$(error ROM_START_DELAY must be a frame count from 0 to 255)
+endif
+ifeq ($(filter $(shell seq 0 255),$(ROM_START_DELAY)),)
+$(error ROM_START_DELAY must be a frame count from 0 to 255)
+endif
+ifneq ($(ROM_START_DELAY),0)
+ROM_DELAY_FLAG := -DROM_START_DELAY=$(ROM_START_DELAY)
+endif
+endif
+sound_flags_for = $(strip $(SOUND_FLAGS_KEY) $(if $(filter nmi.o $(BINFILE),$(1)),$(ROM_DELAY_FLAG)))
+SOUND_STAMP_CMD = @printf '%s\n' '$(call sound_flags_for,$@)' > .$@.flags.tmp && mv -f .$@.flags.tmp .$@.flags
 
 .PHONY: .sound_flags_force
 
 ifeq ($(filter clean clean-build,$(MAKECMDGOALS)),)
 define _SOUND_CHECK_OBJ_FLAGS
-ifneq ($$(strip $$(shell cat .$(1).flags 2>/dev/null)),$$(SOUND_FLAGS_KEY))
+ifneq ($$(strip $$(shell cat .$(1).flags 2>/dev/null)),$$(call sound_flags_for,$(1)))
 $(1): .sound_flags_force
 ifneq ($$(strip $$(BINFILE)),)
 $$(BINFILE): .sound_flags_force
@@ -82,7 +97,7 @@ endef
 $(foreach obj,$(SOUND_FLAGGED_OBJS),$(eval $(call _SOUND_CHECK_OBJ_FLAGS,$(obj))))
 
 ifneq ($(strip $(BINFILE)),)
-ifneq ($(strip $(shell cat .$(BINFILE).flags 2>/dev/null)),$(SOUND_FLAGS_KEY))
+ifneq ($(strip $(shell cat .$(BINFILE).flags 2>/dev/null)),$(call sound_flags_for,$(BINFILE)))
 $(BINFILE): .sound_flags_force
 endif
 endif

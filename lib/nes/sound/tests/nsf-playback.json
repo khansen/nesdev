@@ -18,9 +18,9 @@
     "play_writes_sha256": "4b197e14c0702b60a6477a7c644633c125736122f40b5276b4bfe8e870402cff"
   },
   "super-mario-land-ending": {
-    "dmc_events_sha256": "232fa6b16115b1c1a1ee206a519af7f5ac61bd290057e97f937cbc01c867a1f1",
+    "dmc_events_sha256": "f38fa549caf0fbb0d28123f1b80a8525c5327179e434b852b9d79d8de320e9f1",
     "dmc_starts": 216,
-    "play_calls": 5064,
-    "play_writes_sha256": "748037e68df3b76591744e261781252703c4b354e8bfa2974be7d6c4a5247cbf"
+    "play_calls": 5016,
+    "play_writes_sha256": "0840acb3c028eb5ed0c80ebc239373b226501037142aed931c25b259397b7393"
   }
 }

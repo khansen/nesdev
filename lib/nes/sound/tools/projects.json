@@ -358,7 +358,7 @@
       "controls": null,
       "note_callback": false,
       "uses_gfx_tools": false,
-      "nsf_only_target_plays": 5064
+      "nsf_only_target_plays": 5016
     },
     "candy-shop": {
       "rom": "CandyShop.nes",

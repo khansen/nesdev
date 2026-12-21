@@ -1403,6 +1403,62 @@ emu.exit()
     return results
 
 
+def check_rom_start_delay(root: str, fceux_path: str) -> None:
+    """Exercise the ROM clock and independent object/link stamps in a disposable demo."""
+    project = "mega-jean-trooper"
+    with tempfile.TemporaryDirectory(prefix="rom-delay-") as td:
+        demo = os.path.join(td, "music", project)
+        shutil.copytree(os.path.join(root, "lib"), os.path.join(td, "lib"))
+        shutil.copytree(os.path.join(root, "music", project), demo)
+
+        def make(*args, expected=0):
+            run = subprocess.run(["make", "-s", *args], cwd=demo, capture_output=True, text=True)
+            if run.returncode != expected:
+                raise RuntimeError(f"ROM delay build {args}: exit {run.returncode} {run.stderr}")
+
+        make("clean-build")
+        make("nsf")
+        for invalid in ("", "-1", "256", "1x", "1 2", "00", "01", "030"):
+            make(f"ROM_START_DELAY={invalid}", expected=2)
+        for delay in (30, 0, 1, 255):
+            flags = [] if delay == 30 else [f"ROM_START_DELAY={delay}"]
+            make(*flags, "nmi.o")
+            make(*flags, "-q", expected=1)
+            make(*flags)
+            make(*flags, "-q")
+            make(*flags, "-q", "nsf")
+            info = xorobj2.resolve_project(demo)
+            syms = info["syms"]
+            path = os.path.join(td, f"delay-{delay}")
+            # Count from the first loaded song. The boot NMI may be nested
+            # during graphics setup. Count controller polls as well as frames.
+            lua = f"""
+local frame, loaded, first, polls = 0, nil, nil, 0
+memory.registerexec({syms['start_song']}, 1, function() loaded=frame end)
+memory.registerexec({syms['read_joypad']}, 1, function()
+  if loaded then polls=polls+1 end
+end)
+memory.registerexec({syms['update_sound']}, 1, function()
+  if loaded and not first then first=frame end
+end)
+emu.speedmode("maximum")
+for n=1,320 do
+  frame=n
+  emu.frameadvance()
+  if first then break end
+end
+local f=assert(io.open({path!r}, "w"))
+if first then f:write(first-loaded-1, " ", polls-1) end
+f:close()
+emu.exit()
+"""
+            run_fceux(fceux_path, info["rom_path"], lua)
+            with open(path, encoding="ascii") as stream:
+                measured = stream.read()
+            if measured != f"{delay} {delay}":
+                raise RuntimeError(f"Expected {delay} boot frames and polls, observed {measured!r}")
+
+
 def run_controls_and_callbacks_test(
     root: str,
     projects: List[str],
@@ -1791,22 +1847,24 @@ def run_negative_controls(
                     )
         outcomes["unmutated_baseline_valid"] = {"verified": True, "project": proj}
 
-        # 1) One-frame shift (insert blank frame at frame 11, keeping full post-return tail)
+        # 1) Insert a silent frame after the first active tick, regardless
+        # of the ROM boot delay. Keep the full post-return tail.
         shifted = copy.deepcopy(orig_rows)
-        shifted.insert(10, {"frame": "11", "song": "1", "order_pos": "1", "row": "0", "tick": "1", "speed": "5", "ordered_writes": ""})
+        insert_frame = ref_entry["passes"][0]["first_frame"] + 1
+        shifted.insert(insert_frame - 1, dict(shifted[insert_frame - 2], ordered_writes=""))
         for i, r in enumerate(shifted):
             r["frame"] = str(i + 1)
         # Keep pass boundaries and dmc_events internally consistent with the shifted trace
         # so failure is specifically the ref-vs-cand 1-frame shift comparison diff.
         def _sync_shift(mdir, msum, ent):
-            if ent.get("wrap_or_return", 0) >= 11:
+            if ent.get("wrap_or_return", 0) >= insert_frame:
                 ent["wrap_or_return"] += 1
-            if ent.get("switch_1_to_2", 0) >= 11:
+            if ent.get("switch_1_to_2", 0) >= insert_frame:
                 ent["switch_1_to_2"] += 1
             for p in ent["passes"]:
-                if p["first_frame"] >= 11:
+                if p["first_frame"] >= insert_frame:
                     p["first_frame"] += 1
-                if p["last_frame"] >= 11:
+                if p["last_frame"] >= insert_frame:
                     p["last_frame"] += 1
                 p["frames"] = p["last_frame"] - p["first_frame"] + 1
             frames_1f = [
@@ -2872,6 +2930,9 @@ def cmd_test_mixer_reset(args: argparse.Namespace) -> None:
 
 def cmd_test_controls(args: argparse.Namespace) -> None:
     projects = _resolve_rom_projects(args.projects)
+    if "mega-jean-trooper" in projects:
+        check_rom_start_delay(args.root, args.fceux)
+        print("PASS ROM boot delay, controller polls and independent NSF builds (30/0/1/255)")
     res = run_controls_and_callbacks_test(args.root, projects, args.fceux)
     for p, r in res.items():
         extra = ""

@@ -89,8 +89,6 @@ song_chn0_ptn18:
 .db $10,$24,$55,$B0,$E4,$94,$27,$D5,$27,$E0,$B2,$24,$22,$10,$26,$15
 .db $B0,$E4,$94,$29,$D5,$29,$E0,$B2,$26,$11,$E4,$93,$2E,$D6,$2E,$11
 .db $D4,$2E,$D2,$2E,$01,$D0,$E0,$F3,$00,$00,$00
-song_chn0_ptn19:
-.db $04,$01,$D0,$F3
 song_chn1_ptn0:
 .db $40,$55,$B1,$22,$21,$22,$21,$55,$22,$1A,$1D,$22,$54,$22,$21,$22
 .db $45,$1A,$1D,$22,$35,$1D,$21,$BD,$26,$E4,$73,$F3,$D4,$E0,$B1,$1D
@@ -194,8 +192,6 @@ song_chn1_ptn20:
 .db $10,$27,$55,$B0,$E4,$94,$2C,$D5,$2C,$E0,$B2,$27,$26,$10,$29,$15
 .db $B0,$E4,$94,$2E,$D5,$2E,$E0,$B2,$29,$11,$E4,$93,$35,$D6,$35,$11
 .db $D4,$35,$D2,$35,$01,$D0,$E0,$F3,$00,$00,$00
-song_chn1_ptn21:
-.db $04,$01,$D0,$F3
 song_chn2_ptn0:
 .db $40,$51,$B4,$22,$F1,$F3,$B3,$22,$99,$B4,$1D,$F1,$F3,$1F,$F1,$F3
 .db $51,$22,$F1,$F3,$B3,$22,$99,$B4,$1D,$F1,$F3,$22,$F1,$F3,$51,$26
@@ -267,8 +263,6 @@ song_chn2_ptn14:
 .db $99,$20,$F1,$F3,$20,$F1,$F3,$99,$20,$F1,$F3,$20,$F1,$F3,$99,$22
 .db $F1,$F3,$22,$F1,$F3,$99,$22,$F1,$F3,$22,$F1,$F3,$01,$16,$00,$04
 .db $F1,$F3,$00,$00,$00
-song_chn2_ptn15:
-.db $04,$01,$D0,$F3
 song_chn3_ptn0:
 .db $40,$51,$B7,$03,$B5,$06,$06,$51,$B7,$0D,$B5,$06,$06,$55,$B7,$03
 .db $03,$B5,$06,$B7,$03,$51,$0D,$B5,$06,$06,$51,$B7,$03,$B5,$06,$06
@@ -339,8 +333,6 @@ song_chn3_ptn11:
 .db $1D,$D6,$F3,$D4,$F3,$D2,$F3,$B5,$1D,$1D,$FD,$BA,$00,$DE,$F3,$DC
 .db $F3,$DA,$F3,$D8,$F3,$D6,$F3,$D5,$F3,$55,$D4,$F3,$D3,$F3,$D2,$F3
 .db $D0,$F3,$00,$00,$00,$00
-song_chn3_ptn12:
-.db $04,$01,$D0,$F3
 song_chn4_ptn0:
 .db $40,$FF,$C7,$F3,$F3,$C2,$F3,$F3,$C7,$F3,$F3,$C2,$F3,$F3,$FF,$C7
 .db $F3,$F3,$C2,$F3,$F3,$C7,$F3,$F3,$C2,$F3,$F3,$FF,$C7,$F3,$F3,$C2
@@ -369,8 +361,6 @@ song_chn4_ptn3:
 .db $F3,$F3,$FF,$C7,$F3,$F3,$C2,$F3,$F3,$C7,$F3,$F3,$C2,$F3,$F3,$FF
 .db $C7,$F3,$F3,$C2,$F3,$F3,$C7,$F3,$F3,$C2,$F3,$F3,$FF,$C7,$F3,$F3
 .db $C2,$F3,$F3,$C7,$F3,$F3,$C2,$F3,$F3,$03,$C7,$F3,$F3,$00,$00,$00
-song_chn4_ptn4:
-.db $04,$03,$C7,$F3,$F3
 song_pattern_table:
 .dw song_chn0_ptn0
 .dw song_chn0_ptn1
@@ -391,7 +381,6 @@ song_pattern_table:
 .dw song_chn0_ptn16
 .dw song_chn0_ptn17
 .dw song_chn0_ptn18
-.dw song_chn0_ptn19
 .dw song_chn1_ptn0
 .dw song_chn1_ptn1
 .dw song_chn1_ptn2
@@ -413,7 +402,6 @@ song_pattern_table:
 .dw song_chn1_ptn18
 .dw song_chn1_ptn19
 .dw song_chn1_ptn20
-.dw song_chn1_ptn21
 .dw song_chn2_ptn0
 .dw song_chn2_ptn1
 .dw song_chn2_ptn2
@@ -429,7 +417,6 @@ song_pattern_table:
 .dw song_chn2_ptn12
 .dw song_chn2_ptn13
 .dw song_chn2_ptn14
-.dw song_chn2_ptn15
 .dw song_chn3_ptn0
 .dw song_chn3_ptn1
 .dw song_chn3_ptn2
@@ -442,31 +429,29 @@ song_pattern_table:
 .dw song_chn3_ptn9
 .dw song_chn3_ptn10
 .dw song_chn3_ptn11
-.dw song_chn3_ptn12
 .dw song_chn4_ptn0
 .dw song_chn4_ptn1
 .dw song_chn4_ptn2
 .dw song_chn4_ptn3
-.dw song_chn4_ptn4
 song_song:
 .db 0,7
-.db 31,7
-.db 62,7
-.db 93,7
-.db 124,7
+.db 30,7
+.db 60,7
+.db 90,7
+.db 120,7
 .dw song_instrument_table
 .dw song_pattern_table
-.db $13,$0A,$06,$07,$0B,$0C,$08,$08,$08,$09,$00,$01,$02,$03,$04,$05
-.db $0F,$0D,$0E,$0D,$10,$00,$01,$02,$03,$04,$05,$11,$12
+.db $0A,$06,$07,$0B,$0C,$08,$08,$08,$09,$00,$01,$02,$03,$04,$05,$0F
+.db $0D,$0E,$0D,$10,$00,$01,$02,$03,$04,$05,$11,$12
 .db $FE,0
-.db $29,$20,$1A,$1B,$21,$22,$1C,$1D,$1E,$1F,$14,$15,$16,$17,$18,$19
-.db $25,$23,$24,$23,$26,$14,$15,$16,$17,$18,$19,$27,$28
-.db $FE,31
-.db $39,$32,$2A,$2B,$2A,$2B,$2E,$2F,$30,$31,$2A,$2B,$2A,$2B,$2C,$2D
-.db $35,$33,$34,$33,$36,$2A,$2B,$2A,$2B,$2C,$2D,$37,$38
-.db $FE,62
-.db $46,$40,$3A,$3B,$3A,$3C,$3D,$3D,$3D,$3F,$3A,$3B,$3A,$3C,$3D,$3E
-.db $42,$41,$41,$41,$43,$3A,$3B,$3A,$3C,$3D,$3E,$44,$45
-.db $FE,93
-.db $4B,$48,$FB,$0E,$47,$FC,$49,$FB,$0B,$47,$FC,$4A
-.db $FE,124
+.db $1F,$19,$1A,$20,$21,$1B,$1C,$1D,$1E,$13,$14,$15,$16,$17,$18,$24
+.db $22,$23,$22,$25,$13,$14,$15,$16,$17,$18,$26,$27
+.db $FE,30
+.db $30,$28,$29,$28,$29,$2C,$2D,$2E,$2F,$28,$29,$28,$29,$2A,$2B,$33
+.db $31,$32,$31,$34,$28,$29,$28,$29,$2A,$2B,$35,$36
+.db $FE,60
+.db $3D,$37,$38,$37,$39,$3A,$3A,$3A,$3C,$37,$38,$37,$39,$3A,$3B,$3F
+.db $3E,$3E,$3E,$40,$37,$38,$37,$39,$3A,$3B,$41,$42
+.db $FE,90
+.db $44,$FB,$0E,$43,$FC,$45,$FB,$0B,$43,$FC,$46
+.db $FE,120

@@ -24,6 +24,7 @@ mapped_r6     .equ $F1
 mapped_r7     .equ $F2
 pad_last      .equ $F3
 buttons       .equ $F4
+gap_remaining .equ $F5
 redraw        .equ $F6
 source        .equ $F7
 text          .equ $F9
@@ -139,7 +140,19 @@ video_done:
     lda state
     cmp #PLAY
     bne nmi_done
+; Freeze the song clock during an automatic gap. Keep the volume and
+; mute indicators in sync with input for the next VBlank.
+.ifdef AUTO_GAP_FRAMES
+    lda gap_remaining
+    beq +
+    dec gap_remaining
+    jmp update_display
+  +
+.endif
     jsr music_frame
+.ifdef AUTO_GAP_FRAMES
+update_display:
+.endif
     jsr snapshot
     jsr visual_frame
 nmi_done:
@@ -274,6 +287,10 @@ finish_frame:
     lda mode
     cmp #SINGLE
     beq check_part
+.ifdef AUTO_GAP_FRAMES
+    lda #AUTO_GAP_FRAMES
+    sta gap_remaining
+.endif
     jsr following
 check_part:
     lda end_first

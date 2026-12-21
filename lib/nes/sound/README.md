@@ -5,6 +5,26 @@ fragment (`../sound.mk`), and its repeatable verification harness (`tools/`)
 for the 58 tracked NES music projects under `music/` (54 visual ROM+NSF demos
 and 4 standalone NSF-only pieces, totaling 60 internal song entries).
 
+## Standalone starts
+
+A visual demo waits 30 NTSC frames (about half a second) after its first
+song load. Use `make ROM_START_DELAY=0` for immediate playback or set
+`ROM_START_DELAY` before including `sound.mk` in the project Makefile.
+Use a decimal frame count from 0 to 255 without leading zeros.
+
+The ROM's NMI handler keeps the display and controller running while it
+defers the first music update. Reset starts the wait again. Loops,
+second parts and resume keep playing without a new wait. NSF playback and
+[the compilation](../../../music/nes-compilation/README.md) have their own
+drivers and never inherit this setting.
+
+Track lengths count active updates only. When removing an opening rest,
+check for volume, tempo and effect commands, including on the sample
+channel. Use `xm2nes --order-start` for a complete unused opening order.
+For a partial pattern, check all its uses before shortening it in the XM.
+Verify a second pass too. Super Castlevania IV and Fort Boyard need the
+opening tempo on their first musical row to recover from a slower ending.
+
 ## Public Caller Interface (`<sound/sound.h>`)
 
 - `sound_init`: one-time startup mixer initialization (master volume, tonal/envelope reset, `$4015 = $0F`)
@@ -225,9 +245,9 @@ the same sample addresses. The build tests check these linked ROM gaps.
 
 | ROM | Free before DMC | Free before vectors |
 | --- | ---: | ---: |
-| Dire, Dire Docks | 72 B | 67 B |
-| Bob-Omb Battlefield | 263 B | 61 B |
-| Mega Jean Trooper | No DMC | 56 B |
+| Dire, Dire Docks | 57 B | 67 B |
+| Bob-Omb Battlefield | 248 B | 61 B |
+| Mega Jean Trooper | No DMC | 49 B |
 
 ## Verification Harness
 

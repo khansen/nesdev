@@ -136,13 +136,20 @@ def main():
     parser.add_argument("--duration-report", action="store_true")
     parser.add_argument("overrides", nargs="*", metavar="NAME=value")
     args = parser.parse_args()
+    gap = os.environ.get("AUTO_GAP_FRAMES", "0")
+    # Match the decimal spellings accepted by ROM_START_DELAY in sound.mk.
+    if gap not in map(str, range(256)):
+        raise ValueError("AUTO_GAP_FRAMES must be 0..255 without leading zeros")
+    gap = int(gap)
     values = parse_overrides(args.overrides)
     sources = standalone.load(os.environ.get("SONGS", "").split())
     songs = [override(s, values) for s in sources]
     image = (OUT / IMAGE).read_bytes() if args.verify else packing.pack(songs)
     result = readback.verify(image, songs)
-    report = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("ascii")
-    expected, info = cartridge.build(image, result)
+    # A driver option, independent of the packed data and active song clocks.
+    manifest = dict(result, auto_gap_frames=gap)
+    report = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("ascii")
+    expected, info = cartridge.build(image, result, gap)
     rom = (OUT / cartridge.ROM).read_bytes() if args.verify else expected
     cartridge.verify(rom, expected, songs, result)
     if args.verify:
@@ -160,6 +167,7 @@ def main():
         size_report(result, info)
     if args.duration_report:
         duration_report(sources, songs, values)
+        print(f"Extra silence per automatic change: {gap} NTSC frames")
 
 
 if __name__ == "__main__":

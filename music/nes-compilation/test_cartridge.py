@@ -28,7 +28,8 @@ PILOTS = ("candy-shop", "live-and-learn", "fade-into-a-dark-nes", "sweet-child-o
 def compiled():
     report = json.loads((pack.OUT / pack.REPORT).read_text())
     rom = (pack.OUT / cartridge.ROM).read_bytes()
-    expected, info = cartridge.build((pack.OUT / pack.IMAGE).read_bytes(), report)
+    expected, info = cartridge.build((pack.OUT / pack.IMAGE).read_bytes(), report,
+                                     report["auto_gap_frames"])
     if rom != expected:
         raise ValueError("rebuild the cartridge before running playback tests")
     return rom, info, report
@@ -53,6 +54,7 @@ def album(rom, info, report, fceux):
     durations = [item["ticks"] for item in report["selections"]]
     total = sum(durations)
     lua = f"local durations={{{','.join(map(str, durations))}}}\nlocal limit={total}"
+    lua += f"\nlocal gap={report['auto_gap_frames']}"
     with tempfile.TemporaryDirectory(prefix="mmc3-album-") as tmp:
         lines = run_lua(Path(tmp), rom, info, "album.lua", lua, fceux,
                         timeout=max(300, total // 200))
@@ -289,6 +291,7 @@ def controls(rom, info, report, fceux):
         lua = f"""
 local durations = {{{",".join(str(e["ticks"]) for e in report["selections"])}}}
 local titles = {{{",".join(json.dumps(e['title']) for e in report["selections"])}}}
+local gap = {report["auto_gap_frames"]}
 local after_poll = {poll+start}
 local count, mode = {len(report["selections"])}, {mode}
 local medleys = {{{",".join(map(str, medleys))}}}

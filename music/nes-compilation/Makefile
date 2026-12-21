@@ -1,7 +1,9 @@
 include songs.mk
 
 PYTHON ?= python3
-export SONGS
+# Extra silent frames only when Album or Shuffle advances automatically.
+AUTO_GAP_FRAMES ?= 0
+export SONGS AUTO_GAP_FRAMES
 # Shells can discard environment keys containing hyphens. Pass each Make
 # assignment as one argument, escaping apostrophes inside single quotes.
 OVERRIDES := $(filter TITLE_% TICKS_% VISUALIZER_%,$(.VARIABLES))

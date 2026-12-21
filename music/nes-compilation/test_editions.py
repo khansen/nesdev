@@ -28,7 +28,10 @@ class Editions(Sandbox):
                     # Exercise the actual Album countdown without needing
                     # another full-length pass for every permutation.
                     limits = [f"TICKS_{s}={i+1}" for i, s in enumerate(group)]
-                    files = make(" ".join(group), *limits)
+                    # Exercise single-song wrap and shuffled/ordered transitions
+                    # at both ends of the supported automatic wait range.
+                    gap = 1 if group == ["help"] else 255 if group == ["deadlock", "satellite-one"] else 0
+                    files = make(" ".join(group), *limits, f"AUTO_GAP_FRAMES={gap}")
                     if group == pilot:
                         if original is None:
                             original = files
@@ -44,7 +47,7 @@ class Editions(Sandbox):
         with self.sandbox("help", "deadlock", "wishmaster") as (root, make):
             make("help deadlock wishmaster")
             (root / "music/wishmaster/Makefile").write_text("$(error broken input)\n")
-            make("help deadlock", "TICKS_help=1", "TICKS_deadlock=2", "verify-diff",
+            make("help deadlock", "TICKS_help=1", "TICKS_deadlock=2", "AUTO_GAP_FRAMES=30", "verify-diff",
                  expect=("PASS Album: 2 selections, 3 active ticks and wrap",))
             make("help deadlock wishmaster", error="wishmaster")
 

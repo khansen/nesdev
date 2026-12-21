@@ -9,6 +9,10 @@
 
 in_nmi .byte
 frame_count .byte
+.ifdef ROM_START_DELAY
+boot_elapsed .byte          ; zeroed on reset, never rearmed on a song change
+.extrn current_song:byte
+.endif
 
 .public frame_count
 
@@ -68,7 +72,22 @@ nmi:
 .endif
 
 .ifndef NO_SOUND
+; The first NMI runs before genesis loads the song. Count only frames
+; after loading, while the controller, graphics and program keep running.
+.ifdef ROM_START_DELAY
+    lda     current_song
+    beq     +
+    lda     boot_elapsed
+    cmp     #ROM_START_DELAY
+    bcs     +
+    inc     boot_elapsed
+    jmp     sound_done
+  +
+.endif
     jsr     update_sound
+.ifdef ROM_START_DELAY
+sound_done:
+.endif
 .endif
 
     jsr     __progbuf_exec

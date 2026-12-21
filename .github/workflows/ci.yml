@@ -75,11 +75,11 @@ jobs:
             --json-out "$RUNNER_TEMP/nesdev-ci/dmc-ranges.json"
       - name: Pack and read back the MMC3 catalog and subset builds
         run: |
-          make -C music/nes-compilation size-report | tee "$RUNNER_TEMP/nesdev-ci/banks.log"
-          make -C music/nes-compilation duration-report | tee "$RUNNER_TEMP/nesdev-ci/durations.log"
-          make -C music/nes-compilation test
-          make -C music/nes-compilation verify
-          cp music/nes-compilation/build/catalog.json "$RUNNER_TEMP/nesdev-ci/"
+          make -C music/mixcart size-report | tee "$RUNNER_TEMP/nesdev-ci/banks.log"
+          make -C music/mixcart duration-report | tee "$RUNNER_TEMP/nesdev-ci/durations.log"
+          make -C music/mixcart test
+          make -C music/mixcart verify
+          cp music/mixcart/build/catalog.json "$RUNNER_TEMP/nesdev-ci/"
       - name: Test effects, banked patterns, mixer reset and playback controls in FCEUX
         if: runner.os == 'Linux'
         env:
@@ -90,7 +90,7 @@ jobs:
             xvfb-run -a python3 -u "$tools/test_effects.py"
             xvfb-run -a python3 -u "$tools/test_pattern_banks.py"
             xvfb-run -a python3 -u games/tear-rescue/test_game.py
-            xvfb-run -a python3 -u music/nes-compilation/test_cartridge.py --limit 512 --negative-controls
+            xvfb-run -a python3 -u music/mixcart/test_cartridge.py --limit 512 --negative-controls
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-mixer-reset --root .
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-controls --root .
           } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/sound.log"
@@ -122,9 +122,9 @@ jobs:
           FCEUX: ${{ github.workspace }}/scripts/ci/fceux
           PYTHONUNBUFFERED: '1'
         run: |
-          xvfb-run -a make -C music/nes-compilation verify-diff \
+          xvfb-run -a make -C music/mixcart verify-diff \
             2>&1 | tee "$RUNNER_TEMP/nesdev-ci/compilation.log"
-          xvfb-run -a make -C music/nes-compilation test-editions \
+          xvfb-run -a make -C music/mixcart test-editions \
             2>&1 | tee "$RUNNER_TEMP/nesdev-ci/editions.log"
       - name: Upload logs
         if: ${{ !cancelled() }}

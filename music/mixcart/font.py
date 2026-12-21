@@ -1,5 +1,8 @@
 """Build NES planar tiles and the three static nametables."""
 
+# Keep the default independent of the build clock.
+DEFAULT_EDITION_DATE = "2026-12-21"
+
 # Fallback for extra printable ASCII characters, five columns each.
 ROWS = [
     "0000000000 00005f0000 0007000700 147f147f14 242a7f2a12 2313086462 3649552250 0000030000",
@@ -59,45 +62,41 @@ def chr_rom():
     tile(4, [0, 0, 0, 0, 0, 0, 126, 0], [0, 0, 0, 0, 0, 0, 126, 0])
     tile(5, [126] * 7 + [0])
     tile(6, bytes(8), [126] * 7 + [0])
-    tile(7, bytes(8), [102] * 7 + [0])
 
-    def art(index, width, height, pixel):
-        for y in range(0, height, 8):
-            for x in range(0, width, 8):
-                rows = [[pixel(x+i, y+j) for i in range(8)] for j in range(8)]
-                tile(index, *[[sum(((b >> plane) & 1) << (7-i) for i, b in enumerate(row))
-                               for row in rows] for plane in (0, 1)])
-                index += 1
+    # MIXCART in tiles 128..247. Each cell is a 3x3 pixel block.
+    wordmark = (
+        "###.....### ### ###...### ..###### ..####.. ######.. #########",
+        "####...#### ### ###...### .####### .######. #######. #########",
+        "#####.##### ### .###.###. ######## ######## ######## #########",
+        "########### ### .#######. ###..... ###..### ###..### ...###...",
+        "########### ### ..#####.. ###..... ###..### ###..### ...###...",
+        "###.###.### ### ...###... ###..... ######## ######## ...###...",
+        "###..#..### ### ...###... ###..... ######## #######. ...###...",
+        "###.....### ### ..#####.. ###..... ######## ######.. ...###...",
+        "###.....### ### .#######. ###..... ###..### ###.###. ...###...",
+        "###.....### ### .###.###. ######## ###..### ###..### ...###...",
+        "###.....### ### ###...### .####### ###..### ###..### ...###...",
+        "###.....### ### ###...### ..###### ###..### ###..### ...###...",
+    )
+
+    assert len(wordmark) == 12 and all(len(row) == 62 for row in wordmark)
 
     def logo(x, y):
-        ch = "NES MIXTAPE"[x // 16]
-        bits = pixels[16*ord(ch) + y//2]
-        return (1 if y < 8 else 2) if bits & (128 >> (x//2 % 8)) else 0
+        # Center the 186x36 lettering in a 192x40 tile area.
+        x, y = x - 3, y - 2
+        if 0 <= x < 186 and 0 <= y < 36 and wordmark[y//3][x//3] == "#":
+            return 1 if y < 18 else 2
+        return 0
 
-    def tape(x, y):
-        # Chrome shell, stripes, two spools and the lower cutout.
-        edge = min(x, 95-x)
-        if min(y, 47-y) + edge < 3:
-            return 0
-        if min(edge, y, 47-y) < 2:
-            return 1
-        if 5 <= y <= 34 and edge >= 5:
-            if 13 <= y <= 29 and edge >= 14:
-                radius = (edge-24)**2 + (y-21)**2
-                if radius <= 49:
-                    return 1 if radius >= 24 or radius <= 5 else 3
-                return 3 if 17 <= y <= 25 and edge > 33 else 0
-            return 2 if 9 <= y <= 30 else 1
-        if y >= 37 and edge > 22-(y-37)//3:
-            return 1 if y == 37 or (edge in (26, 34) and y in (42, 43)) else 0
-        return 3
-
-    art(128, 176, 16, logo)
-    art(172, 96, 48, tape)
+    for i in range(120):
+        y, x = divmod(i, 24)
+        rows = [[logo(x*8+u, y*8+v) for u in range(8)] for v in range(8)]
+        tile(128+i, *[[sum(((b >> plane) & 1) << (7-u) for u, b in enumerate(row))
+                       for row in rows] for plane in (0, 1)])
     return bytes(pixels)
 
 
-def screens():
+def screens(edition_date=DEFAULT_EDITION_DATE):
     """Three consecutive 1 KiB nametables, including their attribute tables."""
     def put(x, y, text):
         data = text.encode("ascii") if isinstance(text, str) else bytes(text)
@@ -110,20 +109,16 @@ def screens():
                 buf[960 + (y//4)*8+i] |= (palette * 5) << (4 if y & 2 else 0)
 
     root = buf = bytearray(1024)
-    ink(2, 6, 1)
-    ink(6, 14, 2)
-    ink(24, 28, 3)
-    for y in range(2):
-        put(5, 3+y, range(128+y*22, 150+y*22))
-    for y in range(6):
-        put(10, 7+y, range(172+y*12, 184+y*12))
-        for x, h in enumerate([1, 3, 2, 5, 4, 2, 3]):
-            if 5-h <= y < 5:
-                put(2+x, 7+y, [7])
-                put(29-x, 7+y, [7])
+    ink(4, 10, 1)
+    ink(12, 14, 2)
+    ink(26, 28, 3)
+    for y in range(5):
+        start = 128 + y * 24
+        put(4, 5+y, range(start, start + 24))
+    put(11, 12, edition_date)
     for i, text in enumerate(("ALBUM", "SHUFFLE", "SINGLES")):
         put(13, 16+3*i, text)
-    put(5, 26, "SELECT MOVE   A PLAY")
+    put(9, 26, "MADE IN NORWAY")
 
     singles = buf = bytearray(1024)
     ink(2, 4, 1)

@@ -33,7 +33,7 @@ def default_selection():
     return subprocess.check_output(
         ["make", "-s", "--no-print-directory", "-f", "-"],
         input="include songs.mk\nlist:\n\t@echo $(SONGS)\n",
-        cwd=ROOT / "music/nes-compilation", env=env, text=True,
+        cwd=ROOT / "music/mixcart", env=env, text=True,
     ).split()
 
 
@@ -247,10 +247,10 @@ class Sandbox(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copytree(ROOT / "lib", root / "lib")
-            for name in ["nes-compilation", *slugs]:
+            for name in ["mixcart", *slugs]:
                 shutil.copytree(ROOT / "music" / name, root / "music" / name,
                                 ignore=shutil.ignore_patterns("build", "__pycache__", "*.nsf", "*.o"))
-            directory = root / "music/nes-compilation"
+            directory = root / "music/mixcart"
             output = directory / "build"
 
             def files():
@@ -258,7 +258,8 @@ class Sandbox(unittest.TestCase):
 
             def make(slugs, *args, error=None, expect=()):
                 env = os.environ.copy()
-                for key in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES"):
+                for key in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES",
+                            "EDITION_DATE", "MIXCART_SETTINGS"):
                     env.pop(key, None)
                 before = files() if error else None
                 cmd = ["make", "SONGS=" + slugs, *args]
@@ -338,6 +339,45 @@ class Builds(Sandbox):
                 self.assertEqual(full - 60 - entry["ticks"], shortened.get(slug, 0))
         self.assertEqual(report["totals"]["ticks"], 749900)
 
+    def test_playlist_settings(self):
+        with self.sandbox("dire-dire-docks", "eh-eh") as (root, make):
+            settings = root / "overrides.mk"
+            settings.write_text("EDITION_DATE := 2027-01-15\nAUTO_GAP_FRAMES := 30\n"
+                                "TICKS_dire-dire-docks := 14160\nTITLE_eh-eh := Short title\n")
+            option = f"MIXCART_SETTINGS={settings}"
+            songs = "eh-eh dire-dire-docks"
+            files = make(songs, option, "duration-report")
+            report = json.loads(files[1])
+            self.assertEqual(report["edition_date"], "2027-01-15")
+            self.assertEqual(report["auto_gap_frames"], 30)
+            first, second = report["selections"]
+            self.assertEqual(first["title"], "Short title")
+            self.assertEqual(second["ticks"], 14160)
+            self.assertEqual(make(songs, option, "verify"), files)
+            custom = make(songs, option, "TICKS_dire-dire-docks=100")
+            self.assertEqual(json.loads(custom[1])["selections"][1]["ticks"], 100)
+            settings.unlink()
+            make(songs, option, error="overrides.mk")
+
+    def test_edition_date(self):
+        with self.sandbox("help") as (_, make):
+            original = make("help")
+            # Root nametable at $9000, row 12, column 11.
+            offset = 16 + 62*PAGE + 0x1000 + 12*32 + 11
+            self.assertEqual(original[2][offset:offset+10], cartridge.DEFAULT_EDITION_DATE.encode())
+            option = "EDITION_DATE=2028-02-29"
+            dated = make("help", option)
+            self.assertEqual(dated[0], original[0])
+            self.assertEqual(json.loads(dated[1])["edition_date"], "2028-02-29")
+            expected = bytearray(original[2])
+            expected[offset:offset+10] = b"2028-02-29"
+            self.assertEqual(dated[2], expected)
+            self.assertEqual(make("help", "verify", option), dated)
+            make("help", "verify", error="disagree")
+            for value in ("", "2026-02-29", "2026-13-01", "2026-1-01", "20261221", "2026-W52-1"):
+                make("help", f"EDITION_DATE={value}", error="EDITION_DATE")
+            self.assertEqual(make("help"), original)
+
     def test_automatic_gap(self):
         with self.sandbox("help") as (_, make):
             original = make("help", "AUTO_GAP_FRAMES=0")
@@ -355,7 +395,7 @@ class Builds(Sandbox):
 
     def test_hyphenated_overrides(self):
         with self.sandbox("eh-eh") as (root, make):
-            manifest = root / "music/nes-compilation/songs.mk"
+            manifest = root / "music/mixcart/songs.mk"
             with manifest.open("a") as f:
                 f.write("\nTITLE_eh-eh := From Songs Mk\nTICKS_eh-eh := 555\nVISUALIZER_eh-eh := 9\n")
             for shell in ("/bin/sh", "/bin/dash", "/bin/zsh"):
@@ -382,13 +422,13 @@ class Builds(Sandbox):
             for key in ("TICKS_deadlok", "TITLE_eh_eh", "VISUALIZER_no-such-project"):
                 with self.subTest(key=key):
                     make("help", key + "=42", error=key + ": unknown project")
-            with (root / "music/nes-compilation/songs.mk").open("a") as f:
+            with (root / "music/mixcart/songs.mk").open("a") as f:
                 f.write("\nTITLE_deadlok := Typo\n")
             make("help", "verify", error="TITLE_deadlok: unknown project")
 
     def test_make(self):
         with self.sandbox(*PILOT.split()) as (root, make):
-            directory = root / "music/nes-compilation"
+            directory = root / "music/mixcart"
             full = make(PILOT)
             manifest = json.loads(full[1])
             self.assertEqual(manifest["totals"]["ticks"], 50113)

@@ -111,6 +111,15 @@ end
 memory.registerexec(s.visual_frame,1,function()
     engine=memory.readbyterange(0,224)..memory.readbyterange(0x300,256)
 end)
+local function root_cursor(selected)
+    check(r(0x400)==0 and r(0x402)==selected,"main menu selection "..selected)
+    for i,label in ipairs({"ALBUM","SHUFFLE","SINGLES"}) do
+        local row=16+3*(i-1)
+        screen_text(13,row,label)
+        check(ppu.readbyte(0x2000+32*row+11)==(i-1==selected and 1 or 0),
+              "main menu cursor at "..label)
+    end
+end
 local function menu(n)
     press("start")
     check(r(0x400)==3 and r(0x407)==0,"pause menu option "..n)
@@ -136,12 +145,27 @@ for _,i in ipairs({1,2,4}) do
           and starts==0 and sample_active(),"glitch "..i)
 end
 w(0x4015,0) w(0x4010,0)
+root_cursor(0)
+screen_text(11,12,edition_date)
+screen_text(9,26,"MADE IN NORWAY")
+frames(5,{select=true})
+frames(1)
+root_cursor(1)
+check(clicks==1,"held Select repeated")
+press("select") root_cursor(2)
+press("select") root_cursor(0)
+press("down") root_cursor(1)
+press("up") root_cursor(0)
 frames(5,{up=true})
 frames(1)
-check(r(0x402)==2 and clicks==1,"held key or root wrap")
+root_cursor(2)
+check(clicks==6,"held Up repeated")
+press("down") root_cursor(0)
+press("up") root_cursor(2)
+local moves=clicks
 press("A")
 frames(2)
-check(r(0x400)==1 and r(0x403)==1 and clicks==1,"enter Singles")
+check(r(0x400)==1 and r(0x403)==1 and clicks==moves,"enter Singles")
 local pages=math.ceil(count/12)
 for p=1,pages do
     if pages>1 then screen_text(20,2,"PAGE "..p.."/"..pages)
@@ -242,7 +266,9 @@ check(r(0x400)==1 and r(0x403)==count,"quit to highlight")
 press("B")
 press("select")
 check(r(0x402)==0,"return to Album")
-press("A")
+-- Exercise both confirm buttons across the two power-on mapping runs.
+local confirm=mode==0 and "A" or "start"
+press(confirm)
 clock(3)
 local t=ticks
 frames(3)
@@ -300,7 +326,7 @@ menu(4)
 check(r(0x400)==0 and r(0x402)==0,"quit to root")
 press("down")
 local seed=(r(0x409)+1)%256  -- input increments entropy before seeding
-press("A")
+press(confirm)
 clock(300)
 local initial=r(0xEE)
 check(r(0x401)==1 and initial==r(0x480),"Shuffle start")

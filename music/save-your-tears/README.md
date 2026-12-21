@@ -1,7 +1,7 @@
 # Save Your Tears
 
 Run `make` here to build `SaveYourTears.nsf`. The remix is also in
-[NES Mixtape](../nes-compilation/) and is the level music in
+[Mixcart](../mixcart/) and is the level music in
 [Tear Rescue](../../games/tear-rescue/).
 
 Edit `song.xm` for the arrangement, `instruments.map` for the tracker

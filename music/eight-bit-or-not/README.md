@@ -2,7 +2,7 @@
 
 Run `make` here to build `8BitOrNot.nes`, or `make nsf` for `8BitOrNot.nsf`.
 Right, Left, Down and Up toggle pulse 1, pulse 2, triangle and noise in the
-demo. The song is also in [NES Mixtape](../nes-compilation/).
+demo. The song is also in [Mixcart](../mixcart/).
 
 ## Reconstruction
 
@@ -45,9 +45,9 @@ These include 13 places where the original
 cut pulse 1 immediately. Six of those also cut pulse 2. The current
 player honors `EC3` by cutting three ticks into the row.
 
-## Mixtape levels
+## Mixcart levels
 
-The demo, NSF and Mixtape share a louder mix. Both pulses peak at 12
+The demo, NSF and Mixcart share a louder mix. Both pulses peak at 12
 instead of 8. The swell still rises for 16 ticks, holds for 8 and decays
 to the same final level over 40 ticks. Noise attacks gain two volume
 steps and rejoin the original decay. The triangle keeps its own envelope.

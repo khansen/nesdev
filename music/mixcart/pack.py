@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import replace
+from datetime import date
 import fcntl
 import json
 import os
@@ -136,6 +137,13 @@ def main():
     parser.add_argument("--duration-report", action="store_true")
     parser.add_argument("overrides", nargs="*", metavar="NAME=value")
     args = parser.parse_args()
+    edition_date = os.environ.get("EDITION_DATE", cartridge.DEFAULT_EDITION_DATE)
+    try:
+        # Newer Python versions also accept compact dates and ISO week dates.
+        if date.fromisoformat(edition_date).isoformat() != edition_date:
+            raise ValueError
+    except ValueError:
+        raise ValueError("EDITION_DATE must be a valid date in YYYY-MM-DD format") from None
     gap = os.environ.get("AUTO_GAP_FRAMES", "0")
     # Match the decimal spellings accepted by ROM_START_DELAY in sound.mk.
     if gap not in map(str, range(256)):
@@ -146,10 +154,10 @@ def main():
     songs = [override(s, values) for s in sources]
     image = (OUT / IMAGE).read_bytes() if args.verify else packing.pack(songs)
     result = readback.verify(image, songs)
-    # A driver option, independent of the packed data and active song clocks.
-    manifest = dict(result, auto_gap_frames=gap)
+    # Driver options are independent of the packed data and active song clocks.
+    manifest = dict(result, auto_gap_frames=gap, edition_date=edition_date)
     report = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("ascii")
-    expected, info = cartridge.build(image, result, gap)
+    expected, info = cartridge.build(image, result, gap, edition_date)
     rom = (OUT / cartridge.ROM).read_bytes() if args.verify else expected
     cartridge.verify(rom, expected, songs, result)
     if args.verify:

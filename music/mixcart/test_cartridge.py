@@ -29,8 +29,10 @@ PILOTS = ("candy-shop", "live-and-learn", "fade-into-a-dark-nes", "sweet-child-o
 def compiled():
     report = json.loads((pack.OUT / pack.REPORT).read_text())
     rom = (pack.OUT / cartridge.ROM).read_bytes()
+    if "edition_date" not in report:
+        raise ValueError("rebuild the cartridge to record the edition date")
     expected, info = cartridge.build((pack.OUT / pack.IMAGE).read_bytes(), report,
-                                     report["auto_gap_frames"])
+                                     report["auto_gap_frames"], report["edition_date"])
     if rom != expected:
         raise ValueError("rebuild the cartridge before running playback tests")
     return rom, info, report
@@ -293,6 +295,7 @@ def controls(rom, info, report, fceux):
         lua = f"""
 local durations = {{{",".join(str(e["ticks"]) for e in report["selections"])}}}
 local titles = {{{",".join(json.dumps(e['title']) for e in report["selections"])}}}
+local edition_date = {json.dumps(report["edition_date"])}
 local gap = {report["auto_gap_frames"]}
 local after_poll = {poll+start}
 local count, mode = {len(report["selections"])}, {mode}

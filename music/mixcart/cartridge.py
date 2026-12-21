@@ -8,26 +8,26 @@ import subprocess
 import tempfile
 
 import readback
-from font import chr_rom, screens
+from font import DEFAULT_EDITION_DATE, chr_rom, screens
 from packing import CATALOG, PAGE, PRG_SIZE, SWITCHABLE
 from standalone import ROOT, xorobj2
 
 HERE = Path(__file__).resolve().parent
 LIB = ROOT / "lib/nes"
-ROM = "NesCompilation.nes"
+ROM = "Mixcart.nes"
 # Mapper 4, vertical mirroring, 32 * 16 KiB PRG, 1 * 8 KiB CHR.
 INES = b"NES\x1a\x20\x01\x41" + bytes(9)
 FIXED = SWITCHABLE * PAGE
 
 
-def link(menu, gap, patterns):
+def link(menu, gap, patterns, edition_date):
     """Link one CPU address space. Discard the two switchable windows."""
     with tempfile.TemporaryDirectory(prefix="mmc3-") as temp:
         work = Path(temp)
         shutil.copyfile(HERE / "link.s", work / "link.s")
         (work / "patterns.bin").write_bytes(patterns)
         (work / "menu.bin").write_bytes(menu)
-        templates = screens()
+        templates = screens(edition_date)
         (work / "screens.bin").write_bytes(templates)
         for kind, options in xorobj2.parse_link_script(work / "link.s"):
             if kind != "link":
@@ -69,7 +69,7 @@ def link(menu, gap, patterns):
     return data[:PAGE] + data[-PAGE:], info
 
 
-def build(image, report, gap=0):
+def build(image, report, gap=0, edition_date=DEFAULT_EDITION_DATE):
     if len(report["selections"]) > 99:
         raise ValueError("display supports up to 99 entries")
     tiles = chr_rom()
@@ -82,7 +82,7 @@ def build(image, report, gap=0):
                 raise ValueError(f"{song['slug']}: missing font glyph {char!r}")
     used = report["banks"][63]["used"]
     prefix = image[FIXED:FIXED + report["banks"][62]["used"]]
-    fixed, info = link(image[63*PAGE:63*PAGE+used], gap, prefix)
+    fixed, info = link(image[63*PAGE:63*PAGE+used], gap, prefix, edition_date)
     return INES + image[:FIXED] + fixed + tiles, info
 
 

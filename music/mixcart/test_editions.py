@@ -41,13 +41,14 @@ class Editions(Sandbox):
                     self.assertEqual([e["ticks"] for e in entries], list(range(1, len(group)+1)))
                     subprocess.run([sys.executable, "-B", "test_cartridge.py", "--projects", "all",
                                     "--limit", "64", "--album"],
-                                   cwd=root / "music/nes-compilation", check=True)
+                                   cwd=root / "music/mixcart", check=True)
 
     def test_omission(self):
         with self.sandbox("help", "deadlock", "wishmaster") as (root, make):
             make("help deadlock wishmaster")
             (root / "music/wishmaster/Makefile").write_text("$(error broken input)\n")
-            make("help deadlock", "TICKS_help=1", "TICKS_deadlock=2", "AUTO_GAP_FRAMES=30", "verify-diff",
+            make("help deadlock", "TICKS_help=1", "TICKS_deadlock=2", "AUTO_GAP_FRAMES=30",
+                 "EDITION_DATE=2028-02-29", "verify-diff",
                  expect=("PASS Album: 2 selections, 3 active ticks and wrap",))
             make("help deadlock wishmaster", error="wishmaster")
 

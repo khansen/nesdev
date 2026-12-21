@@ -17,6 +17,7 @@ from unittest.mock import patch
 import cartridge
 import pack
 import packing
+import standalone
 from packing import PAGE, PRG_SIZE
 from readback import Reader, verify
 from standalone import ROOT, check_envelope, check_orders, check_stream, load, projects
@@ -219,9 +220,61 @@ class Builds(Sandbox):
         with self.sandbox(*PILOT.split()) as (_, make):
             full = make(PILOT, "size-report", expect=("Bank 62 free", "Engine allocations"))
             self.assertEqual(make(PILOT, "duration-report",
-                                  expect=("Full passes 50543 ticks", "automatic 50303 ticks")), full)
+                                  expect=("Full passes 50543 ticks", "automatic 50113 ticks")), full)
             make("deadlock", "TICKS_deadlock=42", "duration-report",
                  expect=("deadlock (override)", "Full passes 9728 ticks", "automatic 42 ticks"))
+
+    def test_automatic_durations(self):
+        # Pin the silence removed beyond the usual 60-tick margin. A change
+        # to a first-pass length needs a fresh check of that song's ending.
+        shortened = {
+            "a-day-in-the-life": 85,
+            "candy-shop": 42,
+            "castlevania-the-adventure": 100,
+            "commando-rambo-combo": 164,
+            "countdown-to-extinction": 180,
+            "eh-eh": 70,
+            "everybodys-changing": 121,
+            "fort-boyard-mashup": 526,
+            "froeken-franzen": 390,
+            "game-of-thrones-mashup": 527,
+            "harder-better-faster-stronger": 100,
+            "help": 133,
+            "i-want-to-break-free": 40,
+            "inferiority-complex": 140,
+            "is-it-scary": 88,
+            "last-christmas": 53,
+            "legend-of-the-black-shawarma": 373,
+            "levva-livet": 265,
+            "libertango": 262,
+            "live-and-learn": 57,
+            "melting-pot-of-songs-2": 388,
+            "mr-brownstone": 176,
+            "pyt": 254,
+            "ripe-seeds-praying-hands": 327,
+            "road-to-confrontation": 136,
+            "smooth-criminal": 225,
+            "super-castlevania-iv-stage-2": 172,
+            "super-mario-land-world-1": 39,
+            "sweet-child-o-mine": 341,
+            "the-name-of-the-game": 413,
+            "the-ocean": 223,
+            "the-swing-of-things": 162,
+            "the-way-you-make-me-feel": 133,
+            "there-must-be-an-angel": 142,
+            "trojan-mashup": 97,
+            "wanna-be-startin-somethin": 84,
+        }
+        slugs = sorted(projects.ALL_PROJECTS)
+        with self.sandbox(*slugs) as (_, make):
+            report = json.loads(make(" ".join(slugs))[1])
+        clocks = {}
+        for entry in report["selections"]:
+            slug = entry["slug"]
+            with self.subTest(song=slug):
+                full = standalone.duration(slug, projects.get_project(slug), clocks)
+                self.assertEqual(full - 60 - entry["ticks"], shortened.get(slug, 0))
+        self.assertEqual(report["totals"]["ticks"], 720832)
 
     def test_automatic_gap(self):
         with self.sandbox("help") as (_, make):
@@ -276,7 +329,7 @@ class Builds(Sandbox):
             directory = root / "music/nes-compilation"
             full = make(PILOT)
             manifest = json.loads(full[1])
-            self.assertEqual(manifest["totals"]["ticks"], 50303)
+            self.assertEqual(manifest["totals"]["ticks"], 50113)
             self.assertEqual(manifest["totals"]["dmc_records"], 44)
             self.assertEqual([s["slug"] for s in manifest["selections"]], PILOT.split())
             smaller = PILOT.replace("deadlock ", "")

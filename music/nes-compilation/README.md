@@ -66,7 +66,7 @@ make -C music/nes-compilation verify SONGS='wishmaster deadlock live-and-learn h
 ```
 
 This example includes five parts, 438 pattern references, 44 DMC records
-and 50,543 first-pass ticks (50,303 active ticks in Album). To omit Deadlock, remove its slug and rerun the
+and 50,543 first-pass ticks (50,113 active ticks in Album). To omit Deadlock, remove its slug and rerun the
 build. No clean step is necessary. The PRG size stays fixed even for one song.
 
 ### Automatic pauses
@@ -103,14 +103,26 @@ Settings for registered songs outside the selection have no effect.
 | `TICKS_deadlock` | 9,668 ticks | 1–65,535 |
 | `VISUALIZER_deadlock` | Generic display | 0–255 |
 
-The default advance point is 60 active ticks before the measured loop.
+Without an override, Album and Shuffle advance 60 active ticks before the measured loop.
 The packer sums the recorded part lengths for ROM projects and subtracts
 the verification tail of 120 ticks for NSF-only projects before applying
 the margin. A `TICKS_<slug>` override gives the exact number of active ticks
 for the whole arrangement. It replaces the default, including its margin.
 For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
-The full selection has 731,340 first-pass ticks and 727,860 automatic-mode
-ticks. Menus, pauses and selection changes do not consume playback time.
+
+The [manifest](songs.mk) advances 36 songs earlier to shorten long quiet
+endings. Each keeps at least 30 quiet ticks (about half a second) after
+the fade. The other 22 songs keep the usual advance point, including seven
+that are still playing when the song changes. Singles and standalone loops
+ignore these overrides. The full selection has 731,340 first-pass ticks
+and 720,832 active ticks in Album or Shuffle. Menus, pauses and switches
+do not consume playback ticks.
+
+After editing a song, check its full pass and margin with `make duration-report`.
+The cutoffs are absolute. If a fade or loop point moves, check the ending
+again before updating `songs.mk` and the expected trim in `test_pack.py`.
+For WAV measurements, set all five FCEUX channel gains to 256. At 255,
+integer scaling can silence the quietest pulse and noise notes.
 
 The Singles cursor and its adjacent space use two of the 28 safe columns. Eight display
 names in `songs.mk` are shortened to fit. The cartridge displays capitals.

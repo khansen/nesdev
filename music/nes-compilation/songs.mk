@@ -68,3 +68,43 @@ TITLE_pyt := PYT (Pretty Young Thing)
 TITLE_super-castlevania-iv-stage-2 := Super Castlevania IV St. 2
 TITLE_super-mario-vs-lady-madonna := Mario vs Lady Madonna
 TITLE_wanna-be-startin-somethin := Wanna Be Startin' Somethin
+
+# Album and Shuffle advance points in active ticks. Each leaves at least
+# 30 quiet ticks after the fade. Recheck the ending when a song changes.
+# Other arrangements use the normal 60-tick margin before the loop.
+TICKS_a-day-in-the-life := 11939
+TICKS_candy-shop := 14106
+TICKS_castlevania-the-adventure := 17272
+TICKS_commando-rambo-combo := 8864
+TICKS_countdown-to-extinction := 13200
+TICKS_eh-eh := 8830
+TICKS_everybodys-changing := 11359
+TICKS_fort-boyard-mashup := 13586
+TICKS_froeken-franzen := 12750
+TICKS_game-of-thrones-mashup := 14721
+TICKS_harder-better-faster-stronger := 12160
+TICKS_help := 9897
+TICKS_i-want-to-break-free := 10894
+TICKS_inferiority-complex := 12680
+TICKS_is-it-scary := 16924
+TICKS_last-christmas := 10603
+TICKS_legend-of-the-black-shawarma := 23471
+TICKS_levva-livet := 12347
+TICKS_libertango := 15422
+TICKS_live-and-learn := 14751
+TICKS_melting-pot-of-songs-2 := 12368
+TICKS_mr-brownstone := 12708
+TICKS_pyt := 13462
+TICKS_ripe-seeds-praying-hands := 8909
+TICKS_road-to-confrontation := 5948
+TICKS_smooth-criminal := 14541
+TICKS_super-castlevania-iv-stage-2 := 11262
+TICKS_super-mario-land-world-1 := 11741
+TICKS_sweet-child-o-mine := 16735
+TICKS_the-name-of-the-game := 12741
+TICKS_the-ocean := 11777
+TICKS_the-swing-of-things := 15402
+TICKS_the-way-you-make-me-feel := 16497
+TICKS_there-must-be-an-angel := 12046
+TICKS_trojan-mashup := 14054
+TICKS_wanna-be-startin-somethin := 21192

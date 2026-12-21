@@ -28,8 +28,7 @@ PILOT = "wishmaster deadlock live-and-learn help"
 class Catalog(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # The standalone Moon Magic demo currently needs a smaller edition.
-        cls.songs = load(sorted(set(projects.ALL_PROJECTS) - {"moon-magic"}))
+        cls.songs = load(sorted(projects.ALL_PROJECTS))
         cls.lookup = {s.slug: s for s in cls.songs}
         cls.image = packing.pack(cls.songs)
         cls.report = verify(cls.image, cls.songs)
@@ -38,18 +37,19 @@ class Catalog(unittest.TestCase):
         self.assertEqual(len(self.image), PRG_SIZE)
         totals = self.report["totals"]
         self.assertEqual((totals["selections"], totals["parts"], totals["ticks"]),
-                         (60, 62, 753312))
+                         (61, 63, 756960))
         self.assertEqual((totals["patterns"], totals["unique_patterns"], totals["fixups"]),
-                         (5140, 4890, 6081))
-        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (655, 63))
+                         (5182, 4929, 6134))
+        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (697, 68))
         self.assertEqual(totals["resident_bytes"] + totals["pattern_bytes"] + totals["free"],
-                         62 * PAGE)
+                         62 * PAGE + totals["fixed_pattern_bytes"])
         self.assertEqual(self.lookup["wishmaster"].end_orders, (45, 39))
         self.assertEqual(self.lookup["mega-jean-trooper"].end_orders, (42, 34))
         self.assertEqual(self.lookup["inferiority-complex"].ticks, 12880)
         self.assertEqual(self.lookup["melting-pot-of-songs"].ticks, 8960)
         self.assertEqual(self.lookup["save-your-tears"].ticks, 14336)
         self.assertEqual(self.lookup["eight-bit-or-not"].ticks, 7636)
+        self.assertEqual(self.lookup["moon-magic"].ticks, 3648)
         print("Full selection", self.report["sha256"], totals, flush=True)
 
     def test_cartridge(self):
@@ -67,6 +67,32 @@ class Catalog(unittest.TestCase):
                 changed[pos] ^= 1
                 self.assertRaises(ValueError, cartridge.verify, bytes(changed), rom, songs, report)
         self.assertTrue(all(n >= 0 for n in info["free"]))
+
+    def test_fixed_bank_patterns(self):
+        # The full edition needs both pages. Corrupt actual pattern bytes
+        # in each linked page, including the one following the menu.
+        songs = [replace(song, title=f"Track {i}") for i, song in enumerate(self.songs)]
+        image = packing.pack(songs)
+        report = verify(image, songs)
+        rom, _ = cartridge.build(image, report)
+        for bank in (62, 63):
+            with self.subTest(bank=bank):
+                ranges = report["banks"][bank]["ranges"]
+                first = next(r for r in ranges if r["kind"] == "pattern")
+                offset = bank * PAGE + first["offset"]
+                bad = bytearray(rom)
+                bad[len(cartridge.INES) + offset] ^= 1
+                # Pass the damaged ROM as both arguments to exercise readback
+                # independently of the final full-image comparison.
+                with self.assertRaisesRegex(ValueError, "pattern .* has changed"):
+                    cartridge.verify(bytes(bad), bytes(bad), songs, report)
+        self.assertTrue(all(e["bank"] < 62 for e in report["selections"]))
+
+        smaller = [s for s in self.songs if s.slug != "moon-magic"]
+        report = verify(packing.pack(smaller), smaller)
+        self.assertNotIn("fixed_pattern_bytes", report["totals"])
+        self.assertEqual(report["banks"][62]["used"], 0)
+        self.assertFalse(any(r["kind"] == "pattern" for r in report["banks"][63]["ranges"]))
 
     def test_title_tiles(self):
         tiles = cartridge.chr_rom()
@@ -145,7 +171,7 @@ class Catalog(unittest.TestCase):
                     verify(bytes(image), self.songs)
         self.assertRaises(ValueError, verify, self.image[:-1], self.songs)
         image = bytearray(self.image)
-        image[61 * PAGE + PAGE - 1] = 1
+        image[-1] = 1
         self.assertRaises(ValueError, verify, bytes(image), self.songs)
 
     def test_crossing_and_invalid_addresses(self):
@@ -269,7 +295,7 @@ class Builds(Sandbox):
             "trojan-mashup": 97,
             "wanna-be-startin-somethin": 84,
         }
-        slugs = sorted(set(projects.ALL_PROJECTS) - {"moon-magic"})
+        slugs = sorted(projects.ALL_PROJECTS)
         with self.sandbox(*slugs) as (_, make):
             report = json.loads(make(" ".join(slugs))[1])
         clocks = {}
@@ -278,7 +304,7 @@ class Builds(Sandbox):
             with self.subTest(song=slug):
                 full = standalone.duration(slug, projects.get_project(slug), clocks)
                 self.assertEqual(full - 60 - entry["ticks"], shortened.get(slug, 0))
-        self.assertEqual(report["totals"]["ticks"], 742532)
+        self.assertEqual(report["totals"]["ticks"], 746120)
 
     def test_automatic_gap(self):
         with self.sandbox("help") as (_, make):

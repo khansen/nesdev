@@ -40,7 +40,7 @@ memory.registerwrite(0x8000,2,function(addr,size,v)
     if mapper<8 then
         check(selected==mapper and v==reset_banks[mapper+1] and not nmi,"power-on banks")
     else
-        check(nmi and v<62 and (selected==6 or selected==7), "mapper ownership")
+        check(nmi and ((selected==6 and v<62) or (selected==7 and v<64)), "mapper ownership")
         if selected==6 then
             check(not active and r(0xEE)==choice and v==bank, "R6 changed while playing")
         else
@@ -96,7 +96,7 @@ if wrong_bank then
     memory.registerexec(after_read-2,1,function()
         if not wrong_bank then return end
         local offset=r(zp)+256*r(zp+1)+reg("y")-0xA000
-        for b=0,61 do
+        for b=0,63 do
             if byte(b,offset)~=byte(r7,offset) then
                 w(0x8000,0x47)
                 w(0x8001,b)

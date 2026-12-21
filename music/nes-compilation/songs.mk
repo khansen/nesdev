@@ -33,6 +33,7 @@ SONGS := a-day-in-the-life \
     melting-pot-of-songs \
     melting-pot-of-songs-2 \
     merry-xmas-everybody \
+    moon-magic \
     mr-brownstone \
     onward-ride \
     puppies-are-forever \

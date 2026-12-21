@@ -53,7 +53,7 @@ make -C music/nes-compilation test
 ```
 
 Edit [songs.mk](songs.mk) to choose the default album order. The initial list
-includes 60 projects sorted by slug. Adding a standalone project to the
+includes all 61 projects sorted by slug. Adding a standalone project to the
 [registry](../../lib/nes/sound/tools/projects.json) makes it eligible without
 changing that list. Each slug selects one entire arrangement, including both
 parts of a medley. The five NSF-only projects are also eligible.
@@ -120,10 +120,10 @@ The [manifest](songs.mk) advances 37 songs earlier to shorten long quiet
 endings. The target is 30 quiet ticks (about half a second) after the
 fade. Two songs keep their original advance points despite longer audible
 fades after rebalancing. Eh, Eh has 14 quiet ticks and Libertango has 26.
-The other 23 songs use the default margin, including songs that are
+The other 24 songs use the default margin, including songs that are
 still playing when the song changes. Singles and standalone loops
-ignore these overrides. The full selection has 753,312 first-pass ticks
-and 742,532 active ticks in Album or Shuffle. Menus, pauses and switches
+ignore these overrides. The full selection has 756,960 first-pass ticks
+and 746,120 active ticks in Album or Shuffle. Menus, pauses and switches
 do not consume playback ticks.
 
 After editing a song, check its full pass and margin with `make duration-report`.
@@ -182,8 +182,8 @@ changes R7 as the sequencer requests a different pattern.
 | --- | --- |
 | R6 at `$C000–$DFFF` | 64-byte-aligned samples, DMC tables, resident song bytes, parallel pattern bank arrays and one [shared header](../../lib/nes/sound/README.md#part-headers) per part |
 | R7 at `$A000–$BFFF` | Complete byte-identical pattern streams |
-| Fixed bank 62 at `$8000` | Shared player, tables and screen templates |
-| Fixed bank 63 at `$E000` | Catalog at offset 0 followed by mapper, transport, display and vectors |
+| Fixed bank 62 at `$8000` | Optional patterns, shared player, tables and screen templates |
+| Fixed bank 63 at `$E000` | Catalog at offset 0, optional patterns, mapper, transport, display and vectors |
 
 The catalog begins with the one-byte selection count, followed by one 12-byte
 record per selection and then NUL-terminated ASCII titles. For a zero-based
@@ -205,6 +205,18 @@ R6 bank stores equal sample bytes once. The packer changes only the sample
 address register in each four-byte record. It places equal pattern bytes once
 across the entire selection and retries with larger patterns first or other
 R6 groupings if needed.
+
+If the music exceeds 62 banks, R7 can map pages 62 and 63 at `$A000`
+while their usual fixed windows stay in place. The packer can use up to
+`$500` bytes at the start of page 62 and the space between the end of
+the titles and offset `$1400` in page 63. The linker checks that the
+engine still ends before the screens at `$9000` and the player ends
+before the vectors at `$FFFA`. DMC samples stay in R6 on pages 0–61.
+
+The 61-song build places 4,193 pattern bytes in these two pages.
+`fixed_pattern_bytes` in the report counts this portion of `pattern_bytes`
+when used. The report's `free` total covers pages 0–61. Use `make size-report`
+for the remaining space in the linked cartridge.
 
 [Readback](readback.py) uses the emitted bank numbers and CPU addresses to
 fetch complete DMC ranges and reconstruct every standalone song object.

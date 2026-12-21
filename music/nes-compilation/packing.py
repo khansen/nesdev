@@ -14,6 +14,11 @@ PRG_SIZE = 64 * PAGE
 R6 = 0xC000
 R7 = 0xA000
 CATALOG = 0xE000
+# MMC3 R7 can also expose pages 62 and 63 at $A000. On overflow,
+# put streams before the engine ($8000) or between the menu and player
+# ($E000). The fixed linker checks actual room for code and vectors.
+ENGINE_PREFIX = 0x500
+MENU_LIMIT = 0x1400
 # R6, header 1, header 2, end orders, title, first-pass ticks, visualizer
 ENTRY = struct.Struct("<BHHBBHHB")
 
@@ -113,25 +118,31 @@ def placement(songs):
         if not 0 < len(stream) <= PAGE:
             raise ValueError(f"pattern of {len(stream)} bytes cannot fit one {PAGE}-byte R7 bank")
     pattern_size = sum(map(len, patterns))
+    menu = 1 + sum(ENTRY.size + len(s.title.encode("ascii")) + 1 for s in songs)
     for groups, used in group_songs(songs, SWITCHABLE * PAGE - pattern_size):
         needed = sum(used) + pattern_size
-        if needed > SWITCHABLE * PAGE:
+        limit = SWITCHABLE * PAGE + ENGINE_PREFIX + max(0, MENU_LIMIT - menu)
+        if needed > limit:
             raise ValueError(f"catalog overflow: best R6 placement uses {sum(used)} bytes "
-                             f"plus {pattern_size} pattern bytes, limit {SWITCHABLE * PAGE}")
+                             f"plus {pattern_size} pattern bytes, limit {limit}")
         if len(groups) > SWITCHABLE:
             continue
         for order in (patterns, sorted(patterns, key=len, reverse=True)):
             ends = used + [0] * (SWITCHABLE - len(used))
+            limits = [PAGE] * SWITCHABLE
+            if needed > SWITCHABLE * PAGE:
+                ends.extend((0, menu))
+                limits.extend((ENGINE_PREFIX, MENU_LIMIT))
             locations = {}
             for stream in order:
-                bank = next((i for i, pos in enumerate(ends) if pos + len(stream) <= PAGE), None)
+                bank = next((i for i, pos in enumerate(ends) if pos + len(stream) <= limits[i]), None)
                 if bank is None:
                     break
                 locations[stream] = (bank, ends[bank])
                 ends[bank] += len(stream)
             else:
                 return groups, locations
-    raise ValueError(f"cannot fit complete streams into {SWITCHABLE} banks of {PAGE} bytes")
+    raise ValueError("cannot fit complete streams into available R7 space")
 
 
 def relocate(part, base, table, count, locations):

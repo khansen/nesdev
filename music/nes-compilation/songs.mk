@@ -40,6 +40,7 @@ SONGS := a-day-in-the-life \
     road-to-confrontation \
     satellite-one \
     save-all-your-kisses \
+    save-your-tears \
     smooth-criminal \
     somebody \
     super-castlevania-iv-stage-2 \

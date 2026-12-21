@@ -54,6 +54,10 @@ jobs:
             done
             git diff --exit-code -- 'music/*/song*.inc'
           } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/songs.log"
+      - name: Build Tear Rescue and check the game cues
+        run: |
+          make -B -C games/tear-rescue -j4
+          git diff --exit-code -- 'games/tear-rescue/*.inc' music/save-your-tears/song.inc
       - name: Test DMC sample boundaries and relocation
         run: python3 lib/nes/sound/tools/test_dmc.py
       - name: Build all ROMs and check incremental and parallel builds
@@ -85,11 +89,12 @@ jobs:
           {
             xvfb-run -a python3 -u "$tools/test_effects.py"
             xvfb-run -a python3 -u "$tools/test_pattern_banks.py"
+            xvfb-run -a python3 -u games/tear-rescue/test_game.py
             xvfb-run -a python3 -u music/nes-compilation/test_cartridge.py --limit 512 --negative-controls
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-mixer-reset --root .
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-controls --root .
           } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/sound.log"
-      - name: Compare playback of all 54 ROMs and 58 NSFs with the approved traces
+      - name: Compare playback of all 54 ROMs and 59 NSFs with the approved traces
         if: runner.os == 'Linux'
         env:
           FCEUX: ${{ github.workspace }}/scripts/ci/fceux

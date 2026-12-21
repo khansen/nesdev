@@ -1142,6 +1142,22 @@
       "controls": null,
       "note_callback": true,
       "uses_gfx_tools": false
+    },
+    "save-your-tears": {
+      "rom": null,
+      "nsf": "SaveYourTears.nsf",
+      "title": "Save Your Tears",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": false,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 14456
     }
   }
 }

@@ -14,7 +14,7 @@ class Editions(Sandbox):
         slugs = sorted(projects.ALL_PROJECTS)
         pilot = PILOT.split()
         no_dmc = [s for s in slugs if projects.get_project(s).get("dmc_base") is None]
-        self.assertEqual(len(no_dmc), 11)
+        self.assertEqual(len(no_dmc), 12)
         editions = [
             pilot, pilot[::-1], pilot, ["wishmaster"], ["help"],
             ["deadlock", "satellite-one"], ["deadlock"], no_dmc,

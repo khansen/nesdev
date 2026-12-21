@@ -16,10 +16,10 @@ unpack() {
 }
 
 # Use the release's generated parser and scanner, as in nesrev.
-version=2.1.0
+version=2.1.1
 unpack xorcyst \
     "https://github.com/khansen/xorcyst/releases/download/v$version/xorcyst-$version.tar.gz" \
-    5a5c4ab6f7a25e729c0c4c552899b3d46a3a779fe85f23f677fc269b03c5c2aa
+    7c3677b8ccd63e75162eafe171dc443ac7baecd3ef20ce151ab80abcf00c9c93
 (
     cd "$root/xorcyst"
     ./configure --disable-maintainer-mode --prefix="$prefix" \

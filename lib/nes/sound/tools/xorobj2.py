@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse XORcyst 2.1.0 XOROBJ2 object files and link.s scripts to resolve
+"""Parse XORcyst 2.1.1 XOROBJ2 object files and link.s scripts to resolve
 exact RAM and ROM symbol addresses, object spans, pad gaps, vectors, and
 DMC sample tables directly from linked build outputs."""
 

@@ -1229,6 +1229,21 @@
       "note_callback": false,
       "uses_gfx_tools": false,
       "nsf_only_target_plays": 5496
+    },
+    "my-baby-just-cares-for-wii": {
+      "rom": "MyBabyJustCaresForWii.nes",
+      "nsf": "MyBabyJustCaresForWii.nsf",
+      "title": "My Baby Just Cares for Wii",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": null,
+      "has_dmc_starts": false,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
     }
   }
 }

@@ -62,6 +62,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual(self.lookup["save-your-tears"].ticks, 14336)
         self.assertEqual(self.lookup["eight-bit-or-not"].ticks, 7636)
         self.assertEqual(self.lookup["moon-magic"].ticks, 3648)
+        self.assertEqual(self.lookup["my-baby-just-cares-for-wii"].ticks, 11200)
         print("Full selection", self.report["sha256"], totals, flush=True)
 
     def test_cartridge(self):

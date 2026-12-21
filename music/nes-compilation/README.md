@@ -41,7 +41,7 @@ waits for the next authored hit.
 
 ## Build an edition
 
-Use GNU Make, Python 3.9 or newer, XORcyst 2.1.0 and the same `xm2nes` as the
+Use GNU Make, Python 3.9 or newer, XORcyst 2.1.1 and the same `xm2nes` as the
 [standalone projects](../../README.md). Run these commands from the repository root.
 
 ```sh

@@ -256,7 +256,7 @@ example under `../nesdev-worktrees/evidence/`).
 
 ### Prerequisites
 
-- XORcyst 2.1.0 (`xasm`, `xlnk`) on `PATH`
+- XORcyst 2.1.1 (`xasm`, `xlnk`) on `PATH`
 - `xm2nes` 6.0.1 on `PATH`
 - `packchr` and `packnam` on `PATH` (for `music/is-it-scary`)
 - WAV-enabled FCEUX (configured via `--fceux` or `FCEUX` environment variable; falls back to `~/dev/gb-nes-local/fceux/build/src/fceux.app/Contents/MacOS/fceux` or `fceux` on `PATH`)

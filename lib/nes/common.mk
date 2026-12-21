@@ -55,7 +55,7 @@ joypad.o: $(SHARED_COMMON_DIR)/joypad.asm $(SHARED_COMMON_DIR)/joypad.h
 	$(SOUND_STAMP_CMD)
 
 nmi.o: $(SHARED_COMMON_DIR)/nmi.asm $(SHARED_COMMON_DIR)/joypad.h $(SHARED_COMMON_DIR)/ppu.h $(SHARED_COMMON_DIR)/sprite.h
-	$(XASM) $< -o $@
+	$(XASM) $(ROM_DELAY_FLAG) $< -o $@
 	$(SOUND_STAMP_CMD)
 
 palette.o: $(SHARED_COMMON_DIR)/palette.asm $(SHARED_COMMON_DIR)/ptr.h

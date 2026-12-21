@@ -27,7 +27,7 @@ def resident_size(song):
         len(p.resident) + len(p.patterns) + HEADER.size for p in song.parts)
 
 
-def group_songs(songs):
+def group_songs(songs, capacity):
     """Prefer a page with the same kit, then the smallest remaining gap."""
     sizes = {s.slug: resident_size(s) for s in songs}
     kits = {s.slug: {r.payload for r in s.samples} for s in songs}
@@ -69,6 +69,38 @@ def group_songs(songs):
                 seen[bank].update(kits[k])
                 used[bank] = PAGE - gap
         choices.setdefault(tuple(used), groups)
+    # Leave existing editions alone if they fit. Large kits can crowd out
+    # songs sharing smaller samples in the size-first pass. On overflow,
+    # merge the pair saving the most duplicate sample bytes that fits one
+    # page. Try several deterministic tie orders. R7 uses any free tails.
+    if min(map(sum, choices)) > capacity:
+        for trial in range(16):
+            groups = [[s] for s in songs if kits[s.slug]]
+            if trial:
+                rng.shuffle(groups)
+            groups.extend([s] for s in songs if not kits[s.slug])
+            seen = [kits[g[0].slug] for g in groups]
+            used = [sizes_alone[g[0].slug] for g in groups]
+            while True:
+                best = None
+                for i, kit in enumerate(seen):
+                    if not kit:
+                        continue
+                    for j in range(i):
+                        shared = kit & seen[j]
+                        if shared:
+                            saved = cost(shared)
+                            if used[i] + used[j] - saved <= PAGE:
+                                if best is None or (saved, i, j) > best:
+                                    best = saved, i, j
+                if not best:
+                    break
+                saved, i, j = best
+                # Pop the higher index first so the other stays valid.
+                groups.append(groups.pop(i) + groups.pop(j))
+                seen.append(seen.pop(i) | seen.pop(j))
+                used.append(used.pop(i) + used.pop(j) - saved)
+            choices.setdefault(tuple(used), groups)
     for sizes, groups in sorted(choices.items(), key=lambda item: sum(item[0])):
         yield groups, list(sizes)
 
@@ -81,7 +113,7 @@ def placement(songs):
         if not 0 < len(stream) <= PAGE:
             raise ValueError(f"pattern of {len(stream)} bytes cannot fit one {PAGE}-byte R7 bank")
     pattern_size = sum(map(len, patterns))
-    for groups, used in group_songs(songs):
+    for groups, used in group_songs(songs, SWITCHABLE * PAGE - pattern_size):
         needed = sum(used) + pattern_size
         if needed > SWITCHABLE * PAGE:
             raise ValueError(f"catalog overflow: best R6 placement uses {sum(used)} bytes "

@@ -2,8 +2,8 @@
 
 This directory hosts the shared XORcyst 6502 NES sound engine, its build
 fragment (`../sound.mk`), and its repeatable verification harness (`tools/`)
-for the 58 tracked NES music projects under `music/` (54 visual ROM+NSF demos
-and 4 standalone NSF-only pieces, totaling 60 internal song entries).
+for the 59 tracked NES music projects under `music/` (54 visual ROM+NSF demos
+and 5 standalone NSF-only pieces, totaling 61 internal song entries).
 
 ## Standalone starts
 
@@ -109,7 +109,7 @@ Bit 1 adds one tick to every fourth row of each active track. A biased
 row starts at tick `$FF` before advancing through ticks 0 to speed − 1.
 Live and Learn uses literal speed 5 with groove, giving 5, 5, 5, 6 ticks.
 Mega Jean Trooper, Welcome to Paradise and Wishmaster use literal speeds
-without groove. The other 54 projects add one tick to XM speeds.
+without groove. The other 55 projects add one tick to XM speeds.
 
 Every part uses 13-byte track, tonal and envelope states. While processing
 a track, `track_index` runs from 0 to 4 alongside the byte offsets 0, 13,
@@ -151,8 +151,8 @@ hook and its five RAM bytes.
 - `-DNO_SFX`: omit SFX mixer dispatch
 - `-DSOUND_TICK_BIAS` sets the groove bit in the standalone header
 - `-DSONG1_END_ORDER=N -DSONG2_END_ORDER=M`: configure the two-part transition thresholds shared via `song-switch.inc` (used by `mega-jean-trooper` and `wishmaster` for both ROM and NSF builds)
-- Empty `BINFILE` (omitted or `BINFILE =`): marks a standalone NSF-only project (`deadlock`, `inferiority-complex`, `satellite-one`, `super-mario-land-ending`) so `lib/nes/nsf.mk` sets `.DEFAULT_GOAL := $(NSFFILE)` (`$(PROGRAM).nsf`) without a ROM target
-- `NSF_NTSC_PERIOD`: optional NTSC playback period in microseconds (`16600`–`16700`, default `16639`; set to `16666` for the four standalone NSF-only projects)
+- Empty `BINFILE` (omitted or `BINFILE =`): marks a standalone NSF-only project (`deadlock`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`) so `lib/nes/nsf.mk` sets `.DEFAULT_GOAL := $(NSFFILE)` (`$(PROGRAM).nsf`) without a ROM target
+- `NSF_NTSC_PERIOD`: optional NTSC playback period in microseconds (`16600`–`16700`, default `16639`; set to `16666` for the four original NSF-only releases)
 
 ### Standalone NSF Output (`make nsf`)
 
@@ -270,8 +270,8 @@ active fifth tracks, DMC usage, mute buttons, callbacks, and multi-song handoffs
 
 [playback.json](tests/playback.json) records playback for all 54
 ROMs, and [nsf-playback.json](tests/nsf-playback.json) records the approved
-standalone PLAY/DMC digests for the 4 NSF-only projects (`deadlock`,
-`inferiority-complex`, `satellite-one`, `super-mario-land-ending`). The
+standalone PLAY/DMC digests for the 5 NSF-only projects (`deadlock`,
+`inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`). The
 [CI workflow](../../../.github/workflows/ci.yml) compares
 each song's frame range and sample starts, plus hashes of the sequencer state,
 ordered APU writes, write timing and DMC events. A missed playback NMI also

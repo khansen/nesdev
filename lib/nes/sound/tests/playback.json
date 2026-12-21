@@ -152,6 +152,23 @@
     "state_sha256": "2bd7ef2f40c9f2494bdcc07875aed1036d962e2c7571c4dfc8b49b02a7eb29c3",
     "timed_writes_sha256": "e1754d29ec410bcddba03e19e9e725706f38e574d270fdc078004c1484a60467"
   },
+  "eight-bit-or-not": {
+    "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "frames": 7794,
+    "missed_nmi_count": 0,
+    "ordered_apu_sha256": "c29361b9015a1d9f6737bc6f4f9a6e35b50a73322077a2610fadc8305f1a7ded",
+    "passes": [
+      {
+        "dmc_starts": 0,
+        "first_frame": 38,
+        "frames": 7636,
+        "last_frame": 7673,
+        "song_id": 1
+      }
+    ],
+    "state_sha256": "123e9d42279dcd8f903504dd78dc82148b6bcf5054ddd7b5481e256143c707e9",
+    "timed_writes_sha256": "5daa0b34bb2cc67eeb487f171cdd734701ec09861598116cb7df9c23cbe09908"
+  },
   "end-of-a-long-road": {
     "dmc_events_sha256": "c8ace1b598802c54ab708d528fe648aa3d1fdcf3cc62412b686e2f34703e5fee",
     "frames": 4958,

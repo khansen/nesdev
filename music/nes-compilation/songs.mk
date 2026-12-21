@@ -9,6 +9,7 @@ SONGS := a-day-in-the-life \
     desert-dream \
     dire-dire-docks \
     eh-eh \
+    eight-bit-or-not \
     end-of-a-long-road \
     everybodys-changing \
     fade-into-a-dark-nes \

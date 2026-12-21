@@ -8,6 +8,12 @@
 - For NSF builds (`make nsf`), install Python 3
 - In a project folder (e.g., `music/welcome-to-paradise/`), run `make` for the NES ROM (`$(PROGRAM).nes`) or `make nsf` for a standalone looping NTSC NSF v1 file (`$(PROGRAM).nsf`). For the five NSF-only projects (`deadlock`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`), both `make` and `make nsf` build `$(PROGRAM).nsf`.
 
+## Tear Rescue
+
+Build the [game](games/tear-rescue/) with `make -C games/tear-rescue`.
+Its level music is the same [Save Your Tears](music/save-your-tears/)
+arrangement used by the standalone NSF and NES Mixtape.
+
 ## MMC3 music compilation
 
 Run `make -C music/nes-compilation` and open

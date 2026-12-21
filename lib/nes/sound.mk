@@ -160,7 +160,10 @@ ifneq ($(filter main.o,$(OBJS)),)
 main.o: $(SOUND_HDRS) $(SOUND_SWITCH_INC)
 endif
 
+# Games link their own cue tables and have no standalone NSF target.
+ifndef NO_NSF
 include $(SHARED_NES_LIB)/nsf.mk
+endif
 
 # The local Makefiles add any .inc/.dmc/.bin prerequisites. Check the actual
 # pad address before either linker runs, including for standalone NSFs.

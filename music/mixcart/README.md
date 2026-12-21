@@ -124,8 +124,9 @@ make -C music/mixcart test
 
 Edit [songs.mk](songs.mk) to choose the default album order. The default list
 includes 62 projects sorted by slug. Custom editions can also include
-[I Like It Mega Man Style](../i-like-it-mega-man-style/) and
-[My Baby Just Cares for Wii](../my-baby-just-cares-for-wii/).
+[I Like It Mega Man Style](../i-like-it-mega-man-style/),
+[My Baby Just Cares for Wii](../my-baby-just-cares-for-wii/) and
+[Open Plains](../open-plains/).
 Adding a standalone project to the [registry](../../lib/nes/sound/tools/projects.json)
 makes it eligible without changing that list. Each slug selects one entire
 arrangement, including both parts of a medley.
@@ -437,8 +438,8 @@ registry and reference traces are independent of the chosen edition.
 
 Before release, run `./build-all.sh`, `./build-all.sh nsf` and
 `./build-all.sh clean-build` in `music/` on disposable baseline and candidate
-exports. Check the logs for failed builds and ensure only the 64 standalone
-directories were visited. Compare the 57 ROMs, 64 NSFs and 66 generated
+exports. Check the logs for failed builds and ensure only the 65 standalone
+directories were visited. Compare the 58 ROMs, 65 NSFs and 67 generated
 includes before cleanup, and run the standalone playback checks against
 the approved references.
 

@@ -2,8 +2,8 @@
 
 This directory hosts the shared XORcyst 6502 NES sound engine, its build
 fragment (`../sound.mk`), and its repeatable verification harness (`tools/`)
-for the 64 tracked NES music projects under `music/` (57 visual ROM+NSF demos
-and 7 standalone NSF-only pieces, totaling 66 internal song entries).
+for the 65 tracked NES music projects under `music/` (58 visual ROM+NSF demos
+and 7 standalone NSF-only pieces, totaling 67 internal song entries).
 
 ## Standalone starts
 
@@ -275,7 +275,7 @@ For one-part songs the first pass ends when playback returns to the
 zero-based order given by `loop_order` (default 0). [Moon Magic](../../../music/moon-magic/)
 returns to order 4, after the one-time intro.
 
-[playback.json](tests/playback.json) records playback for all 57
+[playback.json](tests/playback.json) records playback for all 58
 ROMs, and [nsf-playback.json](tests/nsf-playback.json) records the approved
 standalone PLAY/DMC digests for the 7 NSF-only projects (`deadlock`, `double-dragon-ii-vs-f1`,
 `i-like-it-mega-man-style`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`). The

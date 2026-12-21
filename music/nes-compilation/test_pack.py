@@ -37,9 +37,9 @@ class Catalog(unittest.TestCase):
         self.assertEqual(len(self.image), PRG_SIZE)
         totals = self.report["totals"]
         self.assertEqual((totals["selections"], totals["parts"], totals["ticks"]),
-                         (59, 61, 745676))
+                         (60, 62, 753312))
         self.assertEqual((totals["patterns"], totals["unique_patterns"], totals["fixups"]),
-                         (5096, 4852, 6024))
+                         (5140, 4890, 6081))
         self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (655, 63))
         self.assertEqual(totals["resident_bytes"] + totals["pattern_bytes"] + totals["free"],
                          62 * PAGE)
@@ -48,6 +48,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual(self.lookup["inferiority-complex"].ticks, 12880)
         self.assertEqual(self.lookup["melting-pot-of-songs"].ticks, 8960)
         self.assertEqual(self.lookup["save-your-tears"].ticks, 14336)
+        self.assertEqual(self.lookup["eight-bit-or-not"].ticks, 7636)
         print("Full selection", self.report["sha256"], totals, flush=True)
 
     def test_cartridge(self):
@@ -84,7 +85,7 @@ class Catalog(unittest.TestCase):
                 report = verify(packing.pack(group), group)
                 self.assertEqual([s["slug"] for s in report["selections"]], [s.slug for s in group])
                 self.assertEqual(report["totals"]["dmc_records"], sum(len(s.samples) for s in group))
-        self.assertEqual(len(no_samples), 12)
+        self.assertEqual(len(no_samples), 13)
         self.assertEqual(len(nsf), 5)
 
     def test_pattern_sharing(self):
@@ -235,6 +236,7 @@ class Builds(Sandbox):
             "commando-rambo-combo": 164,
             "countdown-to-extinction": 180,
             "eh-eh": 70,
+            "eight-bit-or-not": 152,
             "everybodys-changing": 121,
             "fort-boyard-mashup": 526,
             "froeken-franzen": 390,
@@ -275,7 +277,7 @@ class Builds(Sandbox):
             with self.subTest(song=slug):
                 full = standalone.duration(slug, projects.get_project(slug), clocks)
                 self.assertEqual(full - 60 - entry["ticks"], shortened.get(slug, 0))
-        self.assertEqual(report["totals"]["ticks"], 735108)
+        self.assertEqual(report["totals"]["ticks"], 742532)
 
     def test_automatic_gap(self):
         with self.sandbox("help") as (_, make):

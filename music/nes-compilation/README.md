@@ -53,7 +53,7 @@ make -C music/nes-compilation test
 ```
 
 Edit [songs.mk](songs.mk) to choose the default album order. The initial list
-includes all 59 projects sorted by slug. Adding a standalone project to the
+includes all 60 projects sorted by slug. Adding a standalone project to the
 [registry](../../lib/nes/sound/tools/projects.json) makes it eligible without
 changing that list. Each slug selects one entire arrangement, including both
 parts of a medley. The five NSF-only projects are also eligible.
@@ -116,14 +116,14 @@ the margin. A `TICKS_<slug>` override gives the exact number of active ticks
 for the whole arrangement. It replaces the default, including its margin.
 For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
 
-The [manifest](songs.mk) advances 36 songs earlier to shorten long quiet
+The [manifest](songs.mk) advances 37 songs earlier to shorten long quiet
 endings. The target is 30 quiet ticks (about half a second) after the
 fade. Two songs keep their original advance points despite longer audible
 fades after rebalancing. Eh, Eh has 14 quiet ticks and Libertango has 26.
 The other 23 songs use the default margin, including songs that are
 still playing when the song changes. Singles and standalone loops
-ignore these overrides. The full selection has 745,676 first-pass ticks
-and 735,108 active ticks in Album or Shuffle. Menus, pauses and switches
+ignore these overrides. The full selection has 753,312 first-pass ticks
+and 742,532 active ticks in Album or Shuffle. Menus, pauses and switches
 do not consume playback ticks.
 
 After editing a song, check its full pass and margin with `make duration-report`.
@@ -283,7 +283,7 @@ to expire, checking the first active tick after each change and the wrap
 back to the first song.
 
 `make test-editions` uses disposable builds. It covers single entries, the
-five NSF-only projects, all twelve sample-free projects, 12 and 13 entries
+five NSF-only projects, all thirteen sample-free projects, 12 and 13 entries
 (one row on the last page), reordering, shared samples and an omitted song
 with broken inputs. Short countdown overrides exercise rapid changes with
 0, 1, 30 and 255 extra frames between songs. The static `make test` suite
@@ -335,8 +335,8 @@ registry and reference traces are independent of the chosen edition.
 
 Before release, run `./build-all.sh`, `./build-all.sh nsf` and
 `./build-all.sh clean-build` in `music/` on disposable baseline and candidate
-exports. Check the logs for failed builds and ensure only the 59 standalone
-directories were visited. Compare the 54 ROMs, 59 NSFs and 61 generated
+exports. Check the logs for failed builds and ensure only the 60 standalone
+directories were visited. Compare the 55 ROMs, 60 NSFs and 62 generated
 includes before cleanup, and run the standalone playback checks against
 the approved references.
 

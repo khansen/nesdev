@@ -28,7 +28,7 @@ or `make -C music/nes-compilation size-report` to check bank usage.
 ## Continuous integration
 
 [CI](.github/workflows/ci.yml) builds pinned [development tools](scripts/ci/build-tools.sh),
-regenerates all 61 song includes across the 59 music projects, builds all 54 ROMs and 59 NSFs, packs and verifies the MMC3 catalog,
+regenerates all 62 song includes across the 60 music projects, builds all 55 ROMs and 60 NSFs, packs and verifies the MMC3 catalog,
 and checks NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
 [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
 for both ROMs and NSFs (including the five standalone NSF-only pieces) under FCEUX.

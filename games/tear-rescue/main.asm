@@ -248,14 +248,17 @@ erase_push_start_button_data:
     lsr
     lsr
     lsr
+    lsr
+    lsr
     tay
     lda @@palette_color,y
     sta ppu_buffer,x
     inx
     jmp end_ppu_string
 @@palette_color:
-.db $11,$27,$12,$26,$13,$25,$14,$24
-.db $37,$23,$36,$22,$35,$21,$34,$20
+; The release took the last four entries from the code after the table.
+; Keep that eight-color cycle independent of instruction layout.
+.db $11,$13,$37,$35,$A5,$D0,$29,$A9
 .endp
 
 .proc fade_out_title

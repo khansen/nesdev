@@ -41,7 +41,7 @@ opening tempo on their first musical row to recover from a slower ending.
 
 ## Build Contract & Compile-Time Selectors
 
-Projects include `../../lib/nes/sound.mk` (which includes `../../lib/nes/common.mk`
+Music projects include `../../lib/nes/sound.mk` (which includes `../../lib/nes/common.mk`
 and `../../lib/nes/nsf.mk`) with `-I$(SHARED_NES_LIB)` first in `AFLAGS`, and
 must not keep a local `src/sound/`, `sound/`, `src/common/`, or `common/`
 directory. `common.mk` provides the shared NES utility sources and headers under
@@ -51,7 +51,10 @@ per-target assembler flag stamps (`.*.flags`, written only after each
 compile/link succeeds so dry runs, queries, partial builds, and failed builds
 remain accurate).
 
-Each project assembles the shared `songtable.asm` into its own `songtable.o`
+[Tear Rescue](../../../games/tear-rescue/) sets `NO_NSF = 1` to omit
+`nsf.mk` and links its own cue table in place of `songtable.o`.
+
+Each music project assembles the shared `songtable.asm` into its own `songtable.o`
 for both ROM and NSF links. Remove any old project-local `songtable.asm`
 before building. Slot zero is null and song IDs start at 1. The object list
 selects the layout automatically. Linking `song2.o` adds the second pointer
@@ -79,7 +82,7 @@ must map the header and song data before calling `start_song_header`.
 The ID identifies the part within an arrangement. Keep any catalog index
 separately.
 
-Eleven projects have no sample table. Four omit the DMC driver entirely.
+Twelve music projects have no sample table. Five omit the DMC driver entirely.
 The other seven still link it, including six with a fifth track carrying
 timing commands. A null pointer or an out-of-range sample index produces
 no DMC reads or register writes. Speed commands still run.

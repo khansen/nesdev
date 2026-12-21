@@ -11,6 +11,12 @@
     "play_calls": 3960,
     "play_writes_sha256": "37ac86125adf9794a9bbbdaa8cea2e58466725bd50ca8d54ed56d460f068f546"
   },
+  "i-like-it-mega-man-style": {
+    "dmc_events_sha256": "7e2ae345ba78bd734b47708ac9608be6241f757694a8ff113577eabc5a743b52",
+    "dmc_starts": 211,
+    "play_calls": 5496,
+    "play_writes_sha256": "d667e0476fe6e3bded48e37d4539e34cc47a18c5b2326a25716409fb473c2c74"
+  },
   "inferiority-complex": {
     "dmc_events_sha256": "560bda64e42095d21fd9e12dd4d649c6d72fd840154f61133efda229abd28ddd",
     "dmc_starts": 1135,

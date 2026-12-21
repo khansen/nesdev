@@ -1213,6 +1213,22 @@
       "note_callback": false,
       "uses_gfx_tools": false,
       "nsf_only_target_plays": 3960
+    },
+    "i-like-it-mega-man-style": {
+      "rom": null,
+      "nsf": "ILikeItMegaManStyle.nsf",
+      "title": "I Like It Mega Man Style",
+      "load_addr": 49152,
+      "nsf_bytes": 16512,
+      "ntsc_period": 16639,
+      "dmc_base": 64256,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false,
+      "nsf_only_target_plays": 5496
     }
   }
 }

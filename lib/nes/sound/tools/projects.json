@@ -1181,6 +1181,22 @@
       },
       "note_callback": false,
       "uses_gfx_tools": false
+    },
+    "moon-magic": {
+      "rom": "MoonMagic.nes",
+      "nsf": "MoonMagic.nsf",
+      "title": "Moon Magic",
+      "load_addr": 32768,
+      "nsf_bytes": 32896,
+      "ntsc_period": 16639,
+      "dmc_base": 63232,
+      "has_dmc_starts": true,
+      "active_track5": true,
+      "two_song": false,
+      "loop_order": 4,
+      "controls": null,
+      "note_callback": false,
+      "uses_gfx_tools": false
     }
   }
 }

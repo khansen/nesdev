@@ -550,6 +550,23 @@
     "state_sha256": "f0f3f4132629503b744b43f1a905227156683b8ba8f187b6713b27cde685af52",
     "timed_writes_sha256": "a81f9f0a7011f2c9e6b2eb859e37620021beb90a31c70673ddabc8a581bd9407"
   },
+  "moon-magic": {
+    "dmc_events_sha256": "b35440785799010b40ceff8c1e47705f16153d19f78794ad89f0fb5c7184b232",
+    "frames": 3777,
+    "missed_nmi_count": 0,
+    "ordered_apu_sha256": "d016e5367d0bd27333f4b941c0df94773d76d1e889280fabb85eba3787231b21",
+    "passes": [
+      {
+        "dmc_starts": 210,
+        "first_frame": 9,
+        "frames": 3648,
+        "last_frame": 3656,
+        "song_id": 1
+      }
+    ],
+    "state_sha256": "a292a91c4b1f5744eec20bb096cb010131463547d76678ca2aa2ce2d46ff2b5d",
+    "timed_writes_sha256": "a09c07c3def9f49df7cee9b9302c24f26c111b4877148ec162658ba2e820ed7b"
+  },
   "mr-brownstone": {
     "dmc_events_sha256": "5b0a337f6911627d3dcfd59073f0310e37f9b0aec2da1e1b3377e985c282670d",
     "frames": 13102,

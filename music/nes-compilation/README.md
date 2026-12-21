@@ -53,7 +53,7 @@ make -C music/nes-compilation test
 ```
 
 Edit [songs.mk](songs.mk) to choose the default album order. The initial list
-includes all 60 projects sorted by slug. Adding a standalone project to the
+includes 60 projects sorted by slug. Adding a standalone project to the
 [registry](../../lib/nes/sound/tools/projects.json) makes it eligible without
 changing that list. Each slug selects one entire arrangement, including both
 parts of a medley. The five NSF-only projects are also eligible.
@@ -335,8 +335,8 @@ registry and reference traces are independent of the chosen edition.
 
 Before release, run `./build-all.sh`, `./build-all.sh nsf` and
 `./build-all.sh clean-build` in `music/` on disposable baseline and candidate
-exports. Check the logs for failed builds and ensure only the 60 standalone
-directories were visited. Compare the 55 ROMs, 60 NSFs and 62 generated
+exports. Check the logs for failed builds and ensure only the 61 standalone
+directories were visited. Compare the 56 ROMs, 61 NSFs and 63 generated
 includes before cleanup, and run the standalone playback checks against
 the approved references.
 

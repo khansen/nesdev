@@ -87,13 +87,58 @@ def publish(out, files):
         os.close(fd)
 
 
+def size_report(report, info):
+    """Report final bank use, including content added by the fixed-bank linker."""
+    print("Bank   Used   Free   Contents (bytes)")
+    for page in report["banks"]:
+        bank = page["bank"]
+        sizes = {}
+        for item in page["ranges"]:
+            kind = item["kind"]
+            sizes[kind] = sizes.get(kind, 0) + item["size"]
+        free = page["free"]
+        if bank >= packing.SWITCHABLE:
+            free = info["free"][bank - packing.SWITCHABLE]
+            sizes["engine+screens" if bank == 62 else "player+vectors"] = page["free"] - free
+        detail = " ".join(f"{k}={v}" for k, v in sorted(sizes.items()))
+        print(f"{bank:4} {packing.PAGE-free:6} {free:6}   {detail or 'empty'}")
+    engine_end = max(end for name, (_, end) in info["obj_spans"].items()
+                     if name not in ("vectors.o", "player.o"))
+    print(f"Bank 62 free before screens: {0x9000-engine_end}, after: "
+          f"{0x1000-len(cartridge.screens())} bytes")
+    # Ordinary allocations can also occupy zero page. Count actual placements.
+    free = info["ram"]["free_blocks"]
+    zp = 224 - sum(end - start for start, end in free if start < 256)
+    print(f"Engine allocations: {zp}/224 zero-page bytes, "
+          f"{info['ram']['total_used'] - zp}/256 bytes in page 3")
+
+
+def duration_report(sources, songs, values):
+    def clock(ticks):
+        minutes, seconds = divmod(round(ticks / 60.0988), 60)
+        return f"{minutes//60}:{minutes%60:02}:{seconds:02}"
+
+    print(" #  Full pass   Auto   Margin   Auto time   Arrangement")
+    for i, (src, song) in enumerate(zip(sources, songs), 1):
+        explicit = " (override)" if f"TICKS_{song.slug}" in values else ""
+        print(f"{i:2} {src.ticks:10} {song.ticks:6} {src.ticks-song.ticks:8} "
+              f"{clock(song.ticks):>11}   {song.slug}{explicit}")
+    full = sum(s.ticks for s in sources)
+    auto = sum(s.ticks for s in songs)
+    print(f"Full passes {full} ticks ({clock(full)}), automatic {auto} ticks ({clock(auto)})")
+    print("Times use 60.0988 Hz NTSC and exclude menu, pause and switch frames.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify", action="store_true", help="read existing files without writing")
+    parser.add_argument("--size-report", action="store_true")
+    parser.add_argument("--duration-report", action="store_true")
     parser.add_argument("overrides", nargs="*", metavar="NAME=value")
     args = parser.parse_args()
     values = parse_overrides(args.overrides)
-    songs = [override(s, values) for s in standalone.load(os.environ.get("SONGS", "").split())]
+    sources = standalone.load(os.environ.get("SONGS", "").split())
+    songs = [override(s, values) for s in sources]
     image = (OUT / IMAGE).read_bytes() if args.verify else packing.pack(songs)
     result = readback.verify(image, songs)
     report = (json.dumps(result, indent=2, sort_keys=True) + "\n").encode("ascii")
@@ -111,6 +156,10 @@ def main():
     engine, driver = info["free"]
     print(f"Fixed banks free: {engine} bytes in 62, {driver} in 63.  build/{cartridge.ROM}")
     print(f"{result['sha256']}  build/{IMAGE}")
+    if args.size_report:
+        size_report(result, info)
+    if args.duration_report:
+        duration_report(sources, songs, values)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Build alternate manifests in isolation and boot each in NTSC FCEUX."""
+
+import json
+import subprocess
+import sys
+import unittest
+
+from test_pack import PILOT, Sandbox, projects
+
+
+class Editions(Sandbox):
+    def test_subsets(self):
+        slugs = sorted(projects.ALL_PROJECTS)
+        pilot = PILOT.split()
+        no_dmc = [s for s in slugs if projects.get_project(s).get("dmc_base") is None]
+        self.assertEqual(len(no_dmc), 11)
+        editions = [
+            pilot, pilot[::-1], pilot, ["wishmaster"], ["help"],
+            ["deadlock", "satellite-one"], ["deadlock"], no_dmc,
+            projects.NSF_ONLY_PROJECTS, slugs[:12], slugs[:13],
+        ]
+        with self.sandbox(*sorted(set().union(*editions))) as (root, make):
+            original = None
+            for group in editions:
+                with self.subTest(songs=group):
+                    print("Testing", *group, flush=True)
+                    # Exercise the actual Album countdown without needing
+                    # another full-length pass for every permutation.
+                    limits = [f"TICKS_{s}={i+1}" for i, s in enumerate(group)]
+                    files = make(" ".join(group), *limits)
+                    if group == pilot:
+                        if original is None:
+                            original = files
+                        self.assertEqual(files, original)
+                    entries = json.loads(files[1])["selections"]
+                    self.assertEqual([e["slug"] for e in entries], group)
+                    self.assertEqual([e["ticks"] for e in entries], list(range(1, len(group)+1)))
+                    subprocess.run([sys.executable, "-B", "test_cartridge.py", "--projects", "all",
+                                    "--limit", "64", "--album"],
+                                   cwd=root / "music/nes-compilation", check=True)
+
+    def test_omission(self):
+        with self.sandbox("help", "deadlock", "wishmaster") as (root, make):
+            make("help deadlock wishmaster")
+            (root / "music/wishmaster/Makefile").write_text("$(error broken input)\n")
+            make("help deadlock", "TICKS_help=1", "TICKS_deadlock=2", "verify-diff",
+                 expect=("PASS Album: 2 selections, 3 active ticks and wrap",))
+            make("help deadlock wishmaster", error="wishmaster")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -16,6 +16,8 @@ Choose Album, Shuffle or Singles with the D-pad and A. Press Start during
 playback to pause, change tracks or return to the menu.
 The [compilation guide](music/nes-compilation/README.md) covers smaller
 editions, playback checks and the five channel controls.
+Use `make -C music/nes-compilation duration-report` to see the track lengths
+or `make -C music/nes-compilation size-report` to check bank usage.
 
 ## Continuous integration
 
@@ -24,6 +26,8 @@ regenerates all 59 song includes across the 57 music projects, builds all 53 ROM
 and checks NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
 [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
 for both ROMs and NSFs (including the four standalone NSF-only pieces) under FCEUX.
+Manually starting the workflow also runs the [full compilation checks](music/nes-compilation/README.md#emulator-verification)
+on Ubuntu, including a complete Album playthrough and alternate editions.
 
 ## Video recordings
 

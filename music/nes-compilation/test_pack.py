@@ -18,7 +18,7 @@ import cartridge
 import pack
 import packing
 from packing import PAGE, PRG_SIZE
-from readback import verify
+from readback import Reader, verify
 from standalone import ROOT, check_envelope, check_orders, check_stream, load, projects
 
 PILOT = "wishmaster deadlock live-and-learn help"
@@ -106,6 +106,24 @@ class Catalog(unittest.TestCase):
         self.assertNotIn("satellite-one", json.dumps(reduced))
         self.assertEqual(reduced["totals"]["sample_copies"], 2)
 
+    def test_all_sample_tails(self):
+        entries = {s["slug"]: s for s in self.report["selections"]}
+        tested = 0
+        for bank in self.report["banks"]:
+            for extent in bank["ranges"]:
+                if extent["kind"] != "sample":
+                    continue
+                slug = extent["owners"][0].split("/")[0]
+                last = bank["bank"] * PAGE + extent["offset"] + extent["size"] - 1
+                image = bytearray(self.image)
+                image[last] ^= 1
+                with self.subTest(slug=slug, last=last):
+                    with self.assertRaisesRegex(ValueError, "changed DMC bytes"):
+                        Reader(bytes(image)).check_kit(self.lookup[slug], bank["bank"],
+                                                       entries[slug]["dmc_table"])
+                tested += 1
+        self.assertEqual(tested, self.report["totals"]["sample_copies"])
+
     def test_every_range_and_pointer_is_checked(self):
         locations = {}
         for bank in self.report["banks"]:
@@ -160,7 +178,7 @@ class Catalog(unittest.TestCase):
             packing.pack([replace(song, parts=(replace(part, patterns=patterns),))])
 
 
-class Builds(unittest.TestCase):
+class Sandbox(unittest.TestCase):
     @contextmanager
     def sandbox(self, *slugs):
         with tempfile.TemporaryDirectory() as tmp:
@@ -175,7 +193,7 @@ class Builds(unittest.TestCase):
             def files():
                 return tuple((output / n).read_bytes() for n in (pack.IMAGE, pack.REPORT, cartridge.ROM))
 
-            def make(slugs, *args, error=None):
+            def make(slugs, *args, error=None, expect=()):
                 env = os.environ.copy()
                 for key in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES"):
                     env.pop(key, None)
@@ -187,10 +205,22 @@ class Builds(unittest.TestCase):
                     self.assertIn(error, run.stderr)
                     self.assertEqual(files(), before)
                 else:
-                    self.assertEqual(run.returncode, 0, run.stderr)
+                    self.assertEqual(run.returncode, 0, run.stdout[-500:] + run.stderr)
+                    for text in expect:
+                        self.assertIn(text, run.stdout)
                 return files()
 
             yield root, make
+
+
+class Builds(Sandbox):
+    def test_reports(self):
+        with self.sandbox(*PILOT.split()) as (_, make):
+            full = make(PILOT, "size-report", expect=("Bank 62 free", "Engine allocations"))
+            self.assertEqual(make(PILOT, "duration-report",
+                                  expect=("Full passes 50596 ticks", "automatic 50356 ticks")), full)
+            make("deadlock", "TICKS_deadlock=42", "duration-report",
+                 expect=("deadlock (override)", "Full passes 9728 ticks", "automatic 42 ticks"))
 
     def test_hyphenated_overrides(self):
         with self.sandbox("eh-eh") as (root, make):

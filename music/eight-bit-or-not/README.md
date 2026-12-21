@@ -38,11 +38,23 @@ The normal build uses the current converter and the shared engine.
 In NTSC FCEUX both versions loop after 7,636 ticks. The first music
 update is on frame 7 in the original and frame 38 in this demo, including
 the shared 30-frame boot delay. After alignment, order, row, tick and
-speed matched throughout the first pass. The only APU write differences
-were low pulse period bytes (`$4002` or `$4006` on 1,213 ticks) with
-the modern pitch effects. These include 13 places where the original
+speed matched throughout the first pass. Before the volume adjustment,
+the only APU write differences were low pulse period bytes
+(`$4002` or `$4006` on 1,213 ticks) with the modern pitch effects.
+These include 13 places where the original
 cut pulse 1 immediately. Six of those also cut pulse 2. The current
 player honors `EC3` by cutting three ticks into the row.
+
+## Mixtape levels
+
+The demo, NSF and Mixtape share a louder mix. Both pulses peak at 12
+instead of 8. The swell still rises for 16 ticks, holds for 8 and decays
+to the same final level over 40 ticks. Noise attacks gain two volume
+steps and rejoin the original decay. The triangle keeps its own envelope.
+
+In a 7,794-frame FCEUX comparison against the reconstruction, only the
+volume nibbles of `$4000`, `$4004` and `$400C` changed in the ordered writes.
+Every zero volume stayed zero.
 
 Album and Shuffle advance at tick 7,424. The last active note ends at
 tick 7,384, leaving time for the sound to settle and about half a second

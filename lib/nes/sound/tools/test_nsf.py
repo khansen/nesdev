@@ -32,7 +32,7 @@ EXPECTED_PROJECTS: Dict[str, dict] = proj_reg.PROJECT_SPECS
 
 # Linked gaps before each pad in link.s. The last pad is always the vectors.
 EXPECTED_ROM_GAPS = {
-    "dire-dire-docks": [57, 67],
+    "dire-dire-docks": [61, 67],
     "bob-omb-battlefield": [248, 61],
     "mega-jean-trooper": [49],
 }

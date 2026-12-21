@@ -58,6 +58,12 @@ SONGS := a-day-in-the-life \
     welcome-to-paradise \
     wishmaster
 
+# Triangle display scales only. Playback uses the original envelopes.
+VISUALIZER_eh-eh := 1
+VISUALIZER_libertango := 2
+VISUALIZER_love-is-a-blue-bomber := 3
+VISUALIZER_ripe-seeds-praying-hands := 3
+
 # Display-only names. Two of the 28 safe columns hold the cursor and gap.
 TITLE_eh-eh := Eh, Eh (Nothing Else)
 TITLE_harder-better-faster-stronger := Harder Better Faster Str.

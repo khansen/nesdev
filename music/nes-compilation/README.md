@@ -103,6 +103,12 @@ Settings for registered songs outside the selection have no effect.
 | `TICKS_deadlock` | 9,668 ticks | 1–65,535 |
 | `VISUALIZER_deadlock` | Generic display | 0–255 |
 
+The pulse and triangle meters go dark when a note cut clears the period,
+even if its envelope is still active. The noise meter uses its envelope
+regardless of pitch. Visualizer IDs 1, 2 and 3 scale the triangle bar by
+2×, 4× and 1.5× respectively, capped at 15 segments. They leave the
+triangle audio gate and note lengths unchanged.
+
 Without an override, Album and Shuffle advance 60 active ticks before the measured loop.
 The packer sums the recorded part lengths for ROM projects and subtracts
 the verification tail of 120 ticks for NSF-only projects before applying
@@ -238,8 +244,9 @@ Internal part changes keep R6, the mixer, mutes, volume and remaining time.
 
 [Screen code](screen.inc) dispatches init, frame and teardown through fixed
 bank pointers. ID 0 and unassigned IDs use the generic meters. Add a hook
-triple to `hooks` for a new ID. Treat the four effective tonal levels, DMC
-activity and mute mask as read-only. Write only to the 80-byte meter buffer.
+triple to `hooks` and its byte offset to `hook_offsets` for a new ID.
+Treat the four effective tonal levels, DMC activity and mute mask as
+read-only. Write only to the 80-byte meter buffer.
 Only the uploader selects PPU destinations (rows 8, 10, 12, 14 and 16).
 The pause overlay owns rows 19–27 at all times. Keep R6 stable during play.
 Any future R7 borrower must restore the bank or invalidate the mapper cache.
@@ -260,6 +267,8 @@ make test-editions
 ```
 
 The first command builds the requested edition and runs the pilot selections.
+During playback the test checks every segment of the four tonal meters
+against the mixer state and the selected triangle scale.
 Use `python3 -B test_cartridge.py --limit 512 --negative-controls` for a short
 check of an existing build.
 

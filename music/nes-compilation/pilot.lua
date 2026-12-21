@@ -158,12 +158,38 @@ if memory.registerread and sample_end>0 then
     end)
 end
 
+-- Note-cut commands leave the volume envelope running but zero the
+-- pulse/triangle period. Check the meter against the mixer, including
+-- sustained notes immediately after each cut. Noise has no period gate.
+local triangle_scale=({[1]=2, [2]=4, [3]=1.5})[visualizer] or 1
+local bars={}
+for width=0,15 do
+    bars[width]=string.rep(string.char(5),math.min(width,12))
+              ..string.rep(string.char(6),math.max(0,width-12))
+              ..string.rep(string.char(4),15-width)
+end
+local function check_meters()
+    for ch=0,3 do
+        local voice=s.mixer+13*ch
+        local envelope=voice+4*13
+        local vol=math.floor(r(envelope+4)/16)
+        local master=math.floor(r(envelope+8)/16)
+        local width=math.floor(vol*master/15)  -- full volume, no mutes in this trace
+        if ch<3 and r(voice+1)==0 and r(voice+2)==0 then width=0 end
+        if ch==2 then width=math.min(15,math.floor(width*triangle_scale)) end
+        if memory.readbyterange(0x601+ch*16,15)~=bars[width] then
+            check(false, "meter at tick "..tick.." channel "..ch.." expected width "..width)
+        end
+    end
+end
+
 memory.registerexec(s.nmi_done,1,function()
     if done then return end
     check(nmi and not selected, "NMI exit with unfinished mapper write")
     peak=math.max(peak,cycles()-nmi)
     nmi=nil
     if active then
+        check_meters()
         trace_tick()
         emit("tick",tick,table.concat(writes," "))
         active=false

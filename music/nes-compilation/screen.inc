@@ -376,7 +376,18 @@ hint:
     lda #3
     sta channel
   - lda channel
+    ; A note cut zeros a pulse or triangle period but leaves its volume
+    ; envelope running. Noise uses its own pitch encoding.
+    cmp #3
+    beq @@volume
+    jsr sound_get_channel_period
+    sty offset
+    ora offset
+    beq @@store
+    lda channel
+@@volume:
     jsr sound_get_channel_volume
+@@store:
     ldx channel
     sta levels,x
     dec channel
@@ -408,23 +419,48 @@ dispatch:
     bcc +
     ldx #0
   + tya
-    cpx #0
-    beq +
-  - clc
-    adc #6
-    dex
-    bne -
-  + tax
+    clc
+    adc hook_offsets,x
+    tax
     lda hooks,x
     sta source
     lda hooks+1,x
     sta source+1
     jmp [source]
+; Only the triangle strip changes. Keep all presets on the same cycle
+; schedule. The renderer always stops at the fifteenth segment.
+hook_offsets:
+.db 0,6,12,18
 hooks:
 .dw generic_meters,generic_meters,noop
+.dw triangle_x2,triangle_x2,noop
+.dw triangle_x4,triangle_x4,noop
+.dw triangle_x1_5,triangle_x1_5,noop
 hooks_end:
 
 generic_meters:
+    lda levels+2
+    nop
+    nop
+    jmp render_meters
+triangle_x2:
+    lda levels+2
+    asl
+    nop
+    jmp render_meters
+triangle_x4:
+    lda levels+2
+    asl
+    asl
+    jmp render_meters
+triangle_x1_5:
+    ldx levels+2
+    lda triangle_scale,x
+    jmp render_meters
+triangle_scale:
+.db 0,1,3,4,6,7,9,10,12,13,15,15,15,15,15,15
+render_meters:
+    pha
     ldx #0
     ldy #0
 @@strip:
@@ -435,19 +471,26 @@ generic_meters:
   + sta meter_buf,y
     iny
     lda levels,x
-    sta offset
+    cpx #2
+    bne +
+    pla
+  + sta offset
     lda #15
     sta channel
 @@segment:
-    lda #4
-    dec offset
-    bmi +
     lda channel
     cmp #4
     lda #5
     bcs +
     lda #6
-  + sta meter_buf,y
+  + dec offset
+    ; Five cycles either way, independent of the displayed length.
+    bmi @@empty
+    jmp @@write
+@@empty:
+    lda #4
+@@write:
+    sta meter_buf,y
     iny
     dec channel
     bne @@segment

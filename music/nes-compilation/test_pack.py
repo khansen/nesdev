@@ -236,6 +236,7 @@ class Builds(Sandbox):
             "commando-rambo-combo": 164,
             "countdown-to-extinction": 180,
             "eh-eh": 70,
+            "eight-bit-or-not": 152,
             "everybodys-changing": 121,
             "fort-boyard-mashup": 526,
             "froeken-franzen": 390,
@@ -276,7 +277,7 @@ class Builds(Sandbox):
             with self.subTest(song=slug):
                 full = standalone.duration(slug, projects.get_project(slug), clocks)
                 self.assertEqual(full - 60 - entry["ticks"], shortened.get(slug, 0))
-        self.assertEqual(report["totals"]["ticks"], 742684)
+        self.assertEqual(report["totals"]["ticks"], 742532)
 
     def test_automatic_gap(self):
         with self.sandbox("help") as (_, make):

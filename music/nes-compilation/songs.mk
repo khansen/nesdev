@@ -87,6 +87,7 @@ TICKS_castlevania-the-adventure := 17272
 TICKS_commando-rambo-combo := 8864
 TICKS_countdown-to-extinction := 13200
 TICKS_eh-eh := 8830
+TICKS_eight-bit-or-not := 7424
 TICKS_everybodys-changing := 11359
 TICKS_fort-boyard-mashup := 13586
 TICKS_froeken-franzen := 12750

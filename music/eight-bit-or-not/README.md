@@ -40,4 +40,10 @@ update is on frame 7 in the original and frame 38 in this demo, including
 the shared 30-frame boot delay. After alignment, order, row, tick and
 speed matched throughout the first pass. The only APU write differences
 were low pulse period bytes (`$4002` or `$4006` on 1,213 ticks) with
-the modern pitch effects.
+the modern pitch effects. These include 13 places where the original
+cut pulse 1 immediately. Six of those also cut pulse 2. The current
+player honors `EC3` by cutting three ticks into the row.
+
+Album and Shuffle advance at tick 7,424. The last active note ends at
+tick 7,384, leaving time for the sound to settle and about half a second
+of quiet. Singles, the demo and the NSF keep the full loop.

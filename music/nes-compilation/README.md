@@ -116,14 +116,14 @@ the margin. A `TICKS_<slug>` override gives the exact number of active ticks
 for the whole arrangement. It replaces the default, including its margin.
 For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
 
-The [manifest](songs.mk) advances 36 songs earlier to shorten long quiet
+The [manifest](songs.mk) advances 37 songs earlier to shorten long quiet
 endings. The target is 30 quiet ticks (about half a second) after the
 fade. Two songs keep their original advance points despite longer audible
 fades after rebalancing. Eh, Eh has 14 quiet ticks and Libertango has 26.
-The other 24 songs use the default margin, including songs that are
+The other 23 songs use the default margin, including songs that are
 still playing when the song changes. Singles and standalone loops
 ignore these overrides. The full selection has 753,312 first-pass ticks
-and 742,684 active ticks in Album or Shuffle. Menus, pauses and switches
+and 742,532 active ticks in Album or Shuffle. Menus, pauses and switches
 do not consume playback ticks.
 
 After editing a song, check its full pass and margin with `make duration-report`.

@@ -482,6 +482,23 @@
     "state_sha256": "24b29b885054e1a7d192a79d1b2061dafde18bd06792504b6391263da8634383",
     "timed_writes_sha256": "1cbfe1cc1ad57faef78e2a6f022365f209e72e1406e2b37f4049742bc1ece821"
   },
+  "melting-pot-of-songs": {
+    "dmc_events_sha256": "8bb2e536cd15041c9de5e58c56f428fe737ffeae149c221f001d86e605546540",
+    "frames": 9088,
+    "missed_nmi_count": 0,
+    "ordered_apu_sha256": "a02cf4686e80e8f315f98ac7d9625a875236fdd780be921ea2ddfe386c16ff31",
+    "passes": [
+      {
+        "dmc_starts": 383,
+        "first_frame": 8,
+        "frames": 8960,
+        "last_frame": 8967,
+        "song_id": 1
+      }
+    ],
+    "state_sha256": "252d21ce71b446ba888a6cc0a9a5c5915a11ef859b5223098ee96f795866c41a",
+    "timed_writes_sha256": "b2c3fb62ada6d08e1c3edce21335924154c32180bfb08d3a582c614c95a1e6f7"
+  },
   "melting-pot-of-songs-2": {
     "dmc_events_sha256": "16d927d1ab32cb60bdffe4a8685c94c63c4f3f4dc4a73105ba88118e6cf9af04",
     "frames": 13000,

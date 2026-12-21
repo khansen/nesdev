@@ -252,8 +252,10 @@ frames(2)
 check(r(0xEE)==1%count+1 and r(0x401)==0,"Album sequence")
 local function wait_gap()
     local elapsed, active, starts_before, samples = ticks, word(0xEB), starts, hits
+    local sequence, mixer = seq, mix
     frames(gap)
-    check(ticks==elapsed and word(0xEB)==active and starts==starts_before and hits==samples,
+    check(ticks==elapsed and seq==sequence and mix==mixer and word(0xEB)==active
+          and starts==starts_before and hits==samples,
           "music advanced during automatic gap")
     clock(300)
     frames(1)
@@ -264,13 +266,26 @@ if gap>0 then
     -- Pause freezes the gap. A manual restart instead cancels it.
     clock(1)
     frames(3)
-    local before=ticks
+    local before,left=ticks,gap
+    local function check_gap_display()
+        check(r(s.mixer+120)==224 and r(s.sound_status)==1,"gap input lost")
+        check(ppu.readbyte(0x2256)==string.byte("E"),"stale volume during gap")
+        check(ppu.readbyte(0x210E)==2,"stale pulse mute during gap")
+    end
+    if gap>=3 then
+        -- Read the uploaded tiles after the next VBlank, still inside the gap.
+        frames(1,{B=true,up=true})
+        frames(1)
+        left=left-2
+        check_gap_display()
+    end
     press("start")
     frames(3)
     check(r(0x400)==3 and ticks==before,"pause during gap")
+    if gap>=3 then check_gap_display() end
     clock(300)
     frames(1,{B=true})
-    frames(gap-1)
+    frames(left-1)
     check(ticks==before and word(0xEB)==300,"gap ran while paused")
     frames(1)
     check(ticks==before+1,"resume lost first tick")

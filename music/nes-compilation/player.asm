@@ -140,16 +140,19 @@ video_done:
     lda state
     cmp #PLAY
     bne nmi_done
-; The new title is visible and input stays live. Neither the sequencer
-; nor the active duration counter runs during an automatic gap.
+; Freeze the song clock during an automatic gap. Keep the volume and
+; mute indicators in sync with input for the next VBlank.
 .ifdef AUTO_GAP_FRAMES
     lda gap_remaining
     beq +
     dec gap_remaining
-    jmp nmi_done
+    jmp update_display
   +
 .endif
     jsr music_frame
+.ifdef AUTO_GAP_FRAMES
+update_display:
+.endif
     jsr snapshot
     jsr visual_frame
 nmi_done:

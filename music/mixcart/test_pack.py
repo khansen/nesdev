@@ -126,8 +126,9 @@ class Catalog(unittest.TestCase):
                 self.assertEqual([s["slug"] for s in report["selections"]], [s.slug for s in group])
                 self.assertEqual(report["totals"]["dmc_records"], sum(len(s.samples) for s in group))
         self.assertEqual(len(no_samples), 13)
-        self.assertEqual(len(nsf), 6)
+        self.assertEqual(len(nsf), 7)
         self.assertEqual(self.lookup["double-dragon-ii-vs-f1"].ticks, 3840)
+        self.assertEqual(self.lookup["i-like-it-mega-man-style"].ticks, 5376)
 
     def test_pattern_sharing(self):
         entries = self.report["selections"]

@@ -8,7 +8,8 @@ an emulator that supports MMC3 (mapper 4).
 ## Create a custom playlist
 
 Album plays the songs in the order you supply. Use the directory names
-from [songs.mk](songs.mk), including hyphens. Include a song once to play
+from the [project registry](../../lib/nes/sound/tools/projects.json),
+including hyphens. Include a song once to play
 it, leave it out to skip it, and move it to change the order. Both parts
 of a medley travel together. The build rejects an empty list, unknown
 names and duplicates.
@@ -122,7 +123,8 @@ make -C music/mixcart test
 ```
 
 Edit [songs.mk](songs.mk) to choose the default album order. The default list
-includes all 62 projects sorted by slug, including the six NSF-only songs.
+includes 62 projects sorted by slug. [I Like It Mega Man Style](../i-like-it-mega-man-style/)
+is available for custom editions.
 Adding a standalone project to the [registry](../../lib/nes/sound/tools/projects.json)
 makes it eligible without changing that list. Each slug selects one entire
 arrangement, including both parts of a medley.
@@ -382,7 +384,7 @@ to expire, checking the first active tick after each change and the wrap
 back to the first song.
 
 `make test-editions` uses disposable builds. It covers single entries, the
-six NSF-only projects, all thirteen sample-free projects, 12 and 13 entries
+seven NSF-only projects, all thirteen sample-free projects, 12 and 13 entries
 (one row on the last page), reordering, shared samples and an omitted song
 with broken inputs. Short countdown overrides exercise rapid changes with
 0, 1, 30 and 255 extra frames between songs. The static `make test` suite
@@ -434,8 +436,8 @@ registry and reference traces are independent of the chosen edition.
 
 Before release, run `./build-all.sh`, `./build-all.sh nsf` and
 `./build-all.sh clean-build` in `music/` on disposable baseline and candidate
-exports. Check the logs for failed builds and ensure only the 62 standalone
-directories were visited. Compare the 56 ROMs, 62 NSFs and 64 generated
+exports. Check the logs for failed builds and ensure only the 63 standalone
+directories were visited. Compare the 56 ROMs, 63 NSFs and 65 generated
 includes before cleanup, and run the standalone playback checks against
 the approved references.
 

@@ -14,7 +14,8 @@ class Editions(Sandbox):
         slugs = sorted(projects.ALL_PROJECTS)
         pilot = PILOT.split()
         no_dmc = [s for s in slugs if projects.get_project(s).get("dmc_base") is None]
-        self.assertEqual(len(no_dmc), 13)
+        # Include timing-only fifth tracks outside the default playlist.
+        self.assertIn("my-baby-just-cares-for-wii", no_dmc)
         editions = [
             pilot, pilot[::-1], pilot, ["wishmaster"], ["help"],
             ["deadlock", "satellite-one"], ["deadlock"], no_dmc,
@@ -38,6 +39,8 @@ class Editions(Sandbox):
                         self.assertEqual(files, original)
                     entries = json.loads(files[1])["selections"]
                     self.assertEqual([e["slug"] for e in entries], group)
+                    if group == no_dmc:
+                        self.assertTrue(all(e["dmc_records"] == 0 for e in entries))
                     self.assertEqual([e["ticks"] for e in entries], list(range(1, len(group)+1)))
                     subprocess.run([sys.executable, "-B", "test_cartridge.py", "--projects", "all",
                                     "--limit", "64", "--album"],

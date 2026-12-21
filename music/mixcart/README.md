@@ -386,7 +386,7 @@ to expire, checking the first active tick after each change and the wrap
 back to the first song.
 
 `make test-editions` uses disposable builds. It covers single entries, the
-seven NSF-only projects, all thirteen sample-free projects, 12 and 13 entries
+seven NSF-only projects, all fourteen sample-free projects, 12 and 13 entries
 (one row on the last page), reordering, shared samples and an omitted song
 with broken inputs. Short countdown overrides exercise rapid changes with
 0, 1, 30 and 255 extra frames between songs. The static `make test` suite

@@ -168,14 +168,24 @@ local candybank, livebank, firstbank = {candy['bank']}, {live['bank']}, {first}
 
 def controls(rom, info, report, fceux):
     medleys = [e["index"]+1 for e in report["selections"] if len(e["headers"]) == 2]
+    # The sentinel shifts out on the last ROL. Inject a corrupt sample
+    # immediately after its BCC falls through, before comparing the polls.
+    poll = info["syms"]["poll_pad"]
+    pos = 16 + 63*PAGE + poll - 0xE000
+    start = rom[pos:pos+60].index(bytes.fromhex("26 f3 90 f8")) + 4
     for mode in (0, 64):
         lua = f"""
+local durations = {{{",".join(str(e["ticks"]) for e in report["selections"])}}}
+local titles = {{{",".join(json.dumps(e['title']) for e in report["selections"])}}}
+local after_poll = {poll+start}
 local count, mode = {len(report["selections"])}, {mode}
 local medleys = {{{",".join(map(str, medleys))}}}
 local first, second = {rom[16+53*PAGE]}, {rom[16+41*PAGE]}
 """
         with tempfile.TemporaryDirectory(prefix="mmc3-controls-") as temp:
-            run_lua(Path(temp), rom, info, "controls.lua", lua, fceux)
+            result = run_lua(Path(temp), rom, info, "controls.lua", lua, fceux)
+            _, peak, display, handoffs = result[-1].split()
+            print(f"PASS initial PRG mode {mode>>6} NMI={peak} display={display} handoffs={handoffs}")
     print("PASS both initial mappings, wrap, restart and internal mixer continuity")
 
 
@@ -196,6 +206,11 @@ def main():
     if not entries.keys() >= set(chosen):
         ap.error("requested song absent from this edition")
     controls(rom, info, report, args.fceux)
+    if "candy-shop" in chosen:
+        with tempfile.TemporaryDirectory(prefix="mmc3-samples-") as temp:
+            setup = f"local choice={entries['candy-shop']['index']+1}"
+            run_lua(Path(temp), rom, info, "sample-controls.lua", setup, args.fceux)
+        print("PASS DMC mute, master zero, both release orders, pause and later authored hits")
     if {"candy-shop", "live-and-learn"} <= set(chosen):
         switches(rom, info, report, args.fceux)
     with tempfile.TemporaryDirectory(prefix="mmc3-sources-") as td:
@@ -215,11 +230,12 @@ def main():
             nsf = root/"music"/slug/spec["nsf"]
             ref = test_nsf.capture_nsf_playback(str(nsf), count, args.fceux, 300)["ticks"]
             lines = trace(rom, info, report, entry, count, args.fceux)
-            result = compare(rom, entry, lines, ref, song.samples)
-            print(slug, json.dumps(result), flush=True)
+            return compare(rom, entry, lines, ref, song.samples)
 
         with ThreadPoolExecutor(args.workers) as pool:
-            list(pool.map(check, chosen))
+            # Keep each song and its JSON together under unbuffered CI output.
+            for slug, result in zip(chosen, pool.map(check, chosen)):
+                print(slug, json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":

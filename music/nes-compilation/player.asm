@@ -1,6 +1,11 @@
 ; Fixed bank 63. Reset owns the mapper until PPU NMI is enabled.
 ; The foreground then idles. Only NMI writes either mapper port.
 .include <common/ldc.h>
+.include <common/joypad.h>
+.include <sound/meter.h>
+.extrn mixer_invalidate_period_save:proc
+.extrn mixer_get_master_vol:proc
+.extrn mixer_set_master_vol:proc
 .include <sound/sound.h>
 .include <sound/song-switch.inc>
 
@@ -18,9 +23,37 @@ draining      .equ $F0
 mapped_r6     .equ $F1
 mapped_r7     .equ $F2
 pad_last      .equ $F3
-pad_sample    .equ $F4
-pad_previous  .equ $F5
+buttons       .equ $F4
 redraw        .equ $F6
+source        .equ $F7
+text          .equ $F9
+
+ROOT          .equ 0
+LIST          .equ 1
+PLAY          .equ 2
+PAUSE         .equ 3
+ALBUM         .equ 0
+SHUFFLE       .equ 1
+SINGLE        .equ 2
+
+state         .equ $400
+mode          .equ $401
+root_cursor   .equ $402
+highlighted   .equ $403
+page          .equ $404
+first_id      .equ $405
+row           .equ $406
+pause_cursor  .equ $407
+position      .equ $408
+entropy       .equ $409
+random        .equ $40A
+product       .equ $40B
+factor        .equ $40C
+new_row       .equ $40D
+changes       .equ $40E
+ringing       .equ $40F
+overlay       .equ $410
+bag           .equ $480
 
 .codeseg
 .public reset
@@ -78,7 +111,7 @@ redraw        .equ $F6
     bpl -
     jsr init_screen
     lda #1
-    sta requested
+    sta redraw
     lda #$80
     sta $2000
   - jmp -
@@ -87,15 +120,34 @@ initial_banks:
 .db 0,2,4,5,6,7,0,0
 
 nmi:
+    pha
+    txa
+    pha
+    tya
+    pha
     jsr draw_screen
 video_done:
     jsr poll_pad
     lda draining
     bne activate
+    lda redraw
+    beq +
+    jsr full_screen
+  + jsr input
     lda requested
     bne silence
+    lda state
+    cmp #PLAY
+    bne nmi_done
     jsr music_frame
+    jsr snapshot
+    jsr visual_frame
 nmi_done:
+    pla
+    tay
+    pla
+    tax
+    pla
     rti
 irq:
     rti
@@ -106,7 +158,12 @@ irq:
 silence:
     lda #0
     sta $4015
-    inc draining
+    sta ringing
+    sta overlay
+    lda selection
+    beq +
+    jsr visual_exit
+  + inc draining
     jmp nmi_done
 
 activate:
@@ -168,7 +225,10 @@ copy_entry:
     sta mapped_r7
     lda #1
     jsr start_part
-    jsr prepare_screen
+    lda #PLAY
+    sta state
+    jsr visual_init
+    jsr full_screen
     jmp nmi_done
 
 noop:
@@ -200,13 +260,21 @@ noop:
 music_frame:
     jsr update_sound
 finish_frame:
-    ; Pilot mode loops the selection even when the full-pass clock expires.
+    ; Saturate in Singles, and request a change after the last active
+    ; tick in Album and Shuffle. A medley shares this same clock.
     lda remaining
     bne +
     lda remaining+1
     beq check_part
     dec remaining+1
   + dec remaining
+    lda remaining
+    ora remaining+1
+    bne check_part
+    lda mode
+    cmp #SINGLE
+    beq check_part
+    jsr following
 check_part:
     lda end_first
     beq noop
@@ -215,60 +283,11 @@ check_part:
     part_handoff end_first, end_second, start_part
 .endp
 
-; Accept two consecutive matching reads, including zero. After four
-; inconsistent polls keep the last stable state for edge detection.
 .proc poll_pad
-    jsr read_pad
-    ldx #3
-  - sta pad_previous
-    jsr read_pad
-    cmp pad_previous
-    beq @@stable
-    dex
-    bne -
-    rts
-@@stable:
-    eor pad_last
-    and pad_sample
-    ldy pad_sample
-    sty pad_last
-    and #$93                ; A, Start, Left, Right
-    beq @@done
-    ldy requested
-    bne +
-    ldy selection
-  + lsr
-    bcs @@next
-    lsr
-    bcc @@request
-    dey
-    bne @@request
-    ldy catalog
-    bne @@request
-@@next:
-    cpy catalog
-    bne +
-    ldy #0
-  + iny
-@@request:
-    sty requested
-@@done:
+    poll_controller JOYPAD0_IO_REG, pad_last, buttons
     rts
 .endp
 
-.proc read_pad
-    lda #1
-    sta $4016
-    sta pad_sample
-    lsr
-    sta $4016
-  - lda $4016
-    lsr
-    rol pad_sample
-    bcc -
-    lda pad_sample
-    rts
-.endp
-
+.include "transport.inc"
 .include "screen.inc"
 .end

@@ -2,19 +2,42 @@
 
 Run `make -C music/nes-compilation` from the repository root. Open
 `music/nes-compilation/build/NesCompilation.nes` in an NTSC emulator that
-supports MMC3 (mapper 4). The first selected arrangement starts automatically.
+supports MMC3 (mapper 4).
 
-| Controller 1 | Action |
+## Controls
+
+Use Up and Down to move, Select to move down, and A or Start to confirm.
+A short pulse sounds only when the cursor or page changes.
+
+| Mode | Behavior |
 | --- | --- |
-| Left / Right | Previous / next selection, wrapping at either end |
-| A or Start | Restart from part 1, including on a one-song cartridge |
+| Album | Plays in [manifest order](songs.mk), displaying the position and wrapping at the end. |
+| Shuffle | Plays each selected song once per bag. With two or more songs, the next bag starts with a different song. Previous wraps within the current bag. |
+| Singles | Select a song from the list and loop it indefinitely. Both parts of a medley play together. |
 
-This [pilot player](https://github.com/khansen/nesdev/issues/22) loops each
-selection until you change tracks. Both parts of a medley play as a unit.
-It displays a track number and the title in capitals, wrapping onto a second
-line when necessary. The pilot supports 99 selections and two rows of 28
-characters. Album, shuffle, singles, pause and automatic advance are planned
-for [the menu and playback controls](https://github.com/khansen/nesdev/issues/23).
+Singles shows 12 songs per page. Left and Right wrap pages and retain the
+row, clamping it to the final song on a short page. Up and Down wrap across
+the whole list. B returns to the main menu.
+
+| During playback | Action |
+| --- | --- |
+| A / B | Raise / lower master volume from 0 to F |
+| Up / Down | Toggle pulse 1 / pulse 2 |
+| Left / Right | Toggle triangle / noise |
+| Select | Toggle DMC |
+| Start | Open the pause menu |
+
+Choose Resume, Restart, Prev Song, Next Song or Quit. B resumes immediately.
+Quit returns to the highlighted Singles entry or the main menu. New selections
+start with full volume and no mutes. Pausing freezes sequencer, mixer, duty
+counters and remaining time. Resuming invalidates the saved pulse periods
+and leaves interrupted samples stopped.
+
+Master volume scales the tonal channels. The triangle behaves as a gate.
+DMC plays at the authored level above zero. DMC mute or master zero immediately
+stops the reader and suppresses new hits while preserving speed commands.
+Already buffered bits can finish. Once both restrictions clear, playback
+waits for the next authored hit.
 
 ## Build an edition
 
@@ -41,7 +64,7 @@ make -C music/nes-compilation verify SONGS='wishmaster deadlock live-and-learn h
 ```
 
 This example includes five parts, 442 pattern references, 44 DMC records
-and 50,596 first-pass ticks. To omit Deadlock, remove its slug and rerun the
+and 50,596 first-pass ticks (50,356 active ticks in Album). To omit Deadlock, remove its slug and rerun the
 build. No clean step is necessary. The PRG size stays fixed even for one song.
 
 Optional settings use the exact project slug, including hyphens. Set them in
@@ -52,14 +75,22 @@ Settings for registered songs outside the selection have no effect.
 
 | Variable | Default | Values |
 | --- | --- | --- |
-| `TITLE_deadlock` | Standalone NSF title | Nonblank printable ASCII, at most 56 bytes |
-| `TICKS_deadlock` | 9,728 ticks | 1–65,535 |
+| `TITLE_deadlock` | Standalone NSF title | Nonblank printable ASCII, at most 26 bytes |
+| `TICKS_deadlock` | 9,668 ticks | 1–65,535 |
 | `VISUALIZER_deadlock` | Generic display | 0–255 |
 
-Ticks cover the complete first pass before any UI transition margin. For ROM
-projects the packer sums the recorded part lengths. For NSF-only projects it
-removes the 120 verification calls after the loop. The future UI will apply
-the advance margin and validate font coverage and display widths.
+The default advance point is 60 active ticks before the measured loop.
+The packer sums the recorded part lengths for ROM projects and subtracts
+the verification tail of 120 ticks for NSF-only projects before applying
+the margin. A `TICKS_<slug>` override gives the exact number of active ticks
+for the whole arrangement. It replaces the default, including its margin.
+For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
+The full selection has 723,955 first-pass ticks and 720,535 automatic-mode
+ticks. Menus, pauses and selection changes do not consume playback time.
+
+The Singles cursor and gap use two of the 28 safe columns. Eight display
+names in `songs.mk` are shortened to fit. The cartridge displays capitals.
+The standalone titles and source music remain unchanged.
 
 ## Outputs and verification
 
@@ -99,7 +130,7 @@ changes R7 as the sequencer requests a different pattern.
 | --- | --- |
 | R6 at `$C000–$DFFF` | 64-byte-aligned samples, DMC tables, resident song bytes, parallel pattern bank arrays and one [shared header](../../lib/nes/sound/README.md#part-headers) per part |
 | R7 at `$A000–$BFFF` | Complete byte-identical pattern streams |
-| Fixed bank 62 at `$8000` | Shared player and tables |
+| Fixed bank 62 at `$8000` | Shared player, tables and screen templates |
 | Fixed bank 63 at `$E000` | Catalog at offset 0 followed by mapper, transport, display and vectors |
 
 The catalog begins with the one-byte selection count, followed by one 12-byte
@@ -137,7 +168,9 @@ follow the order data.
 and vectors fit. The reset routine in bank 63 disables IRQs and PRG RAM,
 selects vertical mirroring and initializes all eight [MMC3 registers](https://www.nesdev.org/wiki/MMC3)
 before calling the engine. NMI owns subsequent mapper writes. It uploads
-prepared text during VBlank, polls controller 1 and services the transport.
+queued meter strips or cursor updates during VBlank, polls controller 1
+and services the transport. A full screen change disables rendering for
+one frame. NMI restores nametable zero and scroll before showing the screen.
 Polling requires two consecutive matching reads, with at most four attempts.
 
 An external request stops the DMC reader and keeps R6 mapped for a full
@@ -154,7 +187,21 @@ Internal part changes keep R6, the mixer, mutes, volume and remaining time.
 | `$00E0–$00FA` | Current record, transport, bank caches, input and display scratch |
 | `$0100–$01FF` | Stack |
 | `$0200–$02FF` | Reserved for sprites |
-| `$0400–$0446` | Buffered title and track counter |
+| `$0400–$0425` | Menus, transport, shuffle state, screen scratch and channel snapshot |
+| `$0480–$04E2` | Up to 99 one-based song IDs in the shuffle bag |
+| `$0600–$064F` | Five strips of 16 tiles for the meter renderer |
+
+[Screen code](screen.inc) dispatches init, frame and teardown through fixed
+bank pointers. ID 0 and unassigned IDs use the generic meters. Add a hook
+triple to `hooks` for a new ID. Treat the four effective tonal levels, DMC
+activity and mute mask as read-only. Write only to the 80-byte meter buffer.
+Only the uploader selects PPU destinations (rows 8, 10, 12, 14 and 16).
+The pause overlay owns rows 19–27 at all times. Keep R6 stable during play.
+Any future R7 borrower must restore the bank or invalidate the mapper cache.
+
+[Tile generation](font.py) uses the Game Boy compilation font as a mask,
+supplemented with punctuation and original NES artwork. It produces all
+three screen templates and the CHR image without a Game Boy checkout.
 
 ## Emulator verification
 
@@ -170,6 +217,12 @@ The first command builds the requested edition and runs the pilot selections.
 The second tests every selection in the existing build. For a quick check,
 pass `--limit 512` to the Python command. Without a limit, each song runs for
 its full standalone pass plus 120 ticks, regardless of duration overrides.
+
+The controller tests boot both mapper modes, exercise the on-screen list,
+two shuffle bags, pause with a pending duty change, both medleys and a
+forced controller disagreement under looping fast DMC. They run in
+one-song editions too. Candy Shop provides the active-sample tests for
+DMC mute and master zero, separately and together.
 
 The tests compare ordered APU writes to separately built NSFs, resolving
 relocated sample addresses by index and comparing the complete sample bytes.

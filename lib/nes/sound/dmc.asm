@@ -15,6 +15,7 @@
 
 .ifndef NO_MUTABLE_CHANNELS
 .extrn mixer_get_muted_channels:proc
+.extrn mixer_get_master_vol:proc
 .endif
 
 .proc process_dmc_pattern_byte
@@ -26,6 +27,8 @@
     jsr     mixer_get_muted_channels
     and     #$10
     bne     +
+    jsr     mixer_get_master_vol   ; silence samples only at master zero
+    beq     +
     tya
     jsr     play_dmc_sample
   +

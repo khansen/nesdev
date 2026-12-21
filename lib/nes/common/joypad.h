@@ -25,4 +25,42 @@ JOYPAD_BUTTON_RIGHT     .equ mask joypad::right
 .extrn read_joypad1:proc
 .endif
 
+; Require two consecutive real polls, including zero. A DMC fetch can
+; corrupt a read, so try up to four times. If none agree, keep the last
+; frame's buttons. A returns newly pressed bits. Clobbers Y, preserves X.
+.macro poll_controller port, held, pressed
+    lda held
+    pha
+    ldy #4
+@@again:
+    lda held
+    pha
+    lda #1
+    sta JOYPAD0_IO_REG
+    sta held                 ; sentinel shifts out after the eighth bit
+    lsr
+    sta JOYPAD0_IO_REG
+@@bit:
+    lda port
+    lsr
+    rol held
+    bcc @@bit
+    pla
+    dey
+    cpy #3
+    beq @@again              ; first poll seeds the comparison
+    cmp held
+    beq @@stable
+    tya
+    bne @@again
+    pla
+    sta held
+    pha
+@@stable:
+    pla
+    eor held
+    and held
+    sta pressed
+.endm
+
 .endif  ; !JOYPAD_H

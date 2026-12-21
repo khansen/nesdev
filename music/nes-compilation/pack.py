@@ -47,7 +47,7 @@ def override(song, values):
     title = values.get(f"TITLE_{song.slug}", song.title)
     if not title.strip() or not title.isascii() or not title.isprintable():
         raise ValueError(f"{song.slug}: expected a printable ASCII title")
-    return replace(song, title=title, ticks=number("TICKS", song.ticks, 1, 65535),
+    return replace(song, title=title, ticks=number("TICKS", song.ticks - 60, 1, 65535),
                    visualizer=number("VISUALIZER", 0, 0, 255))
 
 

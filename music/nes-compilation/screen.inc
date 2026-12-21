@@ -1,11 +1,15 @@
-; Minimal transport display. Prepare text outside VBlank, upload once
-; on the next NMI. The title comes from the fixed catalog.
-text_rows .equ $400
-index_text .equ $440
-title_len .equ $F7
-line_len .equ $F8
-second_line .equ $F9
-line_half .equ $FA
+; PPU writes live here. Ordinary frames update either a cursor, the
+; five fixed meter strips, or the pause overlay. Full screens are copied
+; with rendering off and become visible on the next VBlank.
+list_row   .equ $411
+list_id    .equ $412
+offset     .equ $413
+channel    .equ $414
+vol_digit  .equ $415
+levels     .equ $420
+mute_mask  .equ $425
+meter_buf  .equ $600
+visual_id  .equ item+11
 
 .proc init_screen
     bit $2002
@@ -19,192 +23,469 @@ line_half .equ $FA
     inx
     cpx #16
     bne -
-    lda #$20
+    rts
+.endp
+palette:
+.db $0C,$30,$28,$11, $0C,$30,$2C,$21, $0C,$2C,$28,$11, $0C,$31,$28,$11
+
+.proc draw_screen
+    bit $2002
+    lda draining
+    ora redraw
+    beq +
+    lda #0
+    sta $2001
+    rts
+  + lda state
+    beq @@root
+    cmp #LIST
+    beq @@list
+    lda overlay
+    beq +
+    jsr draw_pause
+    jmp @@show
+  + lda state
+    cmp #PLAY
+    bne @@show
+    jsr draw_meters
+    jmp @@show
+@@root:
+    ldx #0
+  - lda #$22
+    sta $2006
+    lda root_columns,x
     sta $2006
     lda #0
-    sta $2006
-    ldx #0
-    ldy #4
-  - sta $2007
+    cpx root_cursor
+    bne +
+    lda #1
+  + sta $2007
     inx
+    cpx #3
     bne -
-    dey
-    bne -
-    ; Palette bands for the heading, counter, title and controls.
-    lda #$23
+    beq @@show
+@@list:
+    lda #$84                    ; increment by one tile row
+    sta $2000
+    lda #$20
     sta $2006
-    lda #$D0
+    lda #$82
     sta $2006
     ldx #0
-@@band:
-    lda bands,x
-    ldy #8
-  - sta $2007
-    dey
-    bne -
-    inx
-    cpx #4
-    bne @@band
-    lda #$21
-    sta $2006
-    lda #$2A
-    sta $2006
-    ldx #0
-  - lda heading,x
+  - lda #0
+    cpx row
+    bne +
+    lda #1
+  + sta $2007
+    lda #0
     sta $2007
     inx
     cpx #12
     bne -
-    lda #$22
-    sta $2006
-    lda #$83
-    sta $2006
-    ldx #0
-  - lda controls,x
-    sta $2007
-    inx
-    cpx #26
-    bne -
+@@show:
+    lda #$80                    ; nametable 0, horizontal increment
+    sta $2000
     lda #0
     sta $2005
     sta $2005
+    lda #$0A
+    sta $2001
     rts
 .endp
-palette:
-.db $0F,$21,$21,$21, $0F,$2C,$2C,$2C, $0F,$30,$30,$30, $0F,$27,$27,$27
-bands:
-.db $F5,$AA,$AA,$00
-heading:
-.db "NOW  PLAYING"
-controls:
-.db "< PREV   A REPLAY   NEXT >"
+root_columns:
+.db 11,107,203
 
-; Write two decimal digits to index_text at offset Y.
-.proc digits
+; The three 1 KiB templates occupy $9000..$9BFF in fixed bank 62.
+.proc full_screen
+    lda #0
+    sta redraw
+    sta source
+    bit $2002
+    lda #$20
+    sta $2006
+    lda #0
+    sta $2006
+    lda state
+    asl
+    asl
+    ora #$90
+    sta source+1
+    ldx #4
+    ldy #0
+@@copy:
+.rept 8
+    lda [source],y
+    sta $2007
+    iny
+.endm
+    bne @@copy
+    inc source+1
+    dex
+    bne @@copy
+    lda state
+    beq @@done
+    cmp #LIST
+    beq draw_list
+    jmp draw_title
+@@done:
+    rts
+.endp
+
+; Print one or two digits without a leading zero.
+.proc number
     ldx #$30
   - cmp #10
     bcc +
     sbc #10
     inx
     bne -
+  + cpx #$30
+    beq +
+    stx $2007
   + ora #$30
-    sta index_text+1,y
-    txa
-    sta index_text,y
+    sta $2007
     rts
 .endp
 
-.proc prepare_screen
-    lda selection
-    ldy #0
-    jsr digits
-    lda #$2F
-    sta index_text+3
+.proc draw_list
     lda catalog
-    ldy #5
-    jsr digits
-    lda #0
-    ldx #63
-  - sta text_rows,x
-    dex
-    bpl -
-    ldy #0
-  - lda [title_ptr],y
+    cmp #13
+    bcc @@rows
+    lda #$20
+    sta $2006
+    lda #$54
+    sta $2006
+    ldx #0
+  - lda page_text,x
+    sta $2007
+    inx
+    cpx #5
+    bne -
+    lda page
+    clc
+    adc #1
+    jsr number
+    lda #$2F
+    sta $2007
+    lda catalog
+    ldx #0
+  - inx
+    sec
+    sbc #12
     beq +
-    iny
+    bcs -
+  + txa
+    jsr number
+@@rows:
+    ; Start at the first title pointer (offset 7) on this page.
+    lda #8
+    sta entry_ptr
+    lda #$E0
+    sta entry_ptr+1
+    ldx first_id
+    stx list_id
+    dex
+    beq @@ready
+  - jsr advance
+    dex
     bne -
-  + sty title_len
-    cpy #29
-    bcc @@first
-    ; Split at the last space that fits, or between columns 28 and 29.
-    ldy #28
-  - lda [title_ptr],y
-    cmp #$20
-    beq @@space
-    dey
-    bne -
-@@split:
-    ldy #28
-    sty second_line
-    jmp @@first
-@@space:
-    iny
-    sty second_line
-    dey
-    lda title_len
-    sec
-    sbc second_line
-    cmp #29
-    bcs @@split
-@@first:
-    tya
+@@ready:
+    lda #0
+    sta list_row
+@@song:
     ldy #0
-    ldx #16
-    jsr center
-    lda title_len
-    cmp #29
-    bcc +
-    ldy second_line
-    sec
-    sbc second_line
-    ldx #48
-    jsr center
-  + inc redraw
+    lda [entry_ptr],y
+    sta text
+    iny
+    lda [entry_ptr],y
+    sta text+1
+    ldx list_row
+    lda title_high,x
+    sta $2006
+    lda title_low,x
+    sta $2006
+    jsr put_text
+    lda list_id
+    cmp catalog
+    beq @@done
+    inc list_id
+    jsr advance
+    inc list_row
+    lda list_row
+    cmp #12
+    bne @@song
+@@done:
     rts
 .endp
+page_text:
+.db "PAGE "
+title_high:
+.db $20,$20,$21,$21,$21,$21,$22,$22,$22,$22,$23,$23
+title_low:
+.db $84,$C4,$04,$44,$84,$C4,$04,$44,$84,$C4,$04,$44
 
-; A = length, X = midpoint in text_rows, Y = source offset.
-.proc center
-    cmp #0
-    beq +
-    sta line_len
-    lsr
-    bcc @@even
-    dex
-@@even:
-    sta line_half
-    txa
-    sec
-    sbc line_half
-    tax
-  - lda [title_ptr],y
-    sta text_rows,x
+.proc advance
+    lda entry_ptr
+    clc
+    adc #12
+    sta entry_ptr
+    bcc +
+    inc entry_ptr+1
+  + rts
+.endp
+
+.proc draw_title
+    lda #$20
+    sta $2006
+    lda #$42
+    sta $2006
+    ldx mode
+    ldy mode_offsets,x
+  - lda mode_names,y
+    sta $2007
     iny
-    inx
-    dec line_len
+    lda mode_names,y
+    bne -
+    lda mode
+    bne @@title
+    lda #$20
+    sta $2006
+    lda #$51
+    sta $2006
+    ldy #0
+  - lda song_text,y
+    sta $2007
+    iny
+    cpy #5
+    bne -
+    lda selection
+    jsr number
+  - lda song_text,y
+    sta $2007
+    iny
+    cpy #9
+    bne -
+    lda catalog
+    jsr number
+@@title:
+    lda #$20
+    sta $2006
+    lda #$82
+    sta $2006
+    lda title_ptr
+    sta text
+    lda title_ptr+1
+    sta text+1
+    jmp put_text
+.endp
+mode_offsets:
+.db 0,6,14
+mode_names:
+.db "ALBUM",0,"SHUFFLE",0,"SINGLES",0
+song_text:
+.db "SONG ", " OF "
+.proc put_text
+    ldy #0
+  - lda [text],y
+    beq +
+    sta $2007
+    iny
     bne -
   + rts
 .endp
 
-.proc draw_screen
-    lda redraw
-    beq +
-    dec redraw
-    bit $2002
-    lda #$21
-    sta $2006
-    lda #$6C
-    sta $2006
-    ldx #0
-  - lda index_text,x
-    sta $2007
-    inx
-    cpx #7
-    bne -
-    lda #$21
-    sta $2006
-    lda #$C0
-    sta $2006
-    ldx #0
-  - lda text_rows,x
-    sta $2007
-    inx
-    cpx #64
-    bne -
+; Only this renderer owns the lower menu rows, even during playback.
+.proc draw_pause
     lda #0
-    sta $2005
-    sta $2005
-    lda #$0A
-    sta $2001
-  + rts
+    sta overlay
+    tax
+    tay
+@@line:
+    lda pause_hi,x
+    sta $2006
+    lda pause_lo,x
+    sta $2006
+    lda #0
+    cpx pause_cursor
+    bne +
+    ldy state
+    cpy #PAUSE
+    bne +
+    lda #1
+  + sta $2007
+    ldy pause_index,x
+    lda state
+    cmp #PAUSE
+    beq @@print
+    ldy #55
+@@print:
+.rept 11
+    lda pause_text,y
+    sta $2007
+    iny
+.endm
+    inx
+    cpx #5
+    bne @@line
+    lda #$23
+    sta $2006
+    lda #$4A
+    sta $2006
+    ldy #0
+    lda state
+    cmp #PAUSE
+    bne +
+    ldy #11
+  +
+.rept 11
+    lda hint,y
+    sta $2007
+    iny
+.endm
+    rts
 .endp
+; Column 10, rows 20 through 24 share the white/yellow palette.
+; Row 19 separates the menu from the master volume indicator.
+pause_hi:
+.db $22,$22,$22,$22,$23
+pause_lo:
+.db $8A,$AA,$CA,$EA,$0A
+pause_index:
+.db 0,11,22,33,44
+pause_text:
+.db " RESUME    "," RESTART   "," PREV SONG "," NEXT SONG "," QUIT      ","           "
+hint:
+.db "START PAUSE","           "
+
+; Supply a read-only snapshot to the selected visualizer. All currently
+; unassigned visualizer IDs fall back to the generic five-strip renderer.
+.public visual_init
+.public visual_frame
+.public visual_exit
+.proc snapshot
+    jsr mixer_get_muted_channels
+    sta mute_mask
+    jsr mixer_get_master_vol
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+    lda hex,x
+    sta vol_digit
+    lda #3
+    sta channel
+  - lda channel
+    jsr sound_get_channel_volume
+    ldx channel
+    sta levels,x
+    dec channel
+    bpl -
+    lda $4015
+    and #$10
+    beq +
+    lda #15
+  + sta levels+4
+    rts
+.endp
+hex:
+.db "0123456789ABCDEF"
+
+; Each resident entry has three pointers (init, frame, teardown).
+; Unknown IDs select entry zero. Only draw_meters writes the PPU.
+visual_init:
+    jsr snapshot
+    ldy #0
+    beq dispatch
+visual_frame:
+    ldy #2
+    bne dispatch
+visual_exit:
+    ldy #4
+dispatch:
+    ldx visual_id
+    cpx #(hooks_end-hooks)/6
+    bcc +
+    ldx #0
+  + tya
+    cpx #0
+    beq +
+  - clc
+    adc #6
+    dex
+    bne -
+  + tax
+    lda hooks,x
+    sta source
+    lda hooks+1,x
+    sta source+1
+    jmp [source]
+hooks:
+.dw generic_meters,generic_meters,noop
+hooks_end:
+
+generic_meters:
+    ldx #0
+    ldy #0
+@@strip:
+    lda masks,x
+    and mute_mask
+    beq +
+    lda #2
+  + sta meter_buf,y
+    iny
+    lda levels,x
+    sta offset
+    lda #15
+    sta channel
+@@segment:
+    lda #4
+    dec offset
+    bmi +
+    lda channel
+    cmp #4
+    lda #5
+    bcs +
+    lda #6
+  + sta meter_buf,y
+    iny
+    dec channel
+    bne @@segment
+    inx
+    cpx #5
+    bne @@strip
+    rts
+masks:
+.db 1,2,4,8,16
+
+; Fixed size and destination for every strip. The final tile is on
+; row 16. A visualizer cannot redirect an upload into the pause menu.
+.proc draw_meters
+    ldy #0
+    ldx #0
+@@display:
+    lda meter_hi,x
+    sta $2006
+    lda meter_lo,x
+    sta $2006
+.rept 16
+    lda meter_buf,y
+    sta $2007
+    iny
+.endm
+    inx
+    cpx #5
+    beq +
+    jmp @@display
+  + lda #$22
+    sta $2006
+    lda #$56
+    sta $2006
+    lda vol_digit
+    sta $2007
+    rts
+.endp
+meter_hi:
+.db $21,$21,$21,$21,$22
+meter_lo:
+.db $0E,$4E,$8E,$CE,$0E

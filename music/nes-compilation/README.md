@@ -46,6 +46,8 @@ Use GNU Make, Python 3.9 or newer, XORcyst 2.1.0 and the same `xm2nes` as the
 
 ```sh
 make -C music/nes-compilation
+make -C music/nes-compilation size-report
+make -C music/nes-compilation duration-report
 make -C music/nes-compilation verify
 make -C music/nes-compilation test
 ```
@@ -106,8 +108,15 @@ The standalone titles and source music remain unchanged.
   its catalog, checking the report independently. It reads the data back from the final
   cartridge too, and compares both fixed banks, the vectors and the CHR
   against a fresh link. It leaves all three outputs untouched.
-- `make clean` removes these three outputs. The standalone bulk script skips
-  this directory.
+- `make size-report` builds the requested edition and prints the used and
+  free bytes in all 64 banks, the two separate gaps in bank 62 and the
+  engine's RAM and zero-page allocations. The last two banks include
+  linked code and graphics that are absent from the raw catalog.
+- `make duration-report` builds the edition and lists full and automatic
+  durations in ticks. A negative margin means a duration override extends
+  into the next loop. The time estimates use NTSC playback at 60.0988 Hz.
+- `make clean` removes these three outputs. For a clean rebuild, run
+  `make clean` followed by `make`. The standalone bulk script skips this directory.
 
 Each invocation evaluates the current ordered list and builds just those NSFs
 in temporary directories. It regenerates and compares their song includes,
@@ -210,13 +219,27 @@ executable if necessary. Linux CI uses the repository wrapper under Xvfb.
 
 ```sh
 make test-playback
-python3 -B test_cartridge.py --projects all --workers 4
+make verify-diff WORKERS=4
+make test-editions
 ```
 
 The first command builds the requested edition and runs the pilot selections.
-The second tests every selection in the existing build. For a quick check,
-pass `--limit 512` to the Python command. Without a limit, each song runs for
-its full standalone pass plus 120 ticks, regardless of duration overrides.
+Use `python3 -B test_cartridge.py --limit 512 --negative-controls` for a short
+check of an existing build.
+
+`make verify-diff` rebuilds the selected edition and compares every selection
+in Singles against its freshly linked standalone NSF. Each starts at full
+volume and runs for its full standalone pass plus 120 ticks, regardless of
+duration overrides. Both medleys must change parts and return to part 1.
+A separate run starts Album from the menu and waits for each actual countdown
+to expire, including the wrap back to the first song.
+
+`make test-editions` uses disposable builds. It covers single entries, the
+four NSF-only projects, all eleven sample-free projects, 12 and 13 entries
+(one row on the last page), reordering, shared samples and an omitted song
+with broken inputs. Short countdown overrides exercise rapid changes. The
+static `make test` suite also compares clean and incremental builds and flips
+the last byte of every distinct stored sample copy.
 
 The controller tests boot both mapper modes, exercise the on-screen list,
 two shuffle bags, pause with a pending duty change, both medleys and a
@@ -224,10 +247,27 @@ forced controller disagreement under looping fast DMC. They run in
 one-song editions too. Candy Shop provides the active-sample tests for
 DMC mute and master zero, separately and together.
 
-The tests compare ordered APU writes to separately built NSFs, resolving
-relocated sample addresses by index and comparing the complete sample bytes.
-They observe pattern fetches, mapper writes, controller edges, medley
-transitions, NMI timing and stack use. FCEUX builds with read hooks also
+The verifier aligns traces by music update and compares the active part,
+groove positions and all five tracks after each tick. It excludes the
+relocated pattern pointers.
+The ordered APU writes must match after resolving `$4012` by bank and sample
+index. A separate check compares the bytes and SHA-256 of every complete DMC
+range, including unused samples and interrupted tails. Negative controls
+change the R7 mapping before a CPU read, shift one tick of player state,
+suppress a medley handoff and flip the last byte of a sample. The latter
+two tests report skips for selections without a medley or a sample kit.
+
+The per-song results include cycle offsets relative to `update_sound`.
+Bank lookups, mapper writes, page crossings and DMA can move writes within
+the frame. The reported deltas are cartridge minus NSF in CPU cycles.
+Equal ordered writes do not imply identical PCM. The NMI timer runs from
+the first handler instruction to the final RTI marker. The video timer
+ends at `video_done`. The `$2007` count covers live VBlank uploads and
+excludes full-screen draws with rendering disabled. A missed or overlapping
+NMI, a stack depth of 64 bytes or a VBlank upload above 81 bytes fails the run.
+
+The tests observe pattern fetches, mapper writes, controller edges and
+medley transitions. FCEUX builds with read hooks also
 trace individual DMC fetches. A DMA count of `-1` means the emulator lacks
 that hook. Cartridge playback checks still validate every launch and payload.
 
@@ -236,3 +276,23 @@ an active sample, poisons player RAM and compares the new song against a cold
 start. The test reads the DAC and buffer flags from FCEUX save states and
 compares the first 240 ticks of player memory, register writes, triangle and
 noise levels. These emulator checks do not establish hardware behavior.
+
+## Release checks
+
+The [CI workflow](../../.github/workflows/ci.yml) runs the static checks
+on both systems and a short playback check on Ubuntu. A manual workflow
+run also executes `verify-diff` and `test-editions` on Ubuntu. The standalone
+registry and reference traces are independent of the chosen edition.
+
+Before release, run `./build-all.sh`, `./build-all.sh nsf` and
+`./build-all.sh clean-build` in `music/` on disposable baseline and candidate
+exports. Check the logs for failed builds and ensure only the 57 standalone
+directories were visited. Compare the 53 ROMs, 57 NSFs and 59 generated
+includes before cleanup, and run the standalone playback checks against
+the approved references.
+
+Record a separate listening pass for starts, pause and resume, skips, DMC
+levels, loop points, both medley transitions and automatic changes. On a
+physical NTSC NES with an MMC3 cartridge or compatible flashcart, exercise
+cold boot, reset, bank changes, all three modes and controller input during
+fast DMC playback. Record the ROM hash, equipment and any untested cases.

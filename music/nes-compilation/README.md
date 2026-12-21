@@ -66,7 +66,7 @@ make -C music/nes-compilation verify SONGS='wishmaster deadlock live-and-learn h
 ```
 
 This example includes five parts, 442 pattern references, 44 DMC records
-and 50,596 first-pass ticks (50,356 active ticks in Album). To omit Deadlock, remove its slug and rerun the
+and 50,543 first-pass ticks (50,303 active ticks in Album). To omit Deadlock, remove its slug and rerun the
 build. No clean step is necessary. The PRG size stays fixed even for one song.
 
 Optional settings use the exact project slug, including hyphens. Set them in
@@ -87,7 +87,7 @@ the verification tail of 120 ticks for NSF-only projects before applying
 the margin. A `TICKS_<slug>` override gives the exact number of active ticks
 for the whole arrangement. It replaces the default, including its margin.
 For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
-The full selection has 732,915 first-pass ticks and 729,435 automatic-mode
+The full selection has 731,340 first-pass ticks and 727,860 automatic-mode
 ticks. Menus, pauses and selection changes do not consume playback time.
 
 The Singles cursor and gap use two of the 28 safe columns. Eight display

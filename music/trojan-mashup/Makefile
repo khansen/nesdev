@@ -63,9 +63,9 @@ song.o: song.asm song.inc
 	$(SOUND_STAMP_CMD)
 
 song.inc: song.xm instruments.map
-	@echo "xm2nes --channels=0,1,2,3,4 --instruments-map=instruments.map $< > $@"
+	@echo "xm2nes --order-start=1 --channels=0,1,2,3,4 --instruments-map=instruments.map $< > $@"
 	@tmp="$@.tmp.$$$$"; rm -f "$$tmp"; \
-	if xm2nes --channels=0,1,2,3,4 --instruments-map=instruments.map $< > "$$tmp"; then mv -f "$$tmp" $@; else rm -f "$$tmp"; exit 1; fi
+	if xm2nes --order-start=1 --channels=0,1,2,3,4 --instruments-map=instruments.map $< > "$$tmp"; then mv -f "$$tmp" $@; else rm -f "$$tmp"; exit 1; fi
 
 .PHONY: clean
 

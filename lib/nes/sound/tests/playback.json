@@ -1,20 +1,20 @@
 {
   "a-day-in-the-life": {
-    "dmc_events_sha256": "b2a1ad80113c9b3bb835f7e651251527983416cfb90377d3a67a0274be56084e",
-    "frames": 12232,
+    "dmc_events_sha256": "b376988cb2374a88e8c939634eaec54ce8ec022523ad9319ac0ff7c226a4085c",
+    "frames": 12212,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "dd2b7c8b7e02eb0277dfbaffcf781e7c5d11307485d23cfc2d959911bc380021",
+    "ordered_apu_sha256": "7b0aaf4c7918866a4359e5b9f23046a2a080db40b2fcec28b96c1b5386f09461",
     "passes": [
       {
         "dmc_starts": 421,
         "first_frame": 8,
-        "frames": 12104,
-        "last_frame": 12111,
+        "frames": 12084,
+        "last_frame": 12091,
         "song_id": 1
       }
     ],
-    "state_sha256": "aaa41da05c5af349134faa2a3cf17d2ae425f9d32c512f981d7da4af6060c931",
-    "timed_writes_sha256": "319ee9d9959cc896113a183906728219bf7178d3eba8f9c15cd7b243cbf7c0f2"
+    "state_sha256": "288f71ee44cc78676a5f2f69603d490271a37040a545f8d0928c6d048ad8f0df",
+    "timed_writes_sha256": "c22c043ef4d885d6c858041d2bb714bd87e8d123fc7b91923cb9a6deabeafce9"
   },
   "bob-omb-battlefield": {
     "dmc_events_sha256": "455da7a09f43cb1e5d78f94d190a3fa541d3b710c2abd1d4e13d56e2d1adf5dc",
@@ -51,21 +51,21 @@
     "timed_writes_sha256": "e57bde2ee26c50b668e24832aefdf7a9a7757a177a50046669158c036df67cb3"
   },
   "castlevania-the-adventure": {
-    "dmc_events_sha256": "bee5c807604951711f20eed1c6b3e98950d380cbb0e75f2924668d3b5064e1cb",
-    "frames": 17672,
+    "dmc_events_sha256": "33076535d9a76c5b634808a15b56bdcee882018e893d01f0b100efdbaf99c153",
+    "frames": 17560,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "7fe28c8b538cd5189e407abf6804304813b6aac83d84e865e3f67a207b0075a3",
+    "ordered_apu_sha256": "b7386b5647f03df8be8f8cfccdc6c1b02c1ee13c517c5a5d7751de2d4f9f3c98",
     "passes": [
       {
         "dmc_starts": 1054,
         "first_frame": 8,
-        "frames": 17544,
-        "last_frame": 17551,
+        "frames": 17432,
+        "last_frame": 17439,
         "song_id": 1
       }
     ],
-    "state_sha256": "ea050e0c4de12a00cb3e504b1f72cce64944a8de7ad272de909a90b2d111acf9",
-    "timed_writes_sha256": "b3450ac63f27492d2d9a74713e3b38c1c4a8d713957da24b2c089ff9f3cee0e0"
+    "state_sha256": "29b25719424d49504a86af3b1460ea28c9d82290b941e6501642fb260d489ee4",
+    "timed_writes_sha256": "9182a3c13bea25d4d4b1b911672201a014d6d43417afb0204f1dbf18101a1920"
   },
   "commando-rambo-combo": {
     "dmc_events_sha256": "f075347cdb864a92934c5e08259b7dd3fc1b2d6026c7a9696a629b2bcb27a4a9",
@@ -153,38 +153,38 @@
     "timed_writes_sha256": "dc874f5deacff3005064c1d7ecf0898d4dd82a1c289fe360d428ccd0f687cab2"
   },
   "end-of-a-long-road": {
-    "dmc_events_sha256": "b1a262fb585fd465fe1dc79d0130e396eb972efa32f85b0bca00e50ff70464f8",
-    "frames": 4992,
+    "dmc_events_sha256": "ba83a1b51465b499840bd70219d95470ba671e01a18ec94abf47a297a30e4055",
+    "frames": 4928,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "5ce80c8fe3c1e79b93f54419714419a626b79c48ab5ea0c29f64fe37c3a57f89",
+    "ordered_apu_sha256": "4a257888c42e865e59fbee104cb492d2fd05108d4cd5f4751ddc9527450c2ae4",
     "passes": [
       {
         "dmc_starts": 251,
         "first_frame": 8,
-        "frames": 4864,
-        "last_frame": 4871,
+        "frames": 4800,
+        "last_frame": 4807,
         "song_id": 1
       }
     ],
-    "state_sha256": "62a09ed7b7481bf52f6cd5cab049d9561dfe27d3d8ffa2c85fd7d8cfd8aa562e",
-    "timed_writes_sha256": "5578089ca5fed79c6a58166b3866bb3a5807c6138dca472f72048c09fea724f3"
+    "state_sha256": "142cc35ae2922b0eec68146b958772ee06b595fea9348c1f8cd8da018b7c0a7a",
+    "timed_writes_sha256": "ac4a909ab5bd5c81c942b44d0fa7bcf79f05709e83e686482af3306ab643e692"
   },
   "everybodys-changing": {
-    "dmc_events_sha256": "7b62859470d9643f73b20f85466e52729b369c7d1d976807dcaeb8cc2f40b156",
-    "frames": 11684,
+    "dmc_events_sha256": "83512be6cd7045f48406e11c429dd7d25f977cf100ff6c43021211e2bba3b302",
+    "frames": 11668,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "c14cd10fcf993cfa4ac9dfcedf317cc13e5e68d010a09c4ea49eece8f4c28c22",
+    "ordered_apu_sha256": "fd42bfb0a4907a65cafe6ae117afabeda36a8a903190be7a608d212dc288e596",
     "passes": [
       {
         "dmc_starts": 507,
         "first_frame": 8,
-        "frames": 11556,
-        "last_frame": 11563,
+        "frames": 11540,
+        "last_frame": 11547,
         "song_id": 1
       }
     ],
-    "state_sha256": "6c00ca8ae19db33bfc6a4185b543120c629e6fd67886e1281c372b810e703b2e",
-    "timed_writes_sha256": "f0b17e6b99ae8895001885635b31fed2985f1747fd0d36546c3d62bb5f5c7cae"
+    "state_sha256": "f9020bce6a8c01d12b1976753a2697a88228520c51b266f264e6872adb2b89ed",
+    "timed_writes_sha256": "2558c30fcc4ba92fed9ac1a53262b7055a747450aa8f0b9e76cb6107a4edb19f"
   },
   "fade-into-a-dark-nes": {
     "dmc_events_sha256": "7500a32c38087c8cba509336e91f4669bf4f4abf4409e69fba73016f8123cd2f",
@@ -204,21 +204,21 @@
     "timed_writes_sha256": "0a438fc63086ee9e8e9bf4e9f03c9dc6424d64f092f090b0ecf118eba3c57190"
   },
   "fort-boyard-mashup": {
-    "dmc_events_sha256": "800939a5498252c7833b4afdd5fa3372640e627377de3510c13d60ef3a596104",
-    "frames": 14324,
+    "dmc_events_sha256": "ccf2c7a17a56bd83953978451cccd3ea6851113311ed6647c15c9d0a0220353c",
+    "frames": 14300,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "63c93728fcf1c2dc185e659e00daba5364d56c2439589adf8505a684fc25ca61",
+    "ordered_apu_sha256": "d23fa0529c9c789f38dddd113d7a09b48a8c32fe363e42c4a68508e147f416ad",
     "passes": [
       {
         "dmc_starts": 905,
         "first_frame": 8,
-        "frames": 14196,
-        "last_frame": 14203,
+        "frames": 14172,
+        "last_frame": 14179,
         "song_id": 1
       }
     ],
-    "state_sha256": "eeab038d4fe543b4d325de5663c53e0bbf9b9e3c2729296634f6fc2b9de45bf5",
-    "timed_writes_sha256": "aca60cf7c4dceac304775106a3635cee6e9249a7a231ab15862b5735f5a7bc06"
+    "state_sha256": "2c33cdb1f11d7c5019da7989398ab834c65cee3757ed180cbc722933b0412bc0",
+    "timed_writes_sha256": "8897c05338fab4952b0e751a07eb60d15939d5356df8862064f3c4a91e1ab243"
   },
   "froeken-franzen": {
     "dmc_events_sha256": "4977c1201f055f3f8ddb8f8028d7e58ae5edc83b838605fb3af30fa77ca61240",
@@ -239,71 +239,71 @@
   },
   "game-of-thrones-mashup": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 15514,
+    "frames": 15436,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "3619f6dbb76597fa96d24e3718b6cb468a5703f732ce1d804f54db7c4ae661ac",
+    "ordered_apu_sha256": "f72e70ed2e4e5ba7fc2b389e3a08790ed181b64f5459bce890351337600e25d4",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 8,
-        "frames": 15386,
-        "last_frame": 15393,
+        "frames": 15308,
+        "last_frame": 15315,
         "song_id": 1
       }
     ],
-    "state_sha256": "3a57f1f526e2582b3b83fec56261be3e50265c957bd349ed83646ad520a374b8",
-    "timed_writes_sha256": "47703243cca32666f0f6ac94109daa2a74e50006da6715670dfbed298e1ece3e"
+    "state_sha256": "fa66709ad15a104753d81f9ee58f52e90ceb079d8b4b1aed00ba60e7c609a612",
+    "timed_writes_sha256": "e5d65fc5ff32dd0612f592df5fd3c75ecaf48ad926240f69f9c9fa0b59bce98a"
   },
   "happy-xmas-vs-smb3": {
-    "dmc_events_sha256": "e3d2b75c23172ccf52f3e3919d371d7c7327c442d240bd067ddda4890d96aebf",
-    "frames": 4832,
+    "dmc_events_sha256": "46e95a36ce7c7e372dd27a0e2c7e6a57bebc4f04645bdc61ed4d225b9f87a232",
+    "frames": 4784,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "7e6347192248fbc0816ad67004014cffb2be5a690deb3a38f1dab95642058dfd",
+    "ordered_apu_sha256": "248d05cbe48d9d5fe14b2a0f9e5ea1ffaa23bceb96d16cfa9de2f5881ec12375",
     "passes": [
       {
         "dmc_starts": 185,
         "first_frame": 8,
-        "frames": 4704,
-        "last_frame": 4711,
+        "frames": 4656,
+        "last_frame": 4663,
         "song_id": 1
       }
     ],
-    "state_sha256": "34f6605e97388c47c9d0c4832a8faf62f0872e5adfd4056245cc2bc4d2de14e3",
-    "timed_writes_sha256": "ea698b5ca390e1fb47420ad402d360db88041a0f8383e0dad775fdc179eed94f"
+    "state_sha256": "69efa85fde5778e244618b25a33775f73933b2131c270bf17a3dc93109384b85",
+    "timed_writes_sha256": "ab4b16c5218c450f1f0f83ee1345008974a68e36b2ab0e15e939a25fca4f893b"
   },
   "harder-better-faster-stronger": {
-    "dmc_events_sha256": "eb33642d222da2cb358caad5251a944a56a84758f13c04bf31fd306d4e49559d",
-    "frames": 12504,
+    "dmc_events_sha256": "06fe230c6ef658603ed103a3aca92a572edb366188f6ec314db87845055e808e",
+    "frames": 12448,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "be4e5d8a841c2acad5711d90e8ba695606381d2f7b8f0490186425621a30585e",
+    "ordered_apu_sha256": "a6662b328cdcb7ccd10eeb8b0b4448a334c5b941bc2902edc8b4585a730661f1",
     "passes": [
       {
         "dmc_starts": 409,
         "first_frame": 8,
-        "frames": 12376,
-        "last_frame": 12383,
+        "frames": 12320,
+        "last_frame": 12327,
         "song_id": 1
       }
     ],
-    "state_sha256": "6dabd30e40544c9513bfff0d03a47e69b1d123e0de41ff9b38474208c73e6e39",
-    "timed_writes_sha256": "d3f7c19551073096de3ee56727ee5188da708e3cf52eceaea78a8cf7574f256e"
+    "state_sha256": "ccf38080a3923c37bf37f369e53f75ff89b945c1ecfd722ce20050bfefdb28ca",
+    "timed_writes_sha256": "4edd3161c16e16cc99296214aa54c24363e6edd6bc76b2c62979b2a87090feb9"
   },
   "help": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 10250,
+    "frames": 10218,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "026b9d3e3e1368b1d664bfe6401f5eeccc1edf3ed5411d288732181747e35da2",
+    "ordered_apu_sha256": "da3e62c74531df540172bffa6123d11fd5c089afa9bad765afc9150d6362f9d6",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 8,
-        "frames": 10122,
-        "last_frame": 10129,
+        "frames": 10090,
+        "last_frame": 10097,
         "song_id": 1
       }
     ],
-    "state_sha256": "fdf197365b8e5c9e06f8e0925069649fc5de88bc88482e47869ed541f54a9611",
-    "timed_writes_sha256": "76c5d8dc189c49dc97cc1c88f256d6832fc4e159b3285b658cd8f48bfd431830"
+    "state_sha256": "b00c8d4f3d4c4b41c62f384b473ebab1fb299a5fed685def37cfe79268b9dd45",
+    "timed_writes_sha256": "d315630882cca87151e13a9d230bceb780efba28ec467721b10e3383e1512b20"
   },
   "i-want-to-break-free": {
     "dmc_events_sha256": "fb5cf39cdc078f14a5860e05cbea9f7eae16317dc14a7756d3c3ab5e3f00332b",
@@ -324,54 +324,54 @@
   },
   "imagine": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 13764,
+    "frames": 13736,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "914e21c0a637aa9742981610ead8a204ce1ddb61a4cd50728c79779c64d059d7",
+    "ordered_apu_sha256": "cfb0cc2ab12da71c9e92bd8557b45326eb97cd324773f59ec40d1f652d5d9429",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 8,
-        "frames": 13636,
-        "last_frame": 13643,
+        "frames": 13608,
+        "last_frame": 13615,
         "song_id": 1
       }
     ],
-    "state_sha256": "aed42cdda16f30db0c516922353689a139e3a2d0ad994e50637e588c7588d88d",
-    "timed_writes_sha256": "67e7eb311ccf4b1aae26427912b0ddbe1cb45fb4c010ecaf23363ffdfaa39a98"
+    "state_sha256": "d39b2b3bfc508a2487e0541c989e7ecbbea39c94aeabbe09fdfb1691f1485d44",
+    "timed_writes_sha256": "e4939ffa795c84c7ee98192567e54ff1a4b4f8f45493a4aa110d16eaf1cd5f6c"
   },
   "is-it-scary": {
-    "dmc_events_sha256": "cd3d2891cfe3a374fc8a3ecad14553e0fbfb2ff754699ddfb0a3d986e0d0ad23",
-    "frames": 17228,
+    "dmc_events_sha256": "0182a3426637b2c6e32e6ee94cf44408d03fcc27798c13b754a88723c92210ee",
+    "frames": 17200,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "30138143a54eaa1c1b76da99469be265dd7cbfbd9325b0c93288d18d1eef76b6",
+    "ordered_apu_sha256": "ab3fd630583b63bd307ef04d05ba7bffd31f404f182d46bff1235c97104f826d",
     "passes": [
       {
         "dmc_starts": 632,
         "first_frame": 8,
-        "frames": 17100,
-        "last_frame": 17107,
+        "frames": 17072,
+        "last_frame": 17079,
         "song_id": 1
       }
     ],
-    "state_sha256": "0c93babf1cdf8febd2e1fbe5410351df2ffed69a49d81cfbde128ac1c41c3b76",
-    "timed_writes_sha256": "098922e330a1fe8572411c4c541fcb5f84ef956fe3aa557176474b44a9f078fb"
+    "state_sha256": "72adad4681740e42b4877d46d499b90fbd7778a542f2db8b8eb44682de9a4bb8",
+    "timed_writes_sha256": "6b8fcd3cb5b18611681c6d59c27c62dad88cf44e44d42da6c35bdc126b496928"
   },
   "last-christmas": {
-    "dmc_events_sha256": "cd050a78e3bbba0b0d4f9999716eb10ed65a846dcb15ea02aa369762a2e5907d",
-    "frames": 10908,
+    "dmc_events_sha256": "1c4f32e0acffec298d5efece96030cef4432dc2e0aecb24adfa069aa3ce9b445",
+    "frames": 10844,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "f6b990b3a23ab09c361b68f1b95ea64002d21f0eb14c272d58854fc414eb25f1",
+    "ordered_apu_sha256": "fb24c77d242776560a59bbed2b4e02eaac04b80a95acc68f2fcb1bcf218e158c",
     "passes": [
       {
         "dmc_starts": 992,
         "first_frame": 8,
-        "frames": 10780,
-        "last_frame": 10787,
+        "frames": 10716,
+        "last_frame": 10723,
         "song_id": 1
       }
     ],
-    "state_sha256": "e5d242d3d0f174a7876effbd2743787e18a8acea72b83631e2d147341d98c8d3",
-    "timed_writes_sha256": "3aacdc51628488976a35b827f5f167b9649b927501eb1bf3022b947c431c61dd"
+    "state_sha256": "a75fe9436a6398ab0d8d98dc8331cce5f1bb04d528faf01ba760a5312526e651",
+    "timed_writes_sha256": "13fb1b7274718ea37e10b371f52c3817a5f53a30433d3b99231748047bc4f45e"
   },
   "legend-of-the-black-shawarma": {
     "dmc_events_sha256": "9fc226e931532c654a4b63cd184aa350aa76cfc9d23a96e46c3e34962b262968",
@@ -443,44 +443,44 @@
   },
   "love-is-a-blue-bomber": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 10428,
+    "frames": 10300,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "ad6df5935065d6d81763e495cce3bc2b048f8404923db856e2be2b95a761d959",
+    "ordered_apu_sha256": "2cd29b82a1915854e08cc90eff39791d12c25f3f56a25e9e1da9b24046941114",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 8,
-        "frames": 10300,
-        "last_frame": 10307,
+        "frames": 10172,
+        "last_frame": 10179,
         "song_id": 1
       }
     ],
-    "state_sha256": "c591b45b0b7be9f2d0175a726c159e84c29fc5bf514b3ab316eae3dd5dc0b050",
-    "timed_writes_sha256": "e185292c0154746f2381311b1aeae7d0b555f2c809e76f4d604cda9cee6940d1"
+    "state_sha256": "f14bbef240dc7cec531b5480829e64364fcc76c019ab75cb0b55e82e5272d5ba",
+    "timed_writes_sha256": "ca1a99efa8a2d4db5fcb21d31f764485fd485a88071d08ee3a5f23332ee954d9"
   },
   "mega-jean-trooper": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 14073,
+    "frames": 14061,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "74066af2bbcf1b247347a46fa5fd0af139a4ebb96184fc41b692ce5a22230a5f",
+    "ordered_apu_sha256": "50430ad047cbd1ba2d183a3c7130c7a7cdc5d75dcb4c02bdca2264f8143b514a",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 8,
-        "frames": 7705,
-        "last_frame": 7712,
+        "frames": 7693,
+        "last_frame": 7700,
         "song_id": 1
       },
       {
         "dmc_starts": 0,
-        "first_frame": 7713,
+        "first_frame": 7701,
         "frames": 6241,
-        "last_frame": 13953,
+        "last_frame": 13941,
         "song_id": 2
       }
     ],
-    "state_sha256": "24b29b885054e1a7d192a79d1b2061dafde18bd06792504b6391263da8634383",
-    "timed_writes_sha256": "1cbfe1cc1ad57faef78e2a6f022365f209e72e1406e2b37f4049742bc1ece821"
+    "state_sha256": "22efa0639c67f788d5da351b7466320f88e94185fe430f83eb194cdb52cb06b9",
+    "timed_writes_sha256": "ad7a72d82fd09df4609ccf163863f78a31e98f523f6429bed06ee1ebc741b92e"
   },
   "melting-pot-of-songs": {
     "dmc_events_sha256": "8bb2e536cd15041c9de5e58c56f428fe737ffeae149c221f001d86e605546540",
@@ -500,21 +500,21 @@
     "timed_writes_sha256": "b2c3fb62ada6d08e1c3edce21335924154c32180bfb08d3a582c614c95a1e6f7"
   },
   "melting-pot-of-songs-2": {
-    "dmc_events_sha256": "16d927d1ab32cb60bdffe4a8685c94c63c4f3f4dc4a73105ba88118e6cf9af04",
-    "frames": 13000,
+    "dmc_events_sha256": "3ec41bb3bf2eef42c98f722f0669e1837ee9212bfbdd163754c8cc1358eb5ba3",
+    "frames": 12944,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "709f1b6f9bb492ec6991b5cb720ccc98d6e2f5c172d9b09d4aae40362efcf9e4",
+    "ordered_apu_sha256": "41e7f66ac70215dbb4dc261f94e3febcf3d5e5d393f94da696ff5d21d16c7606",
     "passes": [
       {
         "dmc_starts": 498,
         "first_frame": 8,
-        "frames": 12872,
-        "last_frame": 12879,
+        "frames": 12816,
+        "last_frame": 12823,
         "song_id": 1
       }
     ],
-    "state_sha256": "87851535cc93d6816695793a4d348a3cbb47aa7faf0adc208cf92e29bff51d95",
-    "timed_writes_sha256": "0c55f55bdd6f11c4001fffdcb93aefb7cbcdd73ff96da70adee94a858463d3bb"
+    "state_sha256": "8ecbbc3aa2b930b663ff6b17b23bbf828a8f285253b404e593c25f22c244c4db",
+    "timed_writes_sha256": "681c960f8e5f78fccfc1b7e72c76b5dc5dcac154ea19069302c356de252173a9"
   },
   "merry-xmas-everybody": {
     "dmc_events_sha256": "7b1f9e82087e94aac35047fd94f69e9713b49981d81f50b6bc4acb3b3dd572ac",
@@ -551,21 +551,21 @@
     "timed_writes_sha256": "2a7c4dbf56e9b28e9e172c33d0199231c468a84851482dced6af7466362740a4"
   },
   "onward-ride": {
-    "dmc_events_sha256": "3b7ebe5402a5dfb8f29851d1df931fa5f1925f9ff0f7f27e25ffe502e616abd0",
-    "frames": 19617,
+    "dmc_events_sha256": "9c57ffcb9c4df2c98ee25856ebc71f1726f785d32e4ef64fd46d2ba4b6201065",
+    "frames": 19505,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "0496aed5da0f1ea2b9bb31ec0042cd65447824282bf73f84a9393c54050c51ec",
+    "ordered_apu_sha256": "63bbc122972c996adfb61aa291942a1d9d55828ff8a7fc52027c3292b34dbd21",
     "passes": [
       {
         "dmc_starts": 577,
         "first_frame": 9,
-        "frames": 19488,
-        "last_frame": 19496,
+        "frames": 19376,
+        "last_frame": 19384,
         "song_id": 1
       }
     ],
-    "state_sha256": "34e3b6375b6e149ee6b04ea8bf4f5773371beb9760b910f6a9f5229a555d4ff2",
-    "timed_writes_sha256": "a2f2b5789c694857cc8e85ffeddf18322fe094312de96e04f6d1ff69dd6bab17"
+    "state_sha256": "7a1e2aade0ec3dcecb5ad6f37e83eaaae4c5c89e48f01ea903fca6e31278467e",
+    "timed_writes_sha256": "6f649aff1a54820374d6bc979febf4abe6927e0fcdaefe417f3038074253ba4a"
   },
   "puppies-are-forever": {
     "dmc_events_sha256": "2f15954cb87fa125f4979c519fb214e9ce9ac8e78c0ad6cdd69429d7fdbce2de",
@@ -619,123 +619,123 @@
     "timed_writes_sha256": "4fc32bb3a2958487cdcdf45e0dd0526c1ce9ea31771389e851a167bf2d452fc0"
   },
   "road-to-confrontation": {
-    "dmc_events_sha256": "495570ca8f83b3e05dc8b94ec4bc28a51f555468cac04396fe6590ffabbfbe98",
-    "frames": 6336,
+    "dmc_events_sha256": "4df3f48beda4f8704a56ddf98c0f0dc46443f94bfa091b30f7b6f8b4ef627091",
+    "frames": 6272,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "fea7e62f005e831073c5b41dd5de15e6e3960c4590f7d49bb3c24fb6f1fe217a",
+    "ordered_apu_sha256": "36f22dc686972b1b43e0416a8146cb60c32babab73776608a06b1d21af3d6465",
     "passes": [
       {
         "dmc_starts": 411,
         "first_frame": 8,
-        "frames": 6208,
-        "last_frame": 6215,
+        "frames": 6144,
+        "last_frame": 6151,
         "song_id": 1
       }
     ],
-    "state_sha256": "2f54aa8a4dfc858260ce14639abe4267ae85a3e3940f2b9acd8d682a7408c365",
-    "timed_writes_sha256": "b3b93bb57189d7f4ef1acf165ef7d7e3665ec45d262f5560de5bd2661b4cd1d6"
+    "state_sha256": "807ffe7f13fe5034566f6c9a946b46786badfc380d2d5efc7707323d01683f9a",
+    "timed_writes_sha256": "f788c849bbf58df0d5734ae05615442fdc1127bfc3303d6bd05b3c8c117a079d"
   },
   "save-all-your-kisses": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 9712,
+    "frames": 9648,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "8978ceda85481d9a045786755144e48056b1335f05226a562b1ac1452f7eadbe",
+    "ordered_apu_sha256": "8d7c0c292ce7dff053c60279f39747de1943fd6a5665a167ab18ea15be2d72cf",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 8,
-        "frames": 9584,
-        "last_frame": 9591,
+        "frames": 9520,
+        "last_frame": 9527,
         "song_id": 1
       }
     ],
-    "state_sha256": "341fe1d4909e0bf3cf364da68112a0be2d759f3be3fa3c094404f41fcb02f358",
-    "timed_writes_sha256": "b2c82dd6562f904ed94026e04bfb252b1b2b2f93e3480ac96a34538131d6beef"
+    "state_sha256": "d4cd07c1e07f339a01dfd9a7fbe5ebcb543e50f5bf61de9afc8f20fa17df67f6",
+    "timed_writes_sha256": "004b6bc76afdeaf65782045baea0a4540f93263b093f3558431dc27752809cf2"
   },
   "smooth-criminal": {
-    "dmc_events_sha256": "6bc7b5ef2ab0c1b9690bc4dccb8a014c3845657687c3288bf0c4d351d7bdf58a",
-    "frames": 14968,
+    "dmc_events_sha256": "ab05313b2561682e4aff82e23a28fe06d8017b1be8d337da4cec4602af3611cb",
+    "frames": 14954,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "94af6e9e34d418d7681ad253c01bd90f6922f16b59ed7283879ec27f1c254f08",
+    "ordered_apu_sha256": "8f9b5a5832656e1d0a8bac7b05a8ae991575074ffa1252ded1f61246696e2f68",
     "passes": [
       {
         "dmc_starts": 718,
         "first_frame": 8,
-        "frames": 14840,
-        "last_frame": 14847,
+        "frames": 14826,
+        "last_frame": 14833,
         "song_id": 1
       }
     ],
-    "state_sha256": "4113162a3407f9e77bc59c7224c920685fe107171d01106f8a9330bcd6b9da0a",
-    "timed_writes_sha256": "0f9d40b09608d102d51084812545e6b39ef11ccd137416f86470ee1c6abd102e"
+    "state_sha256": "e4c4cd480f866eea6391cb8061f359e2b1e2420cf13ef64fec2deaa4863948e3",
+    "timed_writes_sha256": "926e03dd38440386bec5e87b190ebb8da5c20cd3dd37f5c93139832aea4cce51"
   },
   "somebody": {
-    "dmc_events_sha256": "9d1d8a52943f800ea2ffbcf04fc30ceca2d2352aa3a2ae9d27e67c5b4494f086",
-    "frames": 12395,
+    "dmc_events_sha256": "36334e4cde0c1de3e26b56ee426e5758d644e49c45cf73f574a22b7c6276a2f7",
+    "frames": 12283,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "5ea5cbde9d71226af4a51acc30767edb87e6370c5a94bebef130660262493c4d",
+    "ordered_apu_sha256": "6ca38c035c871aec70f299f39dcff4319818292698790337683d757b673f14dc",
     "passes": [
       {
         "dmc_starts": 237,
         "first_frame": 11,
-        "frames": 12264,
-        "last_frame": 12274,
+        "frames": 12152,
+        "last_frame": 12162,
         "song_id": 1
       }
     ],
-    "state_sha256": "9928d02e64b3d1ef9b6389740b98ee897d451b4080acb601204e422787841a88",
-    "timed_writes_sha256": "bc4edbbedfdc3a04d30760b63f0dd737253a7380a4becdd94ef354ebc0ee9835"
+    "state_sha256": "462bda752feebc9c75c211ac43ae0e4e1f902501d12dbd6afb8614a723a1401a",
+    "timed_writes_sha256": "a98fa81940bdc79328e498eb38f0e31bce96c7698744a567435cda92da275031"
   },
   "super-castlevania-iv-stage-2": {
-    "dmc_events_sha256": "2279fbf80f9e4279f733e75318fc10d9afcf96f70827e2da128985729a93554f",
-    "frames": 11686,
+    "dmc_events_sha256": "8cd362c4e3e2032b11c470ebac97f784ba8a7a21b45c02c409c50c92ef615dd5",
+    "frames": 11622,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "c72a96d65a65afa0c75dc8795a567798b9e4ea6477122b2104d21ba60197210a",
+    "ordered_apu_sha256": "6548c1c67bbb8e9594cc43c192bbd11b49c1a5e1d458406511a71ec7cd43ebf5",
     "passes": [
       {
         "dmc_starts": 767,
         "first_frame": 8,
-        "frames": 11558,
-        "last_frame": 11565,
+        "frames": 11494,
+        "last_frame": 11501,
         "song_id": 1
       }
     ],
-    "state_sha256": "e8f1eb25cebd21d64e4a2a9a37aa6c8fbce4a5229a07abef52ae379db680c8b0",
-    "timed_writes_sha256": "0079a0311b6c63f5fd1cca6fd0f751c38eef9326ad7a0fc5743594dada2599ef"
+    "state_sha256": "176251f1f0d0e2874354816ac364bf1c85e3dc4e2be9712e534e73d99dcbaff9",
+    "timed_writes_sha256": "f65fa2459572e41a3a37500c1ce3fca882e7b4501d1b8338c2d59143f5d874be"
   },
   "super-mario-land-world-1": {
-    "dmc_events_sha256": "377cce880437dce7d6a7a95b40d168ae7d67f6ed5dc4d8662dcbc46e1d37b701",
-    "frames": 11996,
+    "dmc_events_sha256": "cd9949828e965816864336c62c36376ebf15b5405a55c5cc4ff5205b25eedcd1",
+    "frames": 11968,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "244baeabaa3018021bc5aa71221cb911070afcea4aadfefe60b4aa613e805c78",
+    "ordered_apu_sha256": "556c021e11bf212e44bd5c943d40799599aaad2646310391a64a9b46be8f26eb",
     "passes": [
       {
         "dmc_starts": 338,
         "first_frame": 8,
-        "frames": 11868,
-        "last_frame": 11875,
+        "frames": 11840,
+        "last_frame": 11847,
         "song_id": 1
       }
     ],
-    "state_sha256": "1dc8b365209e75fc3a5a86d3d36cb95cce91b529e58a603055805b3810d20d5a",
-    "timed_writes_sha256": "0427787312010b4e16cd5a65b2dec06b780df6cd7431923dafd3d8b3621eaac4"
+    "state_sha256": "8209eb32a4a8c6d8a1bcd00f1037c836e2e3a00d4b2cefe124b1d243f65a2f34",
+    "timed_writes_sha256": "65b1bb9169a2598f699803b7d72c4b218544d06643c5d08068513669f67df94e"
   },
   "super-mario-vs-lady-madonna": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 11456,
+    "frames": 11392,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "1b5a37c1e7fe531f864a8e3cf63fc0b6c200d8012c5f28cb63fc02248feab9cd",
+    "ordered_apu_sha256": "5d7dc488dcb722d2213b4252940dab95cd76482f8c014e495f259b27b1e7d559",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 8,
-        "frames": 11328,
-        "last_frame": 11335,
+        "frames": 11264,
+        "last_frame": 11271,
         "song_id": 1
       }
     ],
-    "state_sha256": "06b2c468f729ccc54d6d3db10986091391c1dba6210012824048029792a05406",
-    "timed_writes_sha256": "ed5f646603a1e71b89be8175f934356a74b0ba092398cf83869c17af852afa71"
+    "state_sha256": "fbae1c197033f383bc9788583a64c333c4de8a4fb289853310638b9bdb08a85e",
+    "timed_writes_sha256": "6c69c9196b7fc8abce92ad68dede03434193c5fe0b45b45622068a87d7ae9b85"
   },
   "sweet-child-o-mine": {
     "dmc_events_sha256": "1cca1da2397d801e1700dde1ca006e8a1628b0883dfa13ef7e70f21ea68d8229",
@@ -756,20 +756,20 @@
   },
   "the-name-of-the-game": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 13373,
+    "frames": 13341,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "1d40a27b223db04161efa39de417b98636240abd4c31aec28b72059f354da5d3",
+    "ordered_apu_sha256": "fab59ad27dfd9e777c9dbc7711c62bd46b04e92f9c474f2cae486a0afdd52187",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 7,
-        "frames": 13246,
-        "last_frame": 13252,
+        "frames": 13214,
+        "last_frame": 13220,
         "song_id": 1
       }
     ],
-    "state_sha256": "cf7d6bf9414396f5d169212e93bb4d82b5633cf264d45c099b53691df8c59699",
-    "timed_writes_sha256": "ff4f534993980ab7c04dc17980d6efe9d6098dff5efc4c2302834380a9aeb1aa"
+    "state_sha256": "ff39eeb43f4517f02cd70e3148d6bd9d2cc65c846b5a9b6cd33f3925e50c2d4e",
+    "timed_writes_sha256": "bd2bd1c9204581be9c38e744a865ac3b9bfcd6c819580ceb12867182a229f183"
   },
   "the-ocean": {
     "dmc_events_sha256": "2dc4678cda62f70fcc8e10f8953a6f06b877e439f763ab06c81d5cae7d24ce5b",
@@ -789,106 +789,106 @@
     "timed_writes_sha256": "bf66cb108258963ff81b27c79db2759f735662c837a436ac3fd2878e86e522db"
   },
   "the-swing-of-things": {
-    "dmc_events_sha256": "b7bbd29b0f2051c945465e6081b522a502498d2d9e6331a9040af67a67bc9cf6",
-    "frames": 15776,
+    "dmc_events_sha256": "38e628bbfd85a3aa70961523a3fee783bef0be5f04f784647b04c6ab53b5d2d6",
+    "frames": 15752,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "b50428bd16ea63214670902730bc334d6345bbf83d681ad473ba8e1a336d6962",
+    "ordered_apu_sha256": "0bae59af7943016bcc4ea58b84e5229076af8fcabe3c7729d7c5e749f2645bb4",
     "passes": [
       {
         "dmc_starts": 570,
         "first_frame": 8,
-        "frames": 15648,
-        "last_frame": 15655,
+        "frames": 15624,
+        "last_frame": 15631,
         "song_id": 1
       }
     ],
-    "state_sha256": "574fe537282ca9cedf690056e0c4049009ca7f230f33af019240f876719ababf",
-    "timed_writes_sha256": "cb808933ecdb8b906d764b394ad367f0c375822151003446896a63d1e43ae8ba"
+    "state_sha256": "5e5bd21775981d5547d2dd4f7496aa27f793f62bd002dbe713da68cd83d91cac",
+    "timed_writes_sha256": "00fdc89b4a6860ccaa79b11543b351fc0abdf005114930863ddc14637a0667a7"
   },
   "the-way-you-make-me-feel": {
-    "dmc_events_sha256": "d6d5534644f422578f40af13b3f2c3cf4b752c441726538c0be7c701eda2ee8b",
-    "frames": 16848,
+    "dmc_events_sha256": "c5379612a9c710206cca3539dfe45f7b203cb99306bcaec46111b5dd6c191c32",
+    "frames": 16818,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "2b0e448eb99242a4ab41b1facd20533cd6d52567a1b563b15eb0619a194af1b7",
+    "ordered_apu_sha256": "ecd1acc3e3807954487fc538fd54eba559b943cd14b5e9d04bf4ee24f7b60339",
     "passes": [
       {
         "dmc_starts": 524,
         "first_frame": 8,
-        "frames": 16720,
-        "last_frame": 16727,
+        "frames": 16690,
+        "last_frame": 16697,
         "song_id": 1
       }
     ],
-    "state_sha256": "541979bf7603c0b5115d143c912b31ba99a4133367585ee078e7e6595dcf9f8a",
-    "timed_writes_sha256": "65fec055ad870d21ac3f391b7b262f5997bdfa6402ab0f3b711cea673f1ccea0"
+    "state_sha256": "38a151af528d653377140c49fee13259a541201ee452c5fa0c802a7be89eec23",
+    "timed_writes_sha256": "333f8ceb639e732faf1a3032aeedc22522574404d2bdd1aa60777ebcc95772e8"
   },
   "there-must-be-an-angel": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "frames": 12390,
+    "frames": 12376,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "310c70394a44ed36569eaa40efa725aee1bbe1a6407ba12e40be5bfb8306a03e",
+    "ordered_apu_sha256": "36984634f9eb39dffdca4ec26891aa38fbf0c9b351bab5783972cbf2c3a08fbf",
     "passes": [
       {
         "dmc_starts": 0,
         "first_frame": 8,
-        "frames": 12262,
-        "last_frame": 12269,
+        "frames": 12248,
+        "last_frame": 12255,
         "song_id": 1
       }
     ],
-    "state_sha256": "2fab42316abe9f94168ba552414d126a990e144964ccc4b947f77c5fd3f824ce",
-    "timed_writes_sha256": "a4592d1d188091731d85fdbe37166dcfd40d564b3d351f41794c55eba27d0417"
+    "state_sha256": "b90d27a90cb14ff0707a242ade0cafc5059b067bbea7a7dc0f4f9063e5f614d4",
+    "timed_writes_sha256": "9266f56db53dcb8b3b3d10335857397ef62de60808fff977790cc7ea0e44fb18"
   },
   "trans-atlantic": {
-    "dmc_events_sha256": "a33d1d1b9002696b4a8bb3208ff146ae4e48bf1d18b2c63f98a7e6eb25cafcd9",
-    "frames": 13532,
+    "dmc_events_sha256": "2f7234dcbd2dc96c1095d52ef0bc0658b80741e1574597ec3f396135f5def119",
+    "frames": 13500,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "12e0cd63936f70d36da9198117a6681541cf14104ba03575ebc116621916d21a",
+    "ordered_apu_sha256": "2f4977f79e5a163259be24497fa9a97cb8abde75a9e5003dd1c38d3f42cf3aca",
     "passes": [
       {
         "dmc_starts": 725,
         "first_frame": 8,
-        "frames": 13404,
-        "last_frame": 13411,
+        "frames": 13372,
+        "last_frame": 13379,
         "song_id": 1
       }
     ],
-    "state_sha256": "59965053c0c082da374e595c42e904fd27e58a6ccaccc9e7f6200d92669e7d73",
-    "timed_writes_sha256": "c705fc814cadfd17d82bd9d886a08f29be0284bd383dc0a1014b3c201345162a"
+    "state_sha256": "93524536c76344878a2804111149bd6d730e77e3e365bfd32b27fd97913d43ae",
+    "timed_writes_sha256": "348eb7f3b03b52892bb2e1506d33ea09c419298f43fb5a68ac8eae84d09b4691"
   },
   "trojan-mashup": {
-    "dmc_events_sha256": "f01a5412cea60446ba45d72e368fcfcbec6284387333e141430473d012be178a",
-    "frames": 14369,
+    "dmc_events_sha256": "e486f884d693d2fe7f7939c9634f0b926ce51eda0342ff79690f45876672ad35",
+    "frames": 14339,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "4fa7e5cf113efcfeb553dc71392610b8442c4bdcb30e547dc17d3c408e1426b2",
+    "ordered_apu_sha256": "23ed5c90ec464e2e6f0fa6ba88d624c8a12b6b17e99e698fb77f8595c0377d56",
     "passes": [
       {
         "dmc_starts": 696,
         "first_frame": 8,
-        "frames": 14241,
-        "last_frame": 14248,
+        "frames": 14211,
+        "last_frame": 14218,
         "song_id": 1
       }
     ],
-    "state_sha256": "4dc3b63356a79050393c08da7d69c01c067b162fa07e533c3684ac8ac6d23995",
-    "timed_writes_sha256": "ec6784614b9a5a9f31e053460e33e1cb8d2bd731ced8c6203aeeba7a55dd584c"
+    "state_sha256": "87b0eb801e3b2f208dcd030c8336dca85af5c109b112cf71fbdc3c26e1bf3641",
+    "timed_writes_sha256": "4a96dd11caa033069d314efb0bcaa2bcbe186718ecc736d0a1d98ed202c1aa51"
   },
   "wanna-be-startin-somethin": {
-    "dmc_events_sha256": "830a56bc26cc205a5cb1fb9fb04a9ba80b07b56b36052e011289d45da209a16d",
-    "frames": 21520,
+    "dmc_events_sha256": "d02107729992888c1604b611942a05deabf4c07724a089f5fe563d740c757bad",
+    "frames": 21464,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "adc2813ddd3b4e398b5e3f09d2ba55cbeba85cbd3f5b9b07a60fdf558446485d",
+    "ordered_apu_sha256": "649c035760a31e93414c2d6fa045afba5d605c899cf192ce355935a05dddadc2",
     "passes": [
       {
         "dmc_starts": 1542,
         "first_frame": 8,
-        "frames": 21392,
-        "last_frame": 21399,
+        "frames": 21336,
+        "last_frame": 21343,
         "song_id": 1
       }
     ],
-    "state_sha256": "a34757aaf343f23a0f89fa48a8c584942fd6454cb1558481996fe611271fddba",
-    "timed_writes_sha256": "8f472972995dac1c273058941bff6da36bc5e00bf161c4dab8928dc1524cfdad"
+    "state_sha256": "c5f224f123746e4e8a4ee73849ae5c680a54323582350cb0e7ab43941934340c",
+    "timed_writes_sha256": "23f0d955b5b7a48d0b08fd6e32d2a35fd3a45e2f84437bec64c607614de94f81"
   },
   "welcome-to-paradise": {
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -908,27 +908,27 @@
     "timed_writes_sha256": "17f22ac2b60184574348d08766e01f8d7168c6b9ab543220a8f626fd47fbf0fa"
   },
   "wishmaster": {
-    "dmc_events_sha256": "b3404166e8049dc8e224f675d642791f4fd4090ee7466681605ff39bd30ef728",
-    "frames": 16005,
+    "dmc_events_sha256": "c5bf4b2f020d6684dab3c55fcbbdfdd9dcb8e31fc29d94ef1cb342b82c552e28",
+    "frames": 15984,
     "missed_nmi_count": 0,
-    "ordered_apu_sha256": "c17ad2814aeea50f937e2b9ca74d605e17dba3aa1684000b083633618fb9e2d4",
+    "ordered_apu_sha256": "379060bfaa567cb8068c6d9da2d509f83acfb2e9330bfa2a1d36547dda4e6b92",
     "passes": [
       {
         "dmc_starts": 914,
         "first_frame": 8,
-        "frames": 8569,
-        "last_frame": 8576,
+        "frames": 8548,
+        "last_frame": 8555,
         "song_id": 1
       },
       {
         "dmc_starts": 855,
-        "first_frame": 8577,
+        "first_frame": 8556,
         "frames": 7309,
-        "last_frame": 15885,
+        "last_frame": 15864,
         "song_id": 2
       }
     ],
-    "state_sha256": "162d8ddb240b7e7257f3f2f6adb7f5a7d19262ffdc486d6b8f5cee65b1e1b1b1",
-    "timed_writes_sha256": "a3ba37c5a784d2b838fb0a51c130ee955ec20c5383cb0f1f7fd9a75e98fc036a"
+    "state_sha256": "6fffa20c84d370cd46c491e9d63763e1dcea8fc43cb89d73e3edc4a715be5f7b",
+    "timed_writes_sha256": "c020a1a16c9f7889fdc0027a8fcb1bcce429c8ddcdd08375e5fac6ba0a180e6d"
   }
 }

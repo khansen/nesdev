@@ -227,7 +227,7 @@ the same sample addresses. The build tests check these linked ROM gaps.
 | --- | ---: | ---: |
 | Dire, Dire Docks | 72 B | 67 B |
 | Bob-Omb Battlefield | 263 B | 61 B |
-| Mega Jean Trooper | No DMC | 56 B |
+| Mega Jean Trooper | No DMC | 64 B |
 
 ## Verification Harness
 

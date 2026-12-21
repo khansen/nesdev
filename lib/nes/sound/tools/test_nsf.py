@@ -34,7 +34,7 @@ EXPECTED_PROJECTS: Dict[str, dict] = proj_reg.PROJECT_SPECS
 EXPECTED_ROM_GAPS = {
     "dire-dire-docks": [72, 67],
     "bob-omb-battlefield": [263, 61],
-    "mega-jean-trooper": [56],
+    "mega-jean-trooper": [64],
 }
 
 

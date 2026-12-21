@@ -152,8 +152,6 @@ song_chn0_ptn14:
 .db $63,$F3,$DC,$F3,$DB,$F3,$DA,$F3,$55,$D9,$F3,$D8,$F3,$D7,$F3,$D6
 .db $F3,$55,$D5,$F3,$D4,$F3,$D3,$F3,$D2,$F3,$05,$D1,$F3,$D0,$E0,$F3
 .db $00,$00,$00
-song_chn0_ptn15:
-.db $20,$01,$D0,$F3,$00,$00,$00
 song_chn1_ptn0:
 .db $80,$19,$D0,$F3,$D7,$B2,$37,$E4,$61,$F3,$AA,$D6,$E4,$62,$F3,$D5
 .db $F3,$D4,$F3,$D3,$F3,$9A,$D2,$F3,$D7,$E0,$35,$E4,$61,$F3,$D6,$F3
@@ -353,8 +351,6 @@ song_chn1_ptn15:
 .db $77,$2C,$D4,$F3,$D2,$F3,$33,$D4,$F3,$D2,$F3,$77,$30,$D4,$F3,$D2
 .db $F3,$33,$D4,$F3,$D2,$F3,$77,$2B,$D4,$F3,$D2,$F3,$32,$D4,$F3,$D2
 .db $F3,$77,$2F,$D4,$F3,$D2,$F3,$32,$D4,$F3,$D2,$F3
-song_chn1_ptn16:
-.db $20,$01,$D0,$F3,$00,$00,$00
 song_chn2_ptn0:
 .db $80,$19,$B4,$18,$F1,$F3,$18,$71,$BC,$37,$B4,$18,$F1,$F3,$1D,$1E
 .db $F1,$F3,$1D,$F1,$F3,$1D,$F1,$BC,$37,$B4,$1D,$F1,$F3,$1D,$F1,$F3
@@ -456,8 +452,6 @@ song_chn2_ptn12:
 .db $F3,$9F,$18,$F1,$F3,$18,$F1,$F3,$18,$F1,$F3,$99,$18,$F1,$F3,$18
 .db $F1,$F3,$79,$18,$F1,$F3,$13,$F1,$F3,$13,$E6,$F1,$F3,$14,$F1,$F3
 .db $17,$F1,$F3
-song_chn2_ptn13:
-.db $20,$01,$D0,$F3,$00,$00,$00
 song_chn3_ptn0:
 .db $80,$11,$B5,$07,$07,$51,$B6,$0A,$B5,$07,$07,$14,$07,$07,$91,$B6
 .db $0A,$B5,$07,$07,$11,$07,$07,$51,$B6,$0A,$B5,$07,$07,$14,$07,$07
@@ -551,8 +545,6 @@ song_chn3_ptn12:
 .db $07,$15,$07,$07,$B6,$18,$11,$0A,$18,$15,$B5,$07,$07,$B6,$18,$91
 .db $0A,$18,$D4,$B5,$07,$15,$07,$07,$B6,$18,$11,$0A,$18,$15,$B5,$07
 .db $07,$B6,$18,$91,$0A,$18,$D4,$B5,$07
-song_chn3_ptn13:
-.db $20,$01,$D0,$F3,$00,$00,$00
 song_chn4_ptn0:
 .db $80,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 .db $00
@@ -567,8 +559,6 @@ song_chn4_ptn3:
 .db $70,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 song_chn4_ptn4:
 .db $40,$00,$00,$00,$00,$00,$00,$00,$00
-song_chn4_ptn5:
-.db $20,$00,$00,$00,$00
 song_pattern_table:
 .dw song_chn0_ptn0
 .dw song_chn0_ptn1
@@ -585,7 +575,6 @@ song_pattern_table:
 .dw song_chn0_ptn12
 .dw song_chn0_ptn13
 .dw song_chn0_ptn14
-.dw song_chn0_ptn15
 .dw song_chn1_ptn0
 .dw song_chn1_ptn1
 .dw song_chn1_ptn2
@@ -602,7 +591,6 @@ song_pattern_table:
 .dw song_chn1_ptn13
 .dw song_chn1_ptn14
 .dw song_chn1_ptn15
-.dw song_chn1_ptn16
 .dw song_chn2_ptn0
 .dw song_chn2_ptn1
 .dw song_chn2_ptn2
@@ -616,7 +604,6 @@ song_pattern_table:
 .dw song_chn2_ptn10
 .dw song_chn2_ptn11
 .dw song_chn2_ptn12
-.dw song_chn2_ptn13
 .dw song_chn3_ptn0
 .dw song_chn3_ptn1
 .dw song_chn3_ptn2
@@ -630,33 +617,31 @@ song_pattern_table:
 .dw song_chn3_ptn10
 .dw song_chn3_ptn11
 .dw song_chn3_ptn12
-.dw song_chn3_ptn13
 .dw song_chn4_ptn0
 .dw song_chn4_ptn1
 .dw song_chn4_ptn2
 .dw song_chn4_ptn3
 .dw song_chn4_ptn4
-.dw song_chn4_ptn5
 song_song:
 .db 0,3
-.db 24,3
-.db 48,3
-.db 72,3
-.db 96,3
+.db 23,3
+.db 46,3
+.db 69,3
+.db 92,3
 .dw song_instrument_table
 .dw song_pattern_table
-.db $0F,$0A,$08,$00,$03,$09,$04,$05,$0C,$06,$07,$0B,$00,$05,$0E,$06
-.db $07,$01,$02,$01,$02,$0D
+.db $0A,$08,$00,$03,$09,$04,$05,$0C,$06,$07,$0B,$00,$05,$0E,$06,$07
+.db $01,$02,$01,$02,$0D
 .db $FE,0
-.db $20,$19,$18,$10,$13,$19,$14,$15,$1B,$16,$17,$1A,$1E,$1F,$1D,$16
-.db $17,$11,$12,$11,$12,$1C
-.db $FE,24
-.db $2E,$28,$28,$21,$24,$28,$21,$25,$2B,$26,$27,$28,$21,$25,$2D,$26
-.db $27,$29,$2A,$22,$23,$2C
-.db $FE,48
-.db $3C,$33,$33,$2F,$31,$33,$2F,$31,$37,$2F,$32,$34,$3A,$3B,$39,$2F
-.db $32,$35,$36,$30,$30,$38
-.db $FE,72
-.db $42,$3E,$3D,$3D,$40,$3D,$3D,$40,$41,$3D,$3D,$3D,$3D,$40,$41,$3D
-.db $3D,$3E,$3F,$3E,$3F,$3E
-.db $FE,96
+.db $18,$17,$0F,$12,$18,$13,$14,$1A,$15,$16,$19,$1D,$1E,$1C,$15,$16
+.db $10,$11,$10,$11,$1B
+.db $FE,23
+.db $26,$26,$1F,$22,$26,$1F,$23,$29,$24,$25,$26,$1F,$23,$2B,$24,$25
+.db $27,$28,$20,$21,$2A
+.db $FE,46
+.db $30,$30,$2C,$2E,$30,$2C,$2E,$34,$2C,$2F,$31,$37,$38,$36,$2C,$2F
+.db $32,$33,$2D,$2D,$35
+.db $FE,69
+.db $3A,$39,$39,$3C,$39,$39,$3C,$3D,$39,$39,$39,$39,$3C,$3D,$39,$39
+.db $3A,$3B,$3A,$3B,$3A
+.db $FE,92

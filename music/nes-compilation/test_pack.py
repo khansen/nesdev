@@ -36,9 +36,9 @@ class Catalog(unittest.TestCase):
         self.assertEqual(len(self.image), PRG_SIZE)
         totals = self.report["totals"]
         self.assertEqual((totals["selections"], totals["parts"], totals["ticks"]),
-                         (58, 60, 732915))
+                         (58, 60, 731340))
         self.assertEqual((totals["patterns"], totals["unique_patterns"], totals["fixups"]),
-                         (5102, 4791, 6010))
+                         (5027, 4784, 5935))
         self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (655, 63))
         self.assertEqual(totals["resident_bytes"] + totals["pattern_bytes"] + totals["free"],
                          62 * PAGE)
@@ -219,7 +219,7 @@ class Builds(Sandbox):
         with self.sandbox(*PILOT.split()) as (_, make):
             full = make(PILOT, "size-report", expect=("Bank 62 free", "Engine allocations"))
             self.assertEqual(make(PILOT, "duration-report",
-                                  expect=("Full passes 50596 ticks", "automatic 50356 ticks")), full)
+                                  expect=("Full passes 50543 ticks", "automatic 50303 ticks")), full)
             make("deadlock", "TICKS_deadlock=42", "duration-report",
                  expect=("deadlock (override)", "Full passes 9728 ticks", "automatic 42 ticks"))
 
@@ -261,7 +261,7 @@ class Builds(Sandbox):
             directory = root / "music/nes-compilation"
             full = make(PILOT)
             manifest = json.loads(full[1])
-            self.assertEqual(manifest["totals"]["ticks"], 50356)
+            self.assertEqual(manifest["totals"]["ticks"], 50303)
             self.assertEqual(manifest["totals"]["dmc_records"], 44)
             self.assertEqual([s["slug"] for s in manifest["selections"]], PILOT.split())
             smaller = PILOT.replace("deadlock ", "")

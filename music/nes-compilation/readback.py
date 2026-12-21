@@ -37,10 +37,11 @@ class Reader:
         return data
 
     def check_kit(self, song, bank, ptr):
+        hashes = []
         if not song.samples:
             if ptr:
                 raise ValueError(f"{song.slug}: unexpected sample table")
-            return
+            return hashes
         table = self.read(bank, R6, ptr, 4 * len(song.samples), "dmc_table", song.slug)
         for i, source in enumerate(song.samples):
             owner = f"{song.slug}/sample{i}"
@@ -49,8 +50,14 @@ class Reader:
                 raise ValueError(f"{owner}: changed rate, DAC or length")
             start = R6 + 64 * regs[2]
             size = 16 * regs[3] + 1
-            if self.read(bank, R6, start, size, "sample", owner) != source.payload:
+            data = self.read(bank, R6, start, size, "sample", owner)
+            # Hash the whole hardware interval, including the byte that may
+            # never be fetched when an earlier note interrupts the reader.
+            digest = hashlib.sha256(data).digest()
+            if digest != hashlib.sha256(source.payload).digest() or data != source.payload:
                 raise ValueError(f"{owner}: changed DMC bytes")
+            hashes.append(digest)
+        return hashes
 
     def check_part(self, part, owner, bank, ptr, count):
         header = self.read(bank, R6, ptr, HEADER.size, "header", owner)

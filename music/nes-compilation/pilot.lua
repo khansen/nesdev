@@ -17,7 +17,8 @@ local function check(ok, why)
 end
 
 local nmi, last, active, frame = nil, nil, false, 0
-local peak, vblank, stack = 0, 0, 512
+local peak, vblank, stack, missed = 0, 0, 512, 0
+local uploading, writes_this_blank, max_writes = false, 0, 0
 local tick, reads, launches, transfers, switches = 0, 0, 0, 0, 0
 local writes, parts = {}, {}
 local mapper, r6, r7, selected = 0, nil, nil, nil
@@ -56,8 +57,10 @@ memory.registerwrite(0x100,256,function(addr)
 end)
 memory.registerexec(s.nmi,1,function()
     if done then return end
-    check(not nmi and (not last or frame==last+1), "missed or overlapping NMI")
+    check(not nmi and (not last or frame>last), "overlapping NMI")
+    if last then missed=missed+frame-last-1 end
     nmi=cycles()
+    uploading,writes_this_blank=true,0
     if not last then
         check(mapper==8 and init==3, "incomplete mapper reset")
         w(0x401,2) -- Singles keeps the full loop and tail under test
@@ -65,7 +68,12 @@ memory.registerexec(s.nmi,1,function()
     end
     last=frame
 end)
+memory.registerwrite(0x2007,1,function()
+    if uploading then writes_this_blank=writes_this_blank+1 end
+end)
 memory.registerexec(s.video_done,1,function()
+    uploading=false
+    max_writes=math.max(max_writes,writes_this_blank)
     if not done then vblank=math.max(vblank,cycles()-nmi) end
 end)
 memory.registerexec(s.music_frame,1,function()
@@ -82,6 +90,25 @@ memory.registerexec(s.start_part,1,function()
     emit("part",tick,reg("a"),r(s.sound_status),r(s.mixer+120),r(0xEB)+256*r(0xEC))
 end)
 -- Observe the live accumulator immediately after LDA (pattern),Y.
+if wrong_bank then
+    -- Change the hardware mapping just before LDA, leaving the cache
+    -- intact. Choose a differing byte even in mostly empty editions.
+    memory.registerexec(after_read-2,1,function()
+        if not wrong_bank then return end
+        local offset=r(zp)+256*r(zp+1)+reg("y")-0xA000
+        for b=0,61 do
+            if byte(b,offset)~=byte(r7,offset) then
+                w(0x8000,0x47)
+                w(0x8001,b)
+                wrong_bank=false
+                break
+            end
+        end
+    end)
+end
+if skip_second then
+    memory.registerexec(s.finish_frame,1,function() w(0xE7,255) end)
+end
 memory.registerexec(after_read,1,function()
     if done then return end
     local p = r(zp)+256*r(zp+1)+reg("y")
@@ -98,6 +125,7 @@ memory.registerexec(s.play_dmc_sample,1,function()
 end)
 memory.registerwrite(0x4000,0x16,function(addr,size,v)
     if done or not active or addr==0x4014 then return end
+    trace_write()
     if addr==0x4012 then address_latch=0xC000+64*v end
     if addr==0x4013 then size_latch=16*v+1 end
     if addr==0x4015 and v==0x1F then
@@ -136,6 +164,7 @@ memory.registerexec(s.nmi_done,1,function()
     peak=math.max(peak,cycles()-nmi)
     nmi=nil
     if active then
+        trace_tick()
         emit("tick",tick,table.concat(writes," "))
         active=false
         if tick==limit then done=true end
@@ -150,8 +179,9 @@ end
 if problem then emit("error",tick,problem)
 elseif done then
     emit("done",peak,vblank,512-stack,reads,switches,launches,
-         memory.registerread and transfers or -1)
+         memory.registerread and transfers or -1,max_writes,missed)
 end
 done=true
+trace:close()
 log:close()
 emu.exit()

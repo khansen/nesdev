@@ -827,11 +827,39 @@ def compute_play_writes_sha256(ticks: List[List[str]]) -> str:
     return h.hexdigest()
 
 
+def player_trace_lua(symbols: Dict[str, int], output: str) -> str:
+    """Optional common observations for the standalone and banked players."""
+    return f"""
+local trace = assert(io.open({output!r}, "wb"))
+local origin, offsets
+memory.registerexec({symbols['update_sound']}, 1, function()
+  origin = debugger.getcyclescount()
+  offsets = {{}}
+end)
+local function trace_write()
+  local elapsed = debugger.getcyclescount() - origin
+  offsets[#offsets+1] = string.char(elapsed%256, math.floor(elapsed/256))
+end
+local function trace_tick()
+  -- Keep the part, five groove positions and all five track records.
+  -- Exclude only the relocated pattern pointer at bytes 5 and 6.
+  trace:write(string.char(memory.readbyte({symbols['current_song']})),
+              memory.readbyterange({symbols['tick_bias_pos']},5))
+  local tracks = memory.readbyterange({symbols['tracks']},65)
+  for i=0,52,13 do
+    trace:write(tracks:sub(i+1,i+5), tracks:sub(i+8,i+13))
+  end
+  trace:write(string.char(#offsets), table.concat(offsets))
+end
+"""
+
+
 def capture_nsf_playback(
     nsf_path: str,
     target_plays: int,
     fceux_path: str,
     timeout: int = 180,
+    player_symbols: Optional[Dict[str, int]] = None,
 ) -> dict:
     """Run an actual NSF file in NTSC FCEUX and capture ordered APU writes per PLAY call."""
     nsf_bytes = open(nsf_path, "rb").read()
@@ -842,7 +870,9 @@ def capture_nsf_playback(
     with tempfile.TemporaryDirectory(prefix="nsf_fceux_") as td:
         out_csv = os.path.join(td, "nsf_ticks.csv")
         meta_json = os.path.join(td, "meta.json")
+        player_path = os.path.join(td, "player.bin")
         lua = f"""
+{player_trace_lua(player_symbols, player_path) if player_symbols else ''}
 local play_addr = {play_addr}
 local target_plays = {target_plays}
 local max_frames = {max_frames}
@@ -861,6 +891,7 @@ local first_play_frame = 0
 local function on_apu_write(addr, size, val)
   if not active then return end
   if addr == 0x4014 or addr == 0x4016 then return end
+  {'trace_write()' if player_symbols else ''}
   cur_writes[#cur_writes + 1] = string.format("%04X=%02X", addr, val)
 end
 memory.registerwrite(0x4000, 0x18, on_apu_write)
@@ -869,6 +900,7 @@ memory.registerexec(play_addr, 1, function()
   if done then return end
   plays_this_frame = plays_this_frame + 1
   if play_count >= 1 then
+    {'trace_tick()' if player_symbols else ''}
     out:write(string.format("%d,%s\\n", play_count, table.concat(cur_writes, " ")))
     ticks_written = ticks_written + 1
     cur_writes = {{}}
@@ -908,6 +940,7 @@ end
 
 active = false
 out:close()
+{'trace:close()' if player_symbols else ''}
 
 local mf = assert(io.open({meta_json!r}, "w"))
 mf:write(string.format(
@@ -951,11 +984,15 @@ emu.exit()
                 f"NSF violated one-PLAY-per-active-frame invariant: {meta}"
             )
 
-        return {
+        result = {
             "meta": meta,
             "ticks": ticks,
             "play_writes_sha256": compute_play_writes_sha256(ticks),
         }
+        if player_symbols:
+            with open(player_path, "rb") as stream:
+                result["player_trace"] = stream.read()
+        return result
 
 
 def compare_nsf_vs_rom_ticks(

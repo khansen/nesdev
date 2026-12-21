@@ -584,6 +584,23 @@
     "state_sha256": "afe84ed21d7f85578a4f7b00f3d23e56bb80177c2bb9703c526400e42e658bb5",
     "timed_writes_sha256": "050b7f545b44fd828b722355bb871e75e82fa7aa50690472007b34f63bb78bb7"
   },
+  "my-baby-just-cares-for-wii": {
+    "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "frames": 11358,
+    "missed_nmi_count": 0,
+    "ordered_apu_sha256": "07c23c5e183da83e253b64dbfc99239a843cfec74e2b76d6bd58d239c86663b2",
+    "passes": [
+      {
+        "dmc_starts": 0,
+        "first_frame": 38,
+        "frames": 11200,
+        "last_frame": 11237,
+        "song_id": 1
+      }
+    ],
+    "state_sha256": "24e02d54acb75f457df347d6e18059f7684e7eb9d443c366a0caee76b76d0177",
+    "timed_writes_sha256": "39b07927c1361a021c74647e37e2b99aa95ec3d042b240ca80562e67770236d1"
+  },
   "onward-ride": {
     "dmc_events_sha256": "ac3a7c58290fb578faa5d7c6050ca617da37513e2332dfa046cf26ede662caf0",
     "frames": 19535,
@@ -600,6 +617,23 @@
     ],
     "state_sha256": "2b211a03f8c8a230efe695e1490d4a802f72232b784faab504dc176391e20ba6",
     "timed_writes_sha256": "0f98832d47c236385a2840c5e474f88f57b0a8620a41b3eaef536622d06d7c95"
+  },
+  "open-plains": {
+    "dmc_events_sha256": "183e7145e4a0380af12af590476c04170722065d3d5fe5492eb7557525f25c74",
+    "frames": 6302,
+    "missed_nmi_count": 0,
+    "ordered_apu_sha256": "8544b241a1232d21f8ece8508dbee89bef741d98d86c0a5814f1884298f4ef67",
+    "passes": [
+      {
+        "dmc_starts": 380,
+        "first_frame": 38,
+        "frames": 6144,
+        "last_frame": 6181,
+        "song_id": 1
+      }
+    ],
+    "state_sha256": "90e69e7a6727ac1c65242d81caa110f4c8ea1e497f81312f466fdf90db4e3965",
+    "timed_writes_sha256": "3fe7bda0a64133f5ac68bdc5199ba40eab831b43826a2ef467c8d8e5dbcf26a3"
   },
   "puppies-are-forever": {
     "dmc_events_sha256": "0046593bea3b1d68a4a8cf5f06c72e2abe75f9bcb533ee23d2a7234fdce09fc5",

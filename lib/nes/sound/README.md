@@ -2,8 +2,8 @@
 
 This directory hosts the shared XORcyst 6502 NES sound engine, its build
 fragment (`../sound.mk`), and its repeatable verification harness (`tools/`)
-for the 63 tracked NES music projects under `music/` (56 visual ROM+NSF demos
-and 7 standalone NSF-only pieces, totaling 65 internal song entries).
+for the 65 tracked NES music projects under `music/` (58 visual ROM+NSF demos
+and 7 standalone NSF-only pieces, totaling 67 internal song entries).
 
 ## Standalone starts
 
@@ -83,8 +83,8 @@ must map the header and song data before calling `start_song_header`.
 The ID identifies the part within an arrangement. Keep any catalog index
 separately.
 
-Thirteen music projects have no sample table. Five omit the DMC driver entirely.
-The other eight still link it, including seven with a fifth track carrying
+Fourteen music projects have no sample table. Five omit the DMC driver entirely.
+The other nine still link it, including eight with a fifth track carrying
 timing commands. A null pointer or an out-of-range sample index produces
 no DMC reads or register writes. Speed commands still run.
 
@@ -113,7 +113,7 @@ Bit 1 adds one tick to every fourth row of each active track. A biased
 row starts at tick `$FF` before advancing through ticks 0 to speed − 1.
 Live and Learn uses literal speed 5 with groove, giving 5, 5, 5, 6 ticks.
 Mega Jean Trooper, Welcome to Paradise and Wishmaster use literal speeds
-without groove. The other 58 projects add one tick to XM speeds.
+without groove. The other 61 projects add one tick to XM speeds.
 
 Every part uses 13-byte track, tonal and envelope states. While processing
 a track, `track_index` runs from 0 to 4 alongside the byte offsets 0, 13,
@@ -275,7 +275,7 @@ For one-part songs the first pass ends when playback returns to the
 zero-based order given by `loop_order` (default 0). [Moon Magic](../../../music/moon-magic/)
 returns to order 4, after the one-time intro.
 
-[playback.json](tests/playback.json) records playback for all 56
+[playback.json](tests/playback.json) records playback for all 58
 ROMs, and [nsf-playback.json](tests/nsf-playback.json) records the approved
 standalone PLAY/DMC digests for the 7 NSF-only projects (`deadlock`, `double-dragon-ii-vs-f1`,
 `i-like-it-mega-man-style`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`). The

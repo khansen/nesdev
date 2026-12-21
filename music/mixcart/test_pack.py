@@ -62,6 +62,8 @@ class Catalog(unittest.TestCase):
         self.assertEqual(self.lookup["save-your-tears"].ticks, 14336)
         self.assertEqual(self.lookup["eight-bit-or-not"].ticks, 7636)
         self.assertEqual(self.lookup["moon-magic"].ticks, 3648)
+        self.assertEqual(self.lookup["my-baby-just-cares-for-wii"].ticks, 11200)
+        self.assertEqual(self.lookup["open-plains"].ticks, 6144)
         print("Full selection", self.report["sha256"], totals, flush=True)
 
     def test_cartridge(self):
@@ -117,7 +119,7 @@ class Catalog(unittest.TestCase):
                                    cartridge.build, self.image, self.report)
 
     def test_editions(self):
-        no_samples = [s for s in self.songs if not s.samples]
+        no_samples = [s for s in self.lookup.values() if not s.samples]
         nsf = [self.lookup[k] for k in projects.NSF_ONLY_PROJECTS]
         for group in [no_samples, nsf, self.songs[:12], self.songs[:13],
                       [self.lookup["wishmaster"]], [self.lookup["help"]]]:
@@ -125,7 +127,9 @@ class Catalog(unittest.TestCase):
                 report = verify(packing.pack(group), group)
                 self.assertEqual([s["slug"] for s in report["selections"]], [s.slug for s in group])
                 self.assertEqual(report["totals"]["dmc_records"], sum(len(s.samples) for s in group))
-        self.assertEqual(len(no_samples), 13)
+        self.assertEqual({s.slug for s in no_samples},
+                         {slug for slug, spec in projects.PROJECT_SPECS.items()
+                          if spec["dmc_base"] is None})
         self.assertEqual(len(nsf), 7)
         self.assertEqual(self.lookup["double-dragon-ii-vs-f1"].ticks, 3840)
         self.assertEqual(self.lookup["i-like-it-mega-man-style"].ticks, 5376)

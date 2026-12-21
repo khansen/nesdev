@@ -29,7 +29,7 @@ or `make -C music/mixcart size-report` to check bank usage.
 ## Continuous integration
 
 [CI](.github/workflows/ci.yml) builds pinned [development tools](scripts/ci/build-tools.sh),
-regenerates all 65 song includes across the 63 music projects, builds all 56 ROMs and 63 NSFs, packs and verifies the MMC3 catalog,
+regenerates all 67 song includes across the 65 music projects, builds all 58 ROMs and 65 NSFs, packs and verifies the MMC3 catalog,
 and checks NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
 [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
 for both ROMs and NSFs (including the seven standalone NSF-only pieces) under FCEUX.

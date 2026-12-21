@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 
-from packing import CATALOG, ENTRY, PAGE, PRG_SIZE, R6, R7, SWITCHABLE
+from packing import CATALOG, ENGINE_PREFIX, ENTRY, MENU_LIMIT, PAGE, PRG_SIZE, R6, R7, SWITCHABLE
 from standalone import HEADER, WORD
 
 
@@ -28,9 +28,14 @@ class Reader:
             key = (kind, bank if kind == "sample" else None, data)
             if self.shared.setdefault(key, start) != start:
                 raise ValueError(f"{owner}: duplicate {kind} payload")
-            if offset in page and (page[offset]["kind"], page[offset]["size"]) == (kind, size):
-                page[offset]["owners"].append(owner)
-                return data
+            existing = page.get(offset)
+            if existing and existing["kind"] == kind:
+                # The DMC may stop at different lengths from a common start.
+                # check_kit verifies each programmed range independently.
+                if kind == "sample" or existing["size"] == size:
+                    existing["size"] = max(existing["size"], size)
+                    existing["owners"].append(owner)
+                    return data
         if offset in page:
             raise ValueError(f"{owner}: overlapping {kind} in bank {bank}")
         page[offset] = dict(offset=offset, size=size, kind=kind, owners=[owner])
@@ -74,9 +79,11 @@ class Reader:
         data = self.read(bank, R6, base, size, "resident", owner)
         streams = bytearray()
         for i, page in enumerate(pages):
-            if page >= SWITCHABLE:
-                raise ValueError(f"{owner}: pattern {i} refers to a fixed bank")
             address = WORD.unpack_from(data, part.first + i * 2)[0]
+            if page >= SWITCHABLE:
+                end = address - R7 + len(part.patterns[i])
+                if page > 63 or end > (ENGINE_PREFIX if page == 62 else MENU_LIMIT):
+                    raise ValueError(f"{owner}: pattern {i} outside fixed-bank data")
             stream = self.read(page, R7, address, len(part.patterns[i]), "pattern", f"{owner}/{i}")
             if stream != part.patterns[i]:
                 raise ValueError(f"{owner}: pattern {i} has changed")
@@ -157,6 +164,8 @@ def verify(image, songs):
     ranges = [r for page in banks[:SWITCHABLE] for r in page["ranges"]]
     parts = [p for song in songs for p in song.parts]
     patterns = [r for r in ranges if r["kind"] == "pattern"]
+    fixed = [r for page in banks[SWITCHABLE:] for r in page["ranges"] if r["kind"] == "pattern"]
+    patterns.extend(fixed)
     samples = [r for r in ranges if r["kind"] == "sample"]
     totals = dict(selections=len(songs), parts=len(parts), ticks=sum(s.ticks for s in songs),
                   song_bytes=sum(len(p.original) for p in parts),
@@ -169,4 +178,6 @@ def verify(image, songs):
                   padding=sum(r["size"] for r in ranges if r["kind"] == "padding"),
                   resident_bytes=sum(r["size"] for r in ranges if r["kind"] != "pattern"),
                   free=sum(b["free"] for b in banks[:SWITCHABLE]))
+    if fixed:
+        totals["fixed_pattern_bytes"] = sum(r["size"] for r in fixed)
     return dict(sha256=hashlib.sha256(image).hexdigest(), totals=totals, selections=entries, banks=banks)

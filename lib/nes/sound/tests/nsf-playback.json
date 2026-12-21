@@ -5,6 +5,12 @@
     "play_calls": 9848,
     "play_writes_sha256": "70a02cd8867bdffed93b7f44675525e5c73317b55ecebd0a57d14d54764ad54c"
   },
+  "double-dragon-ii-vs-f1": {
+    "dmc_events_sha256": "a1dc261f712f3891bd7923c424b6db74ce6dc336c35df526b5973ef182f87e20",
+    "dmc_starts": 152,
+    "play_calls": 3960,
+    "play_writes_sha256": "37ac86125adf9794a9bbbdaa8cea2e58466725bd50ca8d54ed56d460f068f546"
+  },
   "inferiority-complex": {
     "dmc_events_sha256": "560bda64e42095d21fd9e12dd4d649c6d72fd840154f61133efda229abd28ddd",
     "dmc_starts": 1135,
@@ -21,7 +27,7 @@
     "dmc_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "dmc_starts": 0,
     "play_calls": 14456,
-    "play_writes_sha256": "becf617b3d4fe619892cb2c0810c4be7b679f31ba5c62ca91c916efa40451ef5"
+    "play_writes_sha256": "f18f27baf194ede816e206d6426ccd21771589056d7b08cb9711f0d4ecb09614"
   },
   "super-mario-land-ending": {
     "dmc_events_sha256": "f38fa549caf0fbb0d28123f1b80a8525c5327179e434b852b9d79d8de320e9f1",

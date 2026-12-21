@@ -6,7 +6,7 @@
 - Install `xm2nes`: https://github.com/khansen/xm2nes
 - For Is It Scary ROM builds, install [packchr](https://github.com/khansen/packchr) and [packnam](https://github.com/khansen/packnam)
 - For NSF builds (`make nsf`), install Python 3
-- In a project folder (e.g., `music/welcome-to-paradise/`), run `make` for the NES ROM (`$(PROGRAM).nes`) or `make nsf` for a standalone looping NTSC NSF v1 file (`$(PROGRAM).nsf`). For the five NSF-only projects (`deadlock`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`), both `make` and `make nsf` build `$(PROGRAM).nsf`.
+- In a project folder (e.g., `music/welcome-to-paradise/`), run `make` for the NES ROM (`$(PROGRAM).nes`) or `make nsf` for a standalone looping NTSC NSF v1 file (`$(PROGRAM).nsf`). For the six NSF-only projects (`deadlock`, `double-dragon-ii-vs-f1`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`), both `make` and `make nsf` build `$(PROGRAM).nsf`.
 
 ## Tear Rescue
 
@@ -28,10 +28,10 @@ or `make -C music/nes-compilation size-report` to check bank usage.
 ## Continuous integration
 
 [CI](.github/workflows/ci.yml) builds pinned [development tools](scripts/ci/build-tools.sh),
-regenerates all 62 song includes across the 60 music projects, builds all 55 ROMs and 60 NSFs, packs and verifies the MMC3 catalog,
+regenerates all 64 song includes across the 62 music projects, builds all 56 ROMs and 62 NSFs, packs and verifies the MMC3 catalog,
 and checks NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
 [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
-for both ROMs and NSFs (including the five standalone NSF-only pieces) under FCEUX.
+for both ROMs and NSFs (including the six standalone NSF-only pieces) under FCEUX.
 Manually starting the workflow also runs the [full compilation checks](music/nes-compilation/README.md#emulator-verification)
 on Ubuntu, including a complete Album playthrough and alternate editions.
 

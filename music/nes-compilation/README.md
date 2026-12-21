@@ -52,11 +52,11 @@ make -C music/nes-compilation verify
 make -C music/nes-compilation test
 ```
 
-Edit [songs.mk](songs.mk) to choose the default album order. The initial list
-includes all 60 projects sorted by slug. Adding a standalone project to the
-[registry](../../lib/nes/sound/tools/projects.json) makes it eligible without
-changing that list. Each slug selects one entire arrangement, including both
-parts of a medley. The five NSF-only projects are also eligible.
+Edit [songs.mk](songs.mk) to choose the default album order. The default list
+includes all 62 projects sorted by slug, including the six NSF-only songs.
+Adding a standalone project to the [registry](../../lib/nes/sound/tools/projects.json)
+makes it eligible without changing that list. Each slug selects one entire
+arrangement, including both parts of a medley.
 
 For a temporary edition, pass the same selection to the build and verifier.
 
@@ -120,10 +120,10 @@ The [manifest](songs.mk) advances 37 songs earlier to shorten long quiet
 endings. The target is 30 quiet ticks (about half a second) after the
 fade. Two songs keep their original advance points despite longer audible
 fades after rebalancing. Eh, Eh has 14 quiet ticks and Libertango has 26.
-The other 23 songs use the default margin, including songs that are
+The other 25 songs use the default margin, including songs that are
 still playing when the song changes. Singles and standalone loops
-ignore these overrides. The full selection has 753,312 first-pass ticks
-and 742,532 active ticks in Album or Shuffle. Menus, pauses and switches
+ignore these overrides. The full selection has 760,800 first-pass ticks
+and 749,900 active ticks in Album or Shuffle. Menus, pauses and switches
 do not consume playback ticks.
 
 After editing a song, check its full pass and margin with `make duration-report`.
@@ -182,8 +182,8 @@ changes R7 as the sequencer requests a different pattern.
 | --- | --- |
 | R6 at `$C000–$DFFF` | 64-byte-aligned samples, DMC tables, resident song bytes, parallel pattern bank arrays and one [shared header](../../lib/nes/sound/README.md#part-headers) per part |
 | R7 at `$A000–$BFFF` | Complete byte-identical pattern streams |
-| Fixed bank 62 at `$8000` | Shared player, tables and screen templates |
-| Fixed bank 63 at `$E000` | Catalog at offset 0 followed by mapper, transport, display and vectors |
+| Fixed bank 62 at `$8000` | Optional patterns, shared player, tables and screen templates |
+| Fixed bank 63 at `$E000` | Catalog at offset 0, optional patterns, mapper, transport, display and vectors |
 
 The catalog begins with the one-byte selection count, followed by one 12-byte
 record per selection and then NUL-terminated ASCII titles. For a zero-based
@@ -206,10 +206,31 @@ address register in each four-byte record. It places equal pattern bytes once
 across the entire selection and retries with larger patterns first or other
 R6 groupings if needed.
 
+If the music exceeds 62 banks, R7 can map pages 62 and 63 at `$A000`
+while their usual fixed windows stay in place. The packer can use up to
+`$500` bytes at the start of page 62 and the space between the end of
+the titles and offset `$1400` in page 63. The linker checks that the
+engine still ends before the screens at `$9000` and the player ends
+before the vectors at `$FFFA`. DMC samples stay in R6 on pages 0–61.
+
+When those layouts are full, the packer also tries sharing sample starts
+within each R6 bank. A shorter sample can share the address of a longer
+one only if every byte through the shorter sample’s final byte matches.
+Each record keeps its own rate, initial DAC value and length. The size
+report counts each stored sample once, at its longest programmed length.
+
+The 62-song build places 1,080 pattern bytes in bank 62. The edition
+without Double Dragon II vs F1 uses both fixed banks and keeps its
+original sample layout.
+`fixed_pattern_bytes` in the report counts this portion of `pattern_bytes`
+when used. The report's `free` total covers pages 0–61. Use `make size-report`
+for the remaining space in the linked cartridge.
+
 [Readback](readback.py) uses the emitted bank numbers and CPU addresses to
 fetch complete DMC ranges and reconstruct every standalone song object.
-It reverses the relocations, checks every byte, and rejects overlaps and
-unowned data. The same checks cover the two arrangements whose instruments
+It reverses the relocations and checks every byte, including the last
+byte of each shorter fetch. Only identical streams and sample prefixes
+at the same start may share storage. Unowned nonzero bytes fail verification. The same checks cover the two arrangements whose instruments
 follow the order data.
 
 
@@ -283,7 +304,7 @@ to expire, checking the first active tick after each change and the wrap
 back to the first song.
 
 `make test-editions` uses disposable builds. It covers single entries, the
-five NSF-only projects, all thirteen sample-free projects, 12 and 13 entries
+six NSF-only projects, all thirteen sample-free projects, 12 and 13 entries
 (one row on the last page), reordering, shared samples and an omitted song
 with broken inputs. Short countdown overrides exercise rapid changes with
 0, 1, 30 and 255 extra frames between songs. The static `make test` suite
@@ -335,8 +356,8 @@ registry and reference traces are independent of the chosen edition.
 
 Before release, run `./build-all.sh`, `./build-all.sh nsf` and
 `./build-all.sh clean-build` in `music/` on disposable baseline and candidate
-exports. Check the logs for failed builds and ensure only the 60 standalone
-directories were visited. Compare the 55 ROMs, 60 NSFs and 62 generated
+exports. Check the logs for failed builds and ensure only the 62 standalone
+directories were visited. Compare the 56 ROMs, 62 NSFs and 64 generated
 includes before cleanup, and run the standalone playback checks against
 the approved references.
 

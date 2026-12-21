@@ -25,11 +25,23 @@ from standalone import ROOT, check_envelope, check_orders, check_stream, load, p
 PILOT = "wishmaster deadlock live-and-learn help"
 
 
+def default_selection():
+    """Read the curated album, which may omit registered projects."""
+    env = os.environ.copy()
+    for key in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES", "SONGS"):
+        env.pop(key, None)
+    return subprocess.check_output(
+        ["make", "-s", "--no-print-directory", "-f", "-"],
+        input="include songs.mk\nlist:\n\t@echo $(SONGS)\n",
+        cwd=ROOT / "music/nes-compilation", env=env, text=True,
+    ).split()
+
+
 class Catalog(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.songs = load(sorted(projects.ALL_PROJECTS))
-        cls.lookup = {s.slug: s for s in cls.songs}
+        cls.lookup = {s.slug: s for s in load(sorted(projects.ALL_PROJECTS))}
+        cls.songs = [cls.lookup[slug] for slug in default_selection()]
         cls.image = packing.pack(cls.songs)
         cls.report = verify(cls.image, cls.songs)
 
@@ -37,22 +49,23 @@ class Catalog(unittest.TestCase):
         self.assertEqual(len(self.image), PRG_SIZE)
         totals = self.report["totals"]
         self.assertEqual((totals["selections"], totals["parts"], totals["ticks"]),
-                         (60, 62, 753312))
+                         (62, 64, 760800))
         self.assertEqual((totals["patterns"], totals["unique_patterns"], totals["fixups"]),
-                         (5140, 4890, 6081))
-        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (655, 63))
+                         (5219, 4963, 6186))
+        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (699, 70))
         self.assertEqual(totals["resident_bytes"] + totals["pattern_bytes"] + totals["free"],
-                         62 * PAGE)
+                         62 * PAGE + totals["fixed_pattern_bytes"])
         self.assertEqual(self.lookup["wishmaster"].end_orders, (45, 39))
         self.assertEqual(self.lookup["mega-jean-trooper"].end_orders, (42, 34))
         self.assertEqual(self.lookup["inferiority-complex"].ticks, 12880)
         self.assertEqual(self.lookup["melting-pot-of-songs"].ticks, 8960)
         self.assertEqual(self.lookup["save-your-tears"].ticks, 14336)
         self.assertEqual(self.lookup["eight-bit-or-not"].ticks, 7636)
+        self.assertEqual(self.lookup["moon-magic"].ticks, 3648)
         print("Full selection", self.report["sha256"], totals, flush=True)
 
     def test_cartridge(self):
-        # This fixture bypasses songs.mk. Use short titles for the list.
+        # This fixture skips the title overrides. Use short titles for the list.
         songs = [replace(song, title=f"Track {i}") for i, song in enumerate(self.songs)]
         image = packing.pack(songs)
         report = verify(image, songs)
@@ -66,6 +79,33 @@ class Catalog(unittest.TestCase):
                 changed[pos] ^= 1
                 self.assertRaises(ValueError, cartridge.verify, bytes(changed), rom, songs, report)
         self.assertTrue(all(n >= 0 for n in info["free"]))
+
+    def test_fixed_bank_patterns(self):
+        # The 61-song edition uses both pages before prefix sharing kicks in.
+        # Corrupt a pattern in each page, including the one after the menu.
+        songs = [replace(song, title=f"Track {i}") for i, song in enumerate(self.songs)
+                 if song.slug != "double-dragon-ii-vs-f1"]
+        image = packing.pack(songs)
+        report = verify(image, songs)
+        rom, _ = cartridge.build(image, report)
+        for bank in (62, 63):
+            with self.subTest(bank=bank):
+                ranges = report["banks"][bank]["ranges"]
+                first = next(r for r in ranges if r["kind"] == "pattern")
+                offset = bank * PAGE + first["offset"]
+                bad = bytearray(rom)
+                bad[len(cartridge.INES) + offset] ^= 1
+                # Pass the damaged ROM as both arguments to exercise readback
+                # independently of the final full-image comparison.
+                with self.assertRaisesRegex(ValueError, "pattern .* has changed"):
+                    cartridge.verify(bytes(bad), bytes(bad), songs, report)
+        self.assertTrue(all(e["bank"] < 62 for e in report["selections"]))
+
+        smaller = [s for s in songs if s.slug != "moon-magic"]
+        report = verify(packing.pack(smaller), smaller)
+        self.assertNotIn("fixed_pattern_bytes", report["totals"])
+        self.assertEqual(report["banks"][62]["used"], 0)
+        self.assertFalse(any(r["kind"] == "pattern" for r in report["banks"][63]["ranges"]))
 
     def test_title_tiles(self):
         tiles = cartridge.chr_rom()
@@ -86,7 +126,8 @@ class Catalog(unittest.TestCase):
                 self.assertEqual([s["slug"] for s in report["selections"]], [s.slug for s in group])
                 self.assertEqual(report["totals"]["dmc_records"], sum(len(s.samples) for s in group))
         self.assertEqual(len(no_samples), 13)
-        self.assertEqual(len(nsf), 5)
+        self.assertEqual(len(nsf), 6)
+        self.assertEqual(self.lookup["double-dragon-ii-vs-f1"].ticks, 3840)
 
     def test_pattern_sharing(self):
         entries = self.report["selections"]
@@ -110,23 +151,41 @@ class Catalog(unittest.TestCase):
         self.assertNotIn("satellite-one", json.dumps(reduced))
         self.assertEqual(reduced["totals"]["sample_copies"], 2)
 
+    def test_sample_prefixes(self):
+        # Two candidates have the same prefix. Choose deterministically, and
+        # never share a near match or a substring at a nonzero offset.
+        short = bytes(17)
+        long = short + bytes(16)
+        other = short + b"a" * 16
+        different = bytes(16) + b"b"
+        shifted = b"x" * 16 + short
+        expected = {short: long, long: long, other: other,
+                    shifted: shifted, different: different}
+        self.assertEqual(packing.sample_hosts(expected), expected)
+        self.assertEqual(packing.sample_hosts(reversed(expected)), expected)
+
     def test_all_sample_tails(self):
-        entries = {s["slug"]: s for s in self.report["selections"]}
-        tested = 0
-        for bank in self.report["banks"]:
-            for extent in bank["ranges"]:
-                if extent["kind"] != "sample":
+        # A short fetch can end inside another sample. Exercise every distinct
+        # programmed end, including those not at the end of a stored block.
+        tested = set()
+        for entry in self.report["selections"]:
+            slug, bank = entry["slug"], entry["bank"]
+            song = self.lookup[slug]
+            table = bank * PAGE + entry["dmc_table"] - packing.R6
+            for i, source in enumerate(song.samples):
+                start = bank * PAGE + 64 * self.image[table + 4*i + 2]
+                last = start + len(source.payload) - 1
+                if (start, last) in tested:
                     continue
-                slug = extent["owners"][0].split("/")[0]
-                last = bank["bank"] * PAGE + extent["offset"] + extent["size"] - 1
                 image = bytearray(self.image)
                 image[last] ^= 1
-                with self.subTest(slug=slug, last=last):
+                with self.subTest(slug=slug, sample=i, last=last):
                     with self.assertRaisesRegex(ValueError, "changed DMC bytes"):
-                        Reader(bytes(image)).check_kit(self.lookup[slug], bank["bank"],
-                                                       entries[slug]["dmc_table"])
-                tested += 1
-        self.assertEqual(tested, self.report["totals"]["sample_copies"])
+                        Reader(bytes(image)).check_kit(song, bank, entry["dmc_table"])
+                tested.add((start, last))
+        starts = {start for start, last in tested}
+        self.assertEqual(len(starts), self.report["totals"]["sample_copies"])
+        self.assertGreater(len(tested), len(starts))
 
     def test_every_range_and_pointer_is_checked(self):
         locations = {}
@@ -144,7 +203,7 @@ class Catalog(unittest.TestCase):
                     verify(bytes(image), self.songs)
         self.assertRaises(ValueError, verify, self.image[:-1], self.songs)
         image = bytearray(self.image)
-        image[61 * PAGE + PAGE - 1] = 1
+        image[-1] = 1
         self.assertRaises(ValueError, verify, bytes(image), self.songs)
 
     def test_crossing_and_invalid_addresses(self):
@@ -268,7 +327,7 @@ class Builds(Sandbox):
             "trojan-mashup": 97,
             "wanna-be-startin-somethin": 84,
         }
-        slugs = sorted(projects.ALL_PROJECTS)
+        slugs = default_selection()
         with self.sandbox(*slugs) as (_, make):
             report = json.loads(make(" ".join(slugs))[1])
         clocks = {}
@@ -277,7 +336,7 @@ class Builds(Sandbox):
             with self.subTest(song=slug):
                 full = standalone.duration(slug, projects.get_project(slug), clocks)
                 self.assertEqual(full - 60 - entry["ticks"], shortened.get(slug, 0))
-        self.assertEqual(report["totals"]["ticks"], 742532)
+        self.assertEqual(report["totals"]["ticks"], 749900)
 
     def test_automatic_gap(self):
         with self.sandbox("help") as (_, make):

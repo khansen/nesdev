@@ -2,15 +2,16 @@
 
 This directory hosts the shared XORcyst 6502 NES sound engine, its build
 fragment (`../sound.mk`), and its repeatable verification harness (`tools/`)
-for the 60 tracked NES music projects under `music/` (55 visual ROM+NSF demos
-and 5 standalone NSF-only pieces, totaling 62 internal song entries).
+for the 62 tracked NES music projects under `music/` (56 visual ROM+NSF demos
+and 6 standalone NSF-only pieces, totaling 64 internal song entries).
 
 ## Standalone starts
 
-A visual demo waits 30 NTSC frames (about half a second) after its first
+By default, a visual demo waits 30 NTSC frames (about half a second) after its first
 song load. Use `make ROM_START_DELAY=0` for immediate playback or set
 `ROM_START_DELAY` before including `sound.mk` in the project Makefile.
 Use a decimal frame count from 0 to 255 without leading zeros.
+Moon Magic sets this to zero so its timed animation starts with the music.
 
 The ROM's NMI handler keeps the display and controller running while it
 defers the first music update. Reset starts the wait again. Loops,
@@ -112,7 +113,7 @@ Bit 1 adds one tick to every fourth row of each active track. A biased
 row starts at tick `$FF` before advancing through ticks 0 to speed − 1.
 Live and Learn uses literal speed 5 with groove, giving 5, 5, 5, 6 ticks.
 Mega Jean Trooper, Welcome to Paradise and Wishmaster use literal speeds
-without groove. The other 56 projects add one tick to XM speeds.
+without groove. The other 58 projects add one tick to XM speeds.
 
 Every part uses 13-byte track, tonal and envelope states. While processing
 a track, `track_index` runs from 0 to 4 alongside the byte offsets 0, 13,
@@ -154,7 +155,7 @@ hook and its five RAM bytes.
 - `-DNO_SFX`: omit SFX mixer dispatch
 - `-DSOUND_TICK_BIAS` sets the groove bit in the standalone header
 - `-DSONG1_END_ORDER=N -DSONG2_END_ORDER=M`: configure the two-part transition thresholds shared via `song-switch.inc` (used by `mega-jean-trooper` and `wishmaster` for both ROM and NSF builds)
-- Empty `BINFILE` (omitted or `BINFILE =`): marks a standalone NSF-only project (`deadlock`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`) so `lib/nes/nsf.mk` sets `.DEFAULT_GOAL := $(NSFFILE)` (`$(PROGRAM).nsf`) without a ROM target
+- Empty `BINFILE` (omitted or `BINFILE =`): marks a standalone NSF-only project (`deadlock`, `double-dragon-ii-vs-f1`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`) so `lib/nes/nsf.mk` sets `.DEFAULT_GOAL := $(NSFFILE)` (`$(PROGRAM).nsf`) without a ROM target
 - `NSF_NTSC_PERIOD`: optional NTSC playback period in microseconds (`16600`–`16700`, default `16639`; set to `16666` for the four original NSF-only releases)
 
 ### Standalone NSF Output (`make nsf`)
@@ -270,10 +271,13 @@ example under `../nesdev-worktrees/evidence/`).
 [projects.json](tools/projects.json) is the single project capability registry
 used by `verify_sound.py` and `test_nsf.py` (enumerating ROM/NSF targets,
 active fifth tracks, DMC usage, mute buttons, callbacks, and multi-song handoffs).
+For one-part songs the first pass ends when playback returns to the
+zero-based order given by `loop_order` (default 0). [Moon Magic](../../../music/moon-magic/)
+returns to order 4, after the one-time intro.
 
-[playback.json](tests/playback.json) records playback for all 55
+[playback.json](tests/playback.json) records playback for all 56
 ROMs, and [nsf-playback.json](tests/nsf-playback.json) records the approved
-standalone PLAY/DMC digests for the 5 NSF-only projects (`deadlock`,
+standalone PLAY/DMC digests for the 6 NSF-only projects (`deadlock`, `double-dragon-ii-vs-f1`,
 `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`). The
 [CI workflow](../../../.github/workflows/ci.yml) compares
 each song's frame range and sample starts, plus hashes of the sequencer state,

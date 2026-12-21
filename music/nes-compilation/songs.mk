@@ -8,6 +8,7 @@ SONGS := a-day-in-the-life \
     deadlock \
     desert-dream \
     dire-dire-docks \
+    double-dragon-ii-vs-f1 \
     eh-eh \
     eight-bit-or-not \
     end-of-a-long-road \
@@ -33,6 +34,7 @@ SONGS := a-day-in-the-life \
     melting-pot-of-songs \
     melting-pot-of-songs-2 \
     merry-xmas-everybody \
+    moon-magic \
     mr-brownstone \
     onward-ride \
     puppies-are-forever \

@@ -23,7 +23,7 @@ import verify_sound
 PILOTS = ("candy-shop", "live-and-learn", "fade-into-a-dark-nes", "sweet-child-o-mine",
           "legend-of-the-black-shawarma", "mr-brownstone", "help", "deadlock",
           "wishmaster", "mega-jean-trooper", "eh-eh", "libertango",
-          "love-is-a-blue-bomber", "ripe-seeds-praying-hands")
+          "love-is-a-blue-bomber", "ripe-seeds-praying-hands", "moon-magic")
 
 
 def compiled():

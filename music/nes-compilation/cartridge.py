@@ -20,11 +20,12 @@ INES = b"NES\x1a\x20\x01\x41" + bytes(9)
 FIXED = SWITCHABLE * PAGE
 
 
-def link(menu, gap):
+def link(menu, gap, patterns):
     """Link one CPU address space. Discard the two switchable windows."""
     with tempfile.TemporaryDirectory(prefix="mmc3-") as temp:
         work = Path(temp)
         shutil.copyfile(HERE / "link.s", work / "link.s")
+        (work / "patterns.bin").write_bytes(patterns)
         (work / "menu.bin").write_bytes(menu)
         templates = screens()
         (work / "screens.bin").write_bytes(templates)
@@ -55,6 +56,8 @@ def link(menu, gap):
     end = max(b for name, (a, b) in spans.items() if name not in ("player.o", "vectors.o"))
     if len(data) != 4 * PAGE or end > 0x9000 or lo != CATALOG + len(menu) or hi > 0xFFFA:
         raise ValueError("fixed bank overflow or unexpected placement")
+    if data[:len(patterns)] != patterns:
+        raise ValueError("bank 62 pattern placement mismatch")
     if data[-PAGE:-PAGE+len(menu)] != menu or spans["vectors.o"] != (0xFFFA, 0x10000):
         raise ValueError("catalog or vector placement mismatch")
     for name, address in info["vectors"].items():
@@ -78,7 +81,8 @@ def build(image, report, gap=0):
             if not 32 <= ord(char) <= 126 or (char != " " and not any(tiles[start:start+16])):
                 raise ValueError(f"{song['slug']}: missing font glyph {char!r}")
     used = report["banks"][63]["used"]
-    fixed, info = link(image[63*PAGE:63*PAGE+used], gap)
+    prefix = image[FIXED:FIXED + report["banks"][62]["used"]]
+    fixed, info = link(image[63*PAGE:63*PAGE+used], gap, prefix)
     return INES + image[:FIXED] + fixed + tiles, info
 
 
@@ -88,7 +92,8 @@ def verify(rom, expected, songs, report):
         raise ValueError("invalid mapper 4 cartridge")
     prg = rom[len(INES):-PAGE]
     n = report["banks"][63]["used"]
-    image = prg[:FIXED] + bytes(PAGE) + prg[63*PAGE:63*PAGE+n] + bytes(PAGE-n)
+    start = FIXED + report["banks"][62]["used"]
+    image = prg[:start] + bytes(63*PAGE-start) + prg[63*PAGE:63*PAGE+n] + bytes(PAGE-n)
     if readback.verify(image, songs) != report:
         raise ValueError("cartridge data disagrees with the catalog")
     if rom != expected:

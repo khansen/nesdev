@@ -519,6 +519,9 @@ emu.speedmode("maximum")
 
 local is_two_song = {'true' if is_two_song else 'false'}
 local started_song1 = false
+-- order_pos points just past the selected order. Some demos skip
+-- the intro on subsequent passes.
+local loop_pos = {int(spec.get("loop_order", 0)) + 1}
 local saw_high_order = false
 local saw_song2 = false
 local switch_1_to_2 = 0
@@ -560,11 +563,11 @@ for frame = 1, {max_frames} do
       end
     else
       if not saw_high_order then
-        if order_pos > 1 and order_pos < 250 then
+        if order_pos > loop_pos and order_pos < 250 then
           saw_high_order = true
         end
       elseif stop_frame == nil then
-        if order_pos == 1 then
+        if order_pos == loop_pos then
           wrap_or_return = frame
           stop_frame = frame + 120
         end

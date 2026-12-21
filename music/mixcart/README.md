@@ -1,17 +1,86 @@
-# NES music compilation
+# Mixcart
 
-Run `make -C music/nes-compilation` from the repository root. Open
-`music/nes-compilation/build/NesCompilation.nes` in an NTSC emulator that
-supports MMC3 (mapper 4).
+Mixcart puts 62 songs on one NTSC NES cartridge. With the
+[build tools](#build-an-edition) installed, run `make -C music/mixcart`
+from the repository root and open `music/mixcart/build/Mixcart.nes` in
+an emulator that supports MMC3 (mapper 4).
+
+## Create a custom playlist
+
+Album plays the songs in the order you supply. Use the directory names
+from [songs.mk](songs.mk), including hyphens. Include a song once to play
+it, leave it out to skip it, and move it to change the order. Both parts
+of a medley travel together. The build rejects an empty list, unknown
+names and duplicates.
+
+For a quick three-song ROM, run these commands from the repository root.
+
+```sh
+make -C music/mixcart SONGS='everybodys-changing dire-dire-docks bob-omb-battlefield'
+make -C music/mixcart verify SONGS='everybodys-changing dire-dire-docks bob-omb-battlefield'
+```
+
+### Save a playlist for a YouTube recording
+
+Keep your own list and settings outside the checkout. The following example
+uses `~/Music/mixcart/youtube/`. Create the directory with
+`mkdir -p ~/Music/mixcart/youtube` and save two plain text files there.
+
+**`songs.txt`** holds one project name per line in playback order. Omit
+track numbers, comments and the `music/` prefix.
+
+```text
+everybodys-changing
+dire-dire-docks
+bob-omb-battlefield
+save-your-tears
+eight-bit-or-not
+```
+
+**`overrides.mk`** holds settings for this recording. This example stamps
+the title screen, adds no extra pause between songs and lets Dire, Dire
+Docks play through its closing drum hits. Leave the file empty to use
+all the defaults.
+
+```make
+EDITION_DATE := 2026-12-21
+AUTO_GAP_FRAMES := 0
+TICKS_dire-dire-docks := 14160
+```
+
+Run the following block from the repository root after each edit. The
+duration report builds the ROM. Verification checks the same playlist
+and settings before the script saves a copy for recording.
+
+```sh
+(
+  set -e
+  edition="$HOME/Music/mixcart/youtube"
+  songs=$(tr '\n' ' ' < "$edition/songs.txt")
+  make -C music/mixcart MIXCART_SETTINGS="$edition/overrides.mk" SONGS="$songs" duration-report
+  make -C music/mixcart MIXCART_SETTINGS="$edition/overrides.mk" SONGS="$songs" verify
+  cp music/mixcart/build/Mixcart.nes "$edition/Mixcart-YouTube.nes"
+)
+```
+
+Open `~/Music/mixcart/youtube/Mixcart-YouTube.nes`, start recording and
+choose **Album**. Stop when the first song comes around again. Check
+the song count and order in the duration report before recording. The
+reported times exclude switches, pauses and menu time, so use the actual
+recording for precise chapter timestamps.
+
+Run `make -C music/mixcart` with no overrides to restore the full album
+in `build/`. Your saved ROM and playlist stay in the recording directory.
 
 ## Controls
 
-Use Up and Down to move, Select to move down, and A or Start to confirm.
+On the main menu, Select or Down moves to the next mode and wraps from
+Singles to Album. Up moves in reverse. A or Start opens the selected mode.
 A short pulse sounds only when the cursor or page changes.
 
 | Mode | Behavior |
 | --- | --- |
-| Album | Plays in [manifest order](songs.mk), displaying the position and wrapping at the end. |
+| Album | Plays in playlist order, displays the position and wraps at the end. |
 | Shuffle | Plays each selected song once per bag. With two or more songs, the next bag starts with a different song. Previous wraps within the current bag. |
 | Singles | Select a song from the list and loop it indefinitely. Both parts of a medley play together. |
 
@@ -45,11 +114,11 @@ Use GNU Make, Python 3.9 or newer, XORcyst 2.1.1 and the same `xm2nes` as the
 [standalone projects](../../README.md). Run these commands from the repository root.
 
 ```sh
-make -C music/nes-compilation
-make -C music/nes-compilation size-report
-make -C music/nes-compilation duration-report
-make -C music/nes-compilation verify
-make -C music/nes-compilation test
+make -C music/mixcart
+make -C music/mixcart size-report
+make -C music/mixcart duration-report
+make -C music/mixcart verify
+make -C music/mixcart test
 ```
 
 Edit [songs.mk](songs.mk) to choose the default album order. The default list
@@ -58,16 +127,23 @@ Adding a standalone project to the [registry](../../lib/nes/sound/tools/projects
 makes it eligible without changing that list. Each slug selects one entire
 arrangement, including both parts of a medley.
 
-For a temporary edition, pass the same selection to the build and verifier.
+Use a [custom playlist](#create-a-custom-playlist) for a temporary edition.
+No clean step is necessary. The PRG size stays fixed even for one song.
+
+### Title screen date
+
+The date under MIXCART identifies the edition. It defaults to `2026-12-21`
+regardless of the build clock. Set `EDITION_DATE` in `songs.mk` or on the
+command line to use another calendar date in `YYYY-MM-DD` format. Pass the
+same date when verifying the build.
 
 ```sh
-make -C music/nes-compilation SONGS='wishmaster deadlock live-and-learn help'
-make -C music/nes-compilation verify SONGS='wishmaster deadlock live-and-learn help'
+make -C music/mixcart EDITION_DATE=2027-01-15
+make -C music/mixcart verify EDITION_DATE=2027-01-15
 ```
 
-This example includes five parts, 438 pattern references, 44 DMC records
-and 50,543 first-pass ticks (50,113 active ticks in Album). To omit Deadlock, remove its slug and rerun the
-build. No clean step is necessary. The PRG size stays fixed even for one song.
+To stamp today's local date, pass `EDITION_DATE="$(date +%F)"`. The chosen
+date is recorded in `build/catalog.json` and affects only the title screen.
 
 ### Automatic pauses
 
@@ -78,8 +154,8 @@ of 30 adds about half a second on an NTSC console. Use a decimal frame
 count from 0 to 255 without leading zeros.
 
 ```sh
-make -C music/nes-compilation AUTO_GAP_FRAMES=30
-make -C music/nes-compilation verify AUTO_GAP_FRAMES=30
+make -C music/mixcart AUTO_GAP_FRAMES=30
+make -C music/mixcart verify AUTO_GAP_FRAMES=30
 ```
 
 The next title appears while the song clock waits. The controller stays
@@ -91,9 +167,10 @@ Standalone ROMs have a separate [boot delay](../../lib/nes/sound/README.md#stand
 
 ### Per-song settings
 
-Optional settings use the exact project slug, including hyphens. Set them in
-`songs.mk` or on the command line. Command-line values take precedence.
-For example, use `make -C music/nes-compilation SONGS=eh-eh 'TITLE_eh-eh=Eh, Eh'`.
+Optional settings use the exact project slug, including hyphens. Mixcart reads
+`songs.mk` first, then the optional Make file named by `MIXCART_SETTINGS`.
+Use an absolute path without spaces for that file. Command-line values take precedence.
+For example, use `make -C music/mixcart SONGS=eh-eh 'TITLE_eh-eh=Eh, Eh'`.
 Both the build and `make verify` reject unknown slugs such as `TITLE_eh_eh`.
 Settings for registered songs outside the selection have no effect.
 
@@ -139,11 +216,12 @@ as Part I to distinguish it from Part II. Standalone titles stay unchanged.
 
 ## Outputs and verification
 
-- `build/NesCompilation.nes` contains a 16-byte iNES header, 512 KiB PRG
+- `build/Mixcart.nes` contains a 16-byte iNES header, 512 KiB PRG
   and 8 KiB CHR ROM.
 - `build/catalog.prg` holds 64 consecutive 8 KiB banks with zero-filled gaps.
-- `build/catalog.json` records the image digest, selected slugs in menu order,
-  effective metadata, automatic gap, source NSF hashes, bank usage and every allocated range.
+- `build/catalog.json` records the image digest, edition date, selected slugs in
+  menu order, effective metadata, automatic gap, source NSF hashes, bank usage
+  and every allocated range.
   Offsets are relative to the start of a bank. Owners such as
   `wishmaster/part2/3` identify part 2, pattern ID 3. A shared range lists
   every owner. The free space in each bank starts at its `used` offset.
@@ -280,7 +358,7 @@ three screen templates and the CHR image without a Game Boy checkout.
 
 ## Emulator verification
 
-Run these commands in `music/nes-compilation`. Set `FCEUX` to your emulator
+Run these commands in `music/mixcart`. Set `FCEUX` to your emulator
 executable if necessary. Linux CI uses the repository wrapper under Xvfb.
 
 ```sh

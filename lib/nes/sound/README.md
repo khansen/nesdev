@@ -16,7 +16,7 @@ Moon Magic sets this to zero so its timed animation starts with the music.
 The ROM's NMI handler keeps the display and controller running while it
 defers the first music update. Reset starts the wait again. Loops,
 second parts and resume keep playing without a new wait. NSF playback and
-[the compilation](../../../music/nes-compilation/README.md) have their own
+[the compilation](../../../music/mixcart/README.md) have their own
 drivers and never inherit this setting.
 
 Track lengths count active updates only. When removing an opening rest,
@@ -88,7 +88,7 @@ The other eight still link it, including seven with a fifth track carrying
 timing commands. A null pointer or an out-of-range sample index produces
 no DMC reads or register writes. Speed commands still run.
 
-The [MMC3 cartridge](../../../music/nes-compilation/player.asm) defines
+The [MMC3 cartridge](../../../music/mixcart/player.asm) defines
 `SOUND_HEADER_ONLY` to omit the ID-based adapters and their local table.
 It starts each mapped header directly. [The shared part handoff](song-switch.inc)
 compares the order after the music update and tail-calls the appropriate

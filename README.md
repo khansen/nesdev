@@ -12,18 +12,19 @@
 
 Build the [game](games/tear-rescue/) with `make -C games/tear-rescue`.
 Its level music is the same [Save Your Tears](music/save-your-tears/)
-arrangement used by the standalone NSF and NES Mixtape.
+arrangement used by the standalone NSF and Mixcart.
 
-## MMC3 music compilation
+## Mixcart
 
-Run `make -C music/nes-compilation` and open
-`music/nes-compilation/build/NesCompilation.nes` in an NTSC MMC3 emulator.
-Choose Album, Shuffle or Singles with the D-pad and A. Press Start during
-playback to pause, change tracks or return to the menu.
-The [compilation guide](music/nes-compilation/README.md) covers smaller
-editions, playback checks and the five channel controls.
-Use `make -C music/nes-compilation duration-report` to see the track lengths
-or `make -C music/nes-compilation size-report` to check bank usage.
+Run `make -C music/mixcart` and open
+`music/mixcart/build/Mixcart.nes` in an NTSC MMC3 emulator.
+Select or Up/Down moves between Album, Shuffle and Singles. Press A or
+Start to confirm. Press Start during playback to pause, change tracks or
+return to the menu.
+The [Mixcart guide](music/mixcart/README.md#create-a-custom-playlist)
+shows how to choose and order songs and save a custom ROM for a YouTube recording.
+Use `make -C music/mixcart duration-report` to see the track lengths
+or `make -C music/mixcart size-report` to check bank usage.
 
 ## Continuous integration
 
@@ -32,7 +33,7 @@ regenerates all 64 song includes across the 62 music projects, builds all 56 ROM
 and checks NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
 [sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
 for both ROMs and NSFs (including the six standalone NSF-only pieces) under FCEUX.
-Manually starting the workflow also runs the [full compilation checks](music/nes-compilation/README.md#emulator-verification)
+Manually starting the workflow also runs the [full compilation checks](music/mixcart/README.md#emulator-verification)
 on Ubuntu, including a complete Album playthrough and alternate editions.
 
 ## Video recordings

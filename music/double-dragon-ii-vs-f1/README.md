@@ -5,7 +5,7 @@ The ten orders play for 3,840 NTSC ticks (about 64 seconds) before looping.
 
 The XM, instrument map, song definition and generated include come from the
 original demo. The standalone NSF uses the shared player. The same song
-plays in [NES Mixtape](../nes-compilation/) without a separate demo ROM.
+plays in [Mixcart](../mixcart/) without a separate demo ROM.
 
 ## Drum samples
 

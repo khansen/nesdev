@@ -2,7 +2,7 @@
 
 This is the first medley, released on September 9, 2011. Open [song.xm](song.xm)
 in a tracker to edit it. Run `make` here for the NES demo or `make nsf` for a
-looping NSF. NES Mixtape lists it as **Melting Pot of Songs I**, immediately
+looping NSF. Mixcart lists it as **Melting Pot of Songs I**, immediately
 before [Part II](../melting-pot-of-songs-2/).
 
 ## What was recovered

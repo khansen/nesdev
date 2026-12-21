@@ -2,7 +2,7 @@
 target="$1"
 
 for dir in */; do
-  [ "$dir" = nes-compilation/ ] && continue
+  [ "$dir" = mixcart/ ] && continue
   if [ -f "$dir/Makefile" ]; then
     echo "➡️ Entering $dir"
     if [ -n "$target" ]; then

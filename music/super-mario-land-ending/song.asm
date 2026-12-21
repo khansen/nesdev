@@ -21,7 +21,7 @@
 
 song_instrument_table:
 .dw env0 : .db $00,$00,$00,$40 : .db $00,$00
-.dw env0 : .db $00,$00,$00,$80 : .db $00,$00
+.dw pulse_env0 : .db $00,$00,$00,$80 : .db $00,$00
 .dw env6 : .db $00,$00,$00,$00 : .db $00,$00
 .dw env1 : .db $00,$00,$00,$00 : .db $00,$00 ; triangle
 .dw env2 : .db $00,$00,$00,$00 : .db $00,$00 ; triangle
@@ -29,6 +29,13 @@ song_instrument_table:
 .dw env4 : .db $00,$00,$00,$00 : .db $00,$00 ; noise
 .dw env5 : .db $00,$00,$00,$00 : .db $00,$00 ; noise
 
+pulse_env0:
+.db $F0
+.db $F0,$F0,$01
+.db $F0,$F0,$FF
+.db $F0,$F0,$01
+.db $F0,$00,$00
+.db $FF,$FF
 env0:
 .db $A0
 .db $F0,$A0,$01

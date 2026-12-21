@@ -22,7 +22,7 @@
 song_instrument_table:
 .dw env1 : .db $00,$00,$00,$94 : .db $00,$00 ; 0
 .dw env2 : .db $00,$00,$00,$24 : .db $00,$00 ; 1
-.dw env0 : .db $00,$00,$00,$44 : .db $00,$00 ; 2
+.dw pulse_env0 : .db $00,$00,$00,$44 : .db $00,$00 ; 2
 .dw env7 : .db $00,$00,$00,$00 : .db $00,$00 ; 3 triangle (short)
 .dw env0 : .db $00,$00,$00,$00 : .db $00,$00 ; 4 triangle (infinite)
 .dw env3 : .db $00,$00,$00,$00 : .db $00,$00 ; 5 noise (closed)
@@ -32,6 +32,13 @@ song_instrument_table:
 .dw env8 : .db $00,$00,$00,$80 : .db $00,$00 ; 9 noise (weird)
 .dw env9 : .db $00,$00,$00,$24 : .db $00,$00 ; 10 square (short)
 
+pulse_env0:
+.db $E0
+.db $F0,$E0,$01
+.db $F0,$E0,$FF
+.db $F0,$E0,$01
+.db $F0,$00,$00
+.db $FF,$FF
 env0:
 .db $80
 .db $F0,$80,$01
@@ -40,37 +47,42 @@ env0:
 .db $F0,$00,$00
 .db $FF,$FF
 env1:
-.db $80
-.db $F0,$80,$01
-.db $F0,$80,$FF
-.db $F0,$80,$01
+.db $E0
+.db $F0,$E0,$01
+.db $F0,$E0,$FF
+.db $F0,$E0,$01
 .db $F0,$00,$00
 .db $FF,$FF
 env2:
-.db $80
-.db $F0,$80,$01
-.db $F0,$80,$FF
-.db $F0,$80,$01
+.db $E0
+.db $F0,$E0,$01
+.db $F0,$E0,$FF
+.db $F0,$E0,$01
 .db $F0,$00,$00
 .db $FF,$FF
+; Boost the attacks, then rejoin the original decay at the same tick.
 env3:
-.db $8F
-.db $00,$8F,$01
+.db $AF
+.db $00,$AF,$01
+.db $30,$5F,$01
 .db $18,$00,$00
 .db $FF,$FF
 env4:
-.db $9F
-.db $00,$9F,$01
+.db $BF
+.db $00,$BF,$01
+.db $11,$7B,$01
 .db $09,$00,$00
 .db $FF,$FF
 env5:
-.db $8F
-.db $00,$8F,$01
+.db $AF
+.db $00,$AF,$01
+.db $0B,$57,$01
 .db $07,$00,$00
 .db $FF,$FF
 env6:
-.db $AF
-.db $00,$AF,$01
+.db $CF
+.db $00,$CF,$01
+.db $08,$8F,$01
 .db $04,$00,$00
 .db $FF,$FF
 env7:
@@ -79,18 +91,18 @@ env7:
 .db $10,$00,$00
 .db $FF,$FF
 env8:
-.db $40
-.db $00,$40,$01
-.db $10,$00,$00
+.db $50
+.db $00,$50,$01
+.db $14,$00,$00
 .db $FF,$FF
 env9:
-.db $80
+.db $D0
+.db $F0,$D0,$01
+.db $F0,$B0,$01
 .db $F0,$80,$01
-.db $F0,$70,$01
-.db $F0,$50,$01
-.db $F0,$40,$01
-.db $F0,$20,$FF
-.db $F0,$20,$01
+.db $F0,$60,$01
+.db $F0,$30,$FF
+.db $F0,$30,$01
 .db $F0,$00,$00
 .db $FF,$FF
 

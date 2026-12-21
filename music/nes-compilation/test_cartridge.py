@@ -22,7 +22,8 @@ import verify_sound
 
 PILOTS = ("candy-shop", "live-and-learn", "fade-into-a-dark-nes", "sweet-child-o-mine",
           "legend-of-the-black-shawarma", "mr-brownstone", "help", "deadlock",
-          "wishmaster", "mega-jean-trooper")
+          "wishmaster", "mega-jean-trooper", "eh-eh", "libertango",
+          "love-is-a-blue-bomber", "ripe-seeds-praying-hands")
 
 
 def compiled():
@@ -74,6 +75,7 @@ def trace(rom, info, report, entry, count, fceux, fault=None):
     end = max((r["offset"]+r["size"] for r in ranges if r["kind"] == "sample"), default=0)
     lua = f"""
 local choice, bank, limit = {entry['index']+1}, {entry['bank']}, {count}
+local visualizer = {entry['visualizer']}
 local after_read, zp, sample_end = {pc+n+2}, {rom[offset+n+1]}, {end}
 local wrong_bank, skip_second = {str(fault == "bank").lower()}, {str(fault == "part").lower()}
 """

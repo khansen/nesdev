@@ -31,6 +31,9 @@ song_instrument_table:
 .dw env4 : .db $00,$00,$00,$00 : .db $00,$00
 .dw env5 : .db $00,$00,$00,$00 : .db $00,$00
 .dw env6 : .db $00,$00,$00,$00 : .db $00,$00
+; Verse variants of instruments 1 and 2 keep the same duty cycles.
+.dw verse_lead : .db $00,$00,$00,$80 : .db $00,$00
+.dw verse_chords : .db $00,$00,$00,$00 : .db $00,$00
 
 env0:
 .db $90
@@ -78,6 +81,21 @@ env8:
 .db $80
 .db $00,$80,$01
 .db $10,$00,$00
+.db $FF,$FF
+
+verse_lead:
+.db $B0
+.db $F0,$B0,$01
+.db $F0,$B0,$FF
+.db $F0,$B0,$01
+.db $F0,$00,$00
+.db $FF,$FF
+verse_chords:
+.db $C0
+.db $F0,$C0,$01
+.db $F0,$C0,$FF
+.db $F0,$C0,$01
+.db $F0,$00,$00
 .db $FF,$FF
 
 .include "song.inc"

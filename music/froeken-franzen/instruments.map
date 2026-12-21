@@ -1,6 +1,8 @@
 source:0x10 target:0 transpose:-15
 source:0x11 target:1 transpose:-15
 source:0x12 target:2 transpose:-15
+source:0x13 target:11 transpose:-15
+source:0x14 target:12 transpose:-15
 source:0x21 target:3 transpose:-15
 source:0x22 target:4 transpose:-15
 source:0x26 target:5 transpose:-15

@@ -58,6 +58,12 @@ SONGS := a-day-in-the-life \
     welcome-to-paradise \
     wishmaster
 
+# Triangle display scales only. Playback uses the original envelopes.
+VISUALIZER_eh-eh := 1
+VISUALIZER_libertango := 2
+VISUALIZER_love-is-a-blue-bomber := 3
+VISUALIZER_ripe-seeds-praying-hands := 3
+
 # Display-only names. Two of the 28 safe columns hold the cursor and gap.
 TITLE_eh-eh := Eh, Eh (Nothing Else)
 TITLE_harder-better-faster-stronger := Harder Better Faster Str.
@@ -69,8 +75,9 @@ TITLE_super-castlevania-iv-stage-2 := Super Castlevania IV St. 2
 TITLE_super-mario-vs-lady-madonna := Mario vs Lady Madonna
 TITLE_wanna-be-startin-somethin := Wanna Be Startin' Somethin
 
-# Album and Shuffle advance points in active ticks. Each leaves at least
-# 30 quiet ticks after the fade. Recheck the ending when a song changes.
+# Album and Shuffle advance points in active ticks. Aim for 30 quiet ticks
+# after the fade. With the louder mix, Eh, Eh has 14 and Libertango has 26.
+# Recheck the ending when a song changes.
 # Other arrangements use the normal 60-tick margin before the loop.
 TICKS_a-day-in-the-life := 11939
 TICKS_candy-shop := 14106

@@ -21,8 +21,8 @@
 
 song_instrument_table:
 .dw env2 : .db $00,$00,$00,$94 : .db $00,$00 ; 0
-.dw env0 : .db $00,$00,$00,$80 : .db $00,$00 ; 1
-.dw env0 : .db $00,$00,$00,$00 : .db $00,$00 ; 2
+.dw pulse_env0 : .db $00,$00,$00,$80 : .db $00,$00 ; 1
+.dw pulse_env0 : .db $00,$00,$00,$00 : .db $00,$00 ; 2
 .dw env1 : .db $00,$00,$00,$00 : .db $00,$00 ; 3 triangle (short)
 .dw env0 : .db $00,$00,$00,$00 : .db $00,$00 ; 4 triangle (infinite)
 .dw env3 : .db $00,$00,$00,$00 : .db $00,$00 ; 5 noise (closed)
@@ -31,6 +31,13 @@ song_instrument_table:
 .dw env3 : .db $00,$00,$00,$00 : .db $00,$00 ; 8 triangle (very short)
 .dw env5 : .db $00,$00,$00,$44 : .db $00,$00 ; 9 - rhythm guitar
 
+pulse_env0:
+.db $D0
+.db $F0,$D0,$01
+.db $F0,$D0,$FF
+.db $F0,$D0,$01
+.db $F0,$00,$00
+.db $FF,$FF
 env0:
 .db $B0
 .db $F0,$B0,$01
@@ -73,10 +80,10 @@ env5:
 .db $10,$00,$00
 .db $FF,$FF
 env2:
-.db $A0
-.db $F0,$A0,$01
-.db $F0,$A0,$FF
-.db $F0,$A0,$01
+.db $C0
+.db $F0,$C0,$01
+.db $F0,$C0,$FF
+.db $F0,$C0,$01
 .db $F0,$00,$00
 .db $FF,$FF
 

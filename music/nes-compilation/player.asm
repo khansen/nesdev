@@ -24,6 +24,7 @@ mapped_r6     .equ $F1
 mapped_r7     .equ $F2
 pad_last      .equ $F3
 buttons       .equ $F4
+gap_remaining .equ $F5
 redraw        .equ $F6
 source        .equ $F7
 text          .equ $F9
@@ -139,6 +140,15 @@ video_done:
     lda state
     cmp #PLAY
     bne nmi_done
+; The new title is visible and input stays live. Neither the sequencer
+; nor the active duration counter runs during an automatic gap.
+.ifdef AUTO_GAP_FRAMES
+    lda gap_remaining
+    beq +
+    dec gap_remaining
+    jmp nmi_done
+  +
+.endif
     jsr music_frame
     jsr snapshot
     jsr visual_frame
@@ -274,6 +284,10 @@ finish_frame:
     lda mode
     cmp #SINGLE
     beq check_part
+.ifdef AUTO_GAP_FRAMES
+    lda #AUTO_GAP_FRAMES
+    sta gap_remaining
+.endif
     jsr following
 check_part:
     lda end_first

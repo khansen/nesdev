@@ -49,6 +49,11 @@ paused:
     beq move_pause
     lda pause_cursor
     beq resume
+.ifdef AUTO_GAP_FRAMES
+    ; Restart, previous, next and quit cancel any paused automatic gap.
+    ldx #0
+    stx gap_remaining
+.endif
     cmp #1
     beq restart
     cmp #2

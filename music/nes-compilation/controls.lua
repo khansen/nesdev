@@ -250,7 +250,37 @@ screen_text(17,2,"SONG 1 OF "..count)
 check(ticks==t+3 and word(0xEB)==0 and r(0xEF)==1%count+1,"auto duration")
 frames(2)
 check(r(0xEE)==1%count+1 and r(0x401)==0,"Album sequence")
-clock(300)
+local function wait_gap()
+    local elapsed, active, starts_before, samples = ticks, word(0xEB), starts, hits
+    frames(gap)
+    check(ticks==elapsed and word(0xEB)==active and starts==starts_before and hits==samples,
+          "music advanced during automatic gap")
+    clock(300)
+    frames(1)
+    check(ticks==elapsed+1 and word(0xEB)==299,"wrong first tick after automatic gap")
+end
+wait_gap()
+if gap>0 then
+    -- Pause freezes the gap. A manual restart instead cancels it.
+    clock(1)
+    frames(3)
+    local before=ticks
+    press("start")
+    frames(3)
+    check(r(0x400)==3 and ticks==before,"pause during gap")
+    clock(300)
+    frames(1,{B=true})
+    frames(gap-1)
+    check(ticks==before and word(0xEB)==300,"gap ran while paused")
+    frames(1)
+    check(ticks==before+1,"resume lost first tick")
+    clock(1)
+    frames(3)
+    menu(1)
+    clock(300)
+    frames(1)
+    check(ticks==before+3 and word(0xEB)==299,"manual restart retained gap")
+end
 menu(4)
 check(r(0x400)==0 and r(0x402)==0,"quit to root")
 press("down")
@@ -266,6 +296,7 @@ if count>1 then
     w(0x40A,seed)
     clock(1)
     frames(3)
+    wait_gap()
     check(r(0xEE)~=initial and r(0x481)==initial,"forced shuffle boundary repeat")
     clock(300)
 end
@@ -284,7 +315,7 @@ for bag=1,2 do
         seen[id]=true
         prev=id
         clock(1)
-        frames(3)
+        frames(3+gap)
     end
 end
 clock(300)

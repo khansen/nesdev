@@ -20,7 +20,7 @@ INES = b"NES\x1a\x20\x01\x41" + bytes(9)
 FIXED = SWITCHABLE * PAGE
 
 
-def link(menu):
+def link(menu, gap):
     """Link one CPU address space. Discard the two switchable windows."""
     with tempfile.TemporaryDirectory(prefix="mmc3-") as temp:
         work = Path(temp)
@@ -33,15 +33,18 @@ def link(menu):
                 continue
             obj = options["file"]
             name = Path(obj).with_suffix(".asm")
+            flags = []
             if obj == "player.o":
                 source = HERE / name
+                if gap:
+                    flags.append(f"-DAUTO_GAP_FRAMES={gap}")
             elif obj in ("tablecall.o", "bitmasktable.o", "vectors.o"):
                 source = LIB / "common" / name
             else:
                 source = LIB / "sound" / name
             subprocess.run(["xasm", "--debug", "-I" + str(LIB), "-I" + str(HERE),
                             "-DNO_SFX", "-DSOUND_HEADER_ONLY", "-DSOUND_BANKED_PATTERNS",
-                            str(source), "-o", obj], cwd=work, check=True)
+                            *flags, str(source), "-o", obj], cwd=work, check=True)
         subprocess.run(["xlnk", "link.s"], cwd=work, check=True)
         if xorobj2.decode_xorobj2(work / "player.o")["ram"]:
             raise ValueError("cartridge state must live outside the engine RAM pools")
@@ -63,7 +66,7 @@ def link(menu):
     return data[:PAGE] + data[-PAGE:], info
 
 
-def build(image, report):
+def build(image, report, gap=0):
     if len(report["selections"]) > 99:
         raise ValueError("display supports up to 99 entries")
     tiles = chr_rom()
@@ -75,7 +78,7 @@ def build(image, report):
             if not 32 <= ord(char) <= 126 or (char != " " and not any(tiles[start:start+16])):
                 raise ValueError(f"{song['slug']}: missing font glyph {char!r}")
     used = report["banks"][63]["used"]
-    fixed, info = link(image[63*PAGE:63*PAGE+used])
+    fixed, info = link(image[63*PAGE:63*PAGE+used], gap)
     return INES + image[:FIXED] + fixed + tiles, info
 
 

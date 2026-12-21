@@ -65,9 +65,30 @@ make -C music/nes-compilation SONGS='wishmaster deadlock live-and-learn help'
 make -C music/nes-compilation verify SONGS='wishmaster deadlock live-and-learn help'
 ```
 
-This example includes five parts, 442 pattern references, 44 DMC records
+This example includes five parts, 438 pattern references, 44 DMC records
 and 50,543 first-pass ticks (50,303 active ticks in Album). To omit Deadlock, remove its slug and rerun the
 build. No clean step is necessary. The PRG size stays fixed even for one song.
+
+### Automatic pauses
+
+Album and Shuffle can insert a fixed pause after each automatic change,
+including the change from the last song to the first. Set `AUTO_GAP_FRAMES`
+in `songs.mk` or pass it to Make. The default is zero extra frames. A value
+of 30 adds about half a second on an NTSC console. Valid values are 0–255.
+
+```sh
+make -C music/nes-compilation AUTO_GAP_FRAMES=30
+make -C music/nes-compilation verify AUTO_GAP_FRAMES=30
+```
+
+The next title appears while the song clock waits. The controller stays
+active. Pausing freezes the wait and a manual song change cancels it.
+Starting a mode, selecting a Single, manual skips, restarts, loops and
+internal medley changes add no pause. The DMC reader still gets its
+normal drain frame. Authored rests and fades remain part of the music.
+Standalone ROMs have a separate [boot delay](../../lib/nes/sound/README.md#standalone-starts).
+
+### Per-song settings
 
 Optional settings use the exact project slug, including hyphens. Set them in
 `songs.mk` or on the command line. Command-line values take precedence.
@@ -90,7 +111,7 @@ For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
 The full selection has 731,340 first-pass ticks and 727,860 automatic-mode
 ticks. Menus, pauses and selection changes do not consume playback time.
 
-The Singles cursor and gap use two of the 28 safe columns. Eight display
+The Singles cursor and its adjacent space use two of the 28 safe columns. Eight display
 names in `songs.mk` are shortened to fit. The cartridge displays capitals.
 The menu labels the restored [Melting Pot of Songs](../melting-pot-of-songs/)
 as Part I to distinguish it from Part II. Standalone titles stay unchanged.
@@ -101,7 +122,7 @@ as Part I to distinguish it from Part II. Standalone titles stay unchanged.
   and 8 KiB CHR ROM.
 - `build/catalog.prg` holds 64 consecutive 8 KiB banks with zero-filled gaps.
 - `build/catalog.json` records the image digest, selected slugs in menu order,
-  effective metadata, source NSF hashes, bank usage and every allocated range.
+  effective metadata, automatic gap, source NSF hashes, bank usage and every allocated range.
   Offsets are relative to the start of a bank. Owners such as
   `wishmaster/part2/3` identify part 2, pattern ID 3. A shared range lists
   every owner. The free space in each bank starts at its `used` offset.
@@ -188,7 +209,8 @@ frame. This leaves time for the [DMC output unit and buffered byte](https://www.
 to drain even at 428 CPU cycles per bit. The following NMI resets the DAC,
 clears the player pools and restarts the APU frame counter. It restores the
 callback and mixer defaults, maps the newest request, invalidates the
-cached R7 mapping and loads part 1. Playback begins on the next tick.
+cached R7 mapping and loads part 1. The first music update follows the
+optional automatic pause.
 Internal part changes keep R6, the mixer, mutes, volume and remaining time.
 
 | RAM | Owner |
@@ -233,13 +255,15 @@ in Singles against its freshly linked standalone NSF. Each starts at full
 volume and runs for its full standalone pass plus 120 ticks, regardless of
 duration overrides. Both medleys must change parts and return to part 1.
 A separate run starts Album from the menu and waits for each actual countdown
-to expire, including the wrap back to the first song.
+to expire, checking the first active tick after each change and the wrap
+back to the first song.
 
 `make test-editions` uses disposable builds. It covers single entries, the
 four NSF-only projects, all eleven sample-free projects, 12 and 13 entries
 (one row on the last page), reordering, shared samples and an omitted song
-with broken inputs. Short countdown overrides exercise rapid changes. The
-static `make test` suite also compares clean and incremental builds and flips
+with broken inputs. Short countdown overrides exercise rapid changes with
+0, 1, 30 and 255 extra frames between songs. The static `make test` suite
+also compares clean and incremental builds and flips
 the last byte of every distinct stored sample copy.
 
 The controller tests boot both mapper modes, exercise the on-screen list,

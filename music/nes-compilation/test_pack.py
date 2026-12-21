@@ -223,6 +223,21 @@ class Builds(Sandbox):
             make("deadlock", "TICKS_deadlock=42", "duration-report",
                  expect=("deadlock (override)", "Full passes 9728 ticks", "automatic 42 ticks"))
 
+    def test_automatic_gap(self):
+        with self.sandbox("help") as (_, make):
+            original = make("help", "AUTO_GAP_FRAMES=0")
+            self.assertEqual(json.loads(original[1])["auto_gap_frames"], 0)
+            for gap in (1, 30, 255):
+                option = f"AUTO_GAP_FRAMES={gap}"
+                files = make("help", option)
+                self.assertEqual(files[0], original[0])  # Same PRG catalog and song clocks
+                self.assertNotEqual(files[2], original[2])
+                self.assertEqual(json.loads(files[1])["auto_gap_frames"], gap)
+                self.assertEqual(make("help", option, "verify"), files)
+            for value in ("", "-1", "256", "1.5", "1x"):
+                make("help", f"AUTO_GAP_FRAMES={value}", error="AUTO_GAP_FRAMES")
+            self.assertEqual(make("help", "AUTO_GAP_FRAMES=0"), original)
+
     def test_hyphenated_overrides(self):
         with self.sandbox("eh-eh") as (root, make):
             manifest = root / "music/nes-compilation/songs.mk"

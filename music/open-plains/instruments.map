@@ -12,8 +12,6 @@ source:0x35 target:10 transpose:-54
 source:0x25 target:11 transpose:-15
 source:0x26 target:12 transpose:-15
 source:0x01 target:13 transpose:-15
-source:0x03 target:14 transpose:-15
-source:0x36 target:15 transpose:-54
 # DMC
 source:0x3B target:0 transpose:-37
 source:0x39 target:0x2A

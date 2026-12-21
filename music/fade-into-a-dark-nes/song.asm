@@ -4,7 +4,7 @@
 
 song_instrument_table:
 .dw env6 : .db $00,$00,$00,$40 : .db $00,$00 ; 0
-.dw env0 : .db $00,$00,$00,$64 : .db $00,$00 ; 1
+.dw pulse_env0 : .db $00,$00,$00,$64 : .db $00,$00 ; 1
 ;.dw env6 : .db $00,$00,$00,$80 : .db $00,$00 ; 1
 .dw env6 : .db $00,$00,$00,$84 : .db $00,$00 ; 2
 .dw env1 : .db $00,$00,$00,$00 : .db $00,$00 ; 3 triangle (short)
@@ -21,6 +21,13 @@ song_instrument_table:
 .dw env14 : .db $00,$04,$A3,$94 : .db $00,$00 ; 14
 .dw env2 : .db $00,$01,$28,$00 : .db $00,$00 ; 15
 
+pulse_env0:
+.db $F0
+.db $F0,$F0,$01
+.db $F0,$F0,$FF
+.db $F0,$F0,$01
+.db $F0,$00,$00
+.db $FF,$FF
 env0:
 .db $D0
 .db $F0,$D0,$01
@@ -59,10 +66,10 @@ env5:
 .db $F0,$00,$00
 .db $FF,$FF
 env6:
-.db $80
-.db $F0,$80,$01
-.db $F0,$80,$FF
-.db $F0,$80,$01
+.db $E0
+.db $F0,$E0,$01
+.db $F0,$E0,$FF
+.db $F0,$E0,$01
 .db $F0,$00,$00
 .db $FF,$FF
 env2:
@@ -86,9 +93,9 @@ env12:
 .db $1C,$00,$00
 .db $FF,$FF
 env13:
-.db $6F
-.db $00,$6F,$01
-.db $06,$00,$00
+.db $AA
+.db $00,$AA,$01
+.db $09,$00,$00
 .db $FF,$FF
 env14:
 .db $6F

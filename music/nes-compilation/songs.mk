@@ -75,8 +75,9 @@ TITLE_super-castlevania-iv-stage-2 := Super Castlevania IV St. 2
 TITLE_super-mario-vs-lady-madonna := Mario vs Lady Madonna
 TITLE_wanna-be-startin-somethin := Wanna Be Startin' Somethin
 
-# Album and Shuffle advance points in active ticks. Each leaves at least
-# 30 quiet ticks after the fade. Recheck the ending when a song changes.
+# Album and Shuffle advance points in active ticks. Aim for 30 quiet ticks
+# after the fade. With the louder mix, Eh, Eh has 14 and Libertango has 26.
+# Recheck the ending when a song changes.
 # Other arrangements use the normal 60-tick margin before the loop.
 TICKS_a-day-in-the-life := 11939
 TICKS_candy-shop := 14106

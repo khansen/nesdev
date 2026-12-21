@@ -22,10 +22,10 @@
 song_instrument_table:
 .dw env2 : .db $00,$00,$00,$14 : .db $00,$00 ; 0
 .dw env6 : .db $00,$00,$00,$80 : .db $00,$00 ; 1
-.dw env0 : .db $00,$00,$00,$84 : .db $00,$00 ; 2
+.dw env6 : .db $00,$00,$00,$84 : .db $00,$00 ; 2
 .dw env1 : .db $00,$00,$00,$00 : .db $00,$00 ; 3 triangle (short)
 .dw env0 : .db $00,$00,$00,$00 : .db $00,$00 ; 4 triangle (infinite)
-.dw env3 : .db $00,$00,$00,$00 : .db $00,$00 ; 5 noise (closed)
+.dw env_closed : .db $00,$00,$00,$00 : .db $00,$00 ; 5 noise (closed)
 .dw env4 : .db $00,$00,$00,$00 : .db $00,$00 ; 6 noise (open)
 .dw env5 : .db $00,$00,$00,$00 : .db $00,$00 ; 7 noise (snare)
 .dw env3 : .db $00,$00,$00,$00 : .db $00,$00 ; 8 triangle (very short)
@@ -47,28 +47,33 @@ env3:
 .db $00,$60,$01
 .db $20,$00,$00
 .db $FF,$FF
+env_closed:
+.db $C0
+.db $00,$C0,$01
+.db $40,$00,$00
+.db $FF,$FF
 env4:
-.db $6F
-.db $00,$6F,$01
-.db $0E,$00,$00
+.db $D3
+.db $00,$D3,$01
+.db $1C,$00,$00
 .db $FF,$FF
 env5:
-.db $70
-.db $00,$70,$01
-.db $10,$00,$00
+.db $E0
+.db $00,$E0,$01
+.db $20,$00,$00
 .db $FF,$FF
 env6:
-.db $60
-.db $F0,$60,$01
-.db $F0,$60,$FF
-.db $F0,$60,$01
+.db $D0
+.db $F0,$D0,$01
+.db $F0,$D0,$FF
+.db $F0,$D0,$01
 .db $F0,$00,$00
 .db $FF,$FF
 env2:
-.db $40
-.db $F0,$40,$01
-.db $F0,$40,$FF
-.db $F0,$40,$01
+.db $90
+.db $F0,$90,$01
+.db $F0,$90,$FF
+.db $F0,$90,$01
 .db $F0,$00,$00
 .db $FF,$FF
 

@@ -34,10 +34,10 @@ song_instrument_table:
 .dw env7 : .db $00,$00,$00,$00 : .db $00,$00
 
 env0:
-.db $80
+.db $B0
 .db $FF,$FF
 env1:
-.db $B0
+.db $E0
 .db $FF,$FF
 env2:
 .db $E0

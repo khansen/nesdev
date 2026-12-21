@@ -117,9 +117,11 @@ for the whole arrangement. It replaces the default, including its margin.
 For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
 
 The [manifest](songs.mk) advances 36 songs earlier to shorten long quiet
-endings. Each keeps at least 30 quiet ticks (about half a second) after
-the fade. The other 22 songs keep the usual advance point, including seven
-that are still playing when the song changes. Singles and standalone loops
+endings. The target is 30 quiet ticks (about half a second) after the
+fade. Two songs keep their original advance points despite longer audible
+fades after rebalancing. Eh, Eh has 14 quiet ticks and Libertango has 26.
+The other 22 songs use the default margin, including seven that are
+still playing when the song changes. Singles and standalone loops
 ignore these overrides. The full selection has 731,340 first-pass ticks
 and 720,832 active ticks in Album or Shuffle. Menus, pauses and switches
 do not consume playback ticks.

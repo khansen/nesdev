@@ -3,10 +3,10 @@
 .public song_song
 
 song_instrument_table:
-.dw env0 : .db $00,$00,$00,$14 : .db $00,$00 ; 0
-.dw env0 : .db $00,$00,$00,$64 : .db $00,$00 ; 1
+.dw pulse_env0 : .db $00,$00,$00,$14 : .db $00,$00 ; 0
+.dw pulse_env0 : .db $00,$00,$00,$64 : .db $00,$00 ; 1
 ;.dw env6 : .db $00,$00,$00,$80 : .db $00,$00 ; 1
-.dw env0 : .db $00,$00,$00,$84 : .db $00,$00 ; 2
+.dw pulse_env0 : .db $00,$00,$00,$84 : .db $00,$00 ; 2
 .dw env1 : .db $00,$00,$00,$00 : .db $00,$00 ; 3 triangle (short)
 .dw env0 : .db $00,$00,$00,$00 : .db $00,$00 ; 4 triangle (infinite)
 .dw env3 : .db $00,$00,$00,$00 : .db $00,$00 ; 5 noise (closed)
@@ -14,13 +14,27 @@ song_instrument_table:
 .dw env5 : .db $00,$00,$00,$00 : .db $00,$00 ; 7 noise (snare)
 .dw env7 : .db $00,$00,$00,$00 : .db $00,$00 ; 8 triangle (very short)
 .dw env6 : .db $00,$00,$00,$80 : .db $00,$00 ; 9 weird noise (closed) - reduce
-.dw env0 : .db $00,$00,$00,$00 : .db $00,$00 ; 10 noise (infinite)
+.dw noise_sustain : .db $00,$00,$00,$00 : .db $00,$00 ; 10 noise (infinite)
 .dw env11 : .db $00,$00,$00,$00 : .db $00,$00 ; 11 triangle megaman bass
 .dw env12 : .db $00,$02,$18,$00 : .db $00,$00 ; 12 triangle snare
 .dw env13 : .db $00,$00,$00,$84 : .db $00,$00 ; 13
 .dw env14 : .db $00,$04,$A3,$94 : .db $00,$00 ; 14
 .dw env2 : .db $00,$01,$28,$00 : .db $00,$00 ; 15
 
+pulse_env0:
+.db $E0
+.db $F0,$E0,$01
+.db $F0,$E0,$FF
+.db $F0,$E0,$01
+.db $F0,$00,$00
+.db $FF,$FF
+noise_sustain:
+.db $B0
+.db $F0,$B0,$01
+.db $F0,$B0,$FF
+.db $F0,$B0,$01
+.db $F0,$00,$00
+.db $FF,$FF
 env0:
 .db $90
 .db $F0,$90,$01
@@ -34,18 +48,20 @@ env1:
 .db $10,$00,$00
 .db $FF,$FF
 env3:
-.db $C0
-.db $00,$C0,$01
-.db $50,$00,$00
+.db $E0
+.db $00,$E0,$01
+.db $60,$00,$00
 .db $FF,$FF
 env4:
-.db $C0
-.db $00,$C0,$01
+.db $E0
+.db $00,$E0,$01
+.db $14,$40,$01
 .db $10,$00,$00
 .db $FF,$FF
 env5:
-.db $DF
-.db $00,$DF,$01
+.db $FF
+.db $00,$FF,$01
+.db $24,$6F,$01
 .db $1C,$00,$00
 .db $FF,$FF
 env6:

@@ -3,9 +3,9 @@
 .public song_song
 
 song_instrument_table:
-.dw env0 : .db $00,$00,$00,$14 : .db $00,$00 ; 0
-.dw env0 : .db $00,$00,$00,$64 : .db $00,$00 ; 1
-.dw env0 : .db $00,$00,$00,$84 : .db $00,$00 ; 2
+.dw pulse : .db $00,$00,$00,$14 : .db $00,$00 ; 0
+.dw pulse : .db $00,$00,$00,$64 : .db $00,$00 ; 1
+.dw pulse : .db $00,$00,$00,$84 : .db $00,$00 ; 2
 .dw env1 : .db $00,$00,$00,$00 : .db $00,$00 ; 3 triangle (short)
 .dw env0 : .db $00,$00,$00,$00 : .db $00,$00 ; 4 triangle (infinite)
 .dw env3 : .db $00,$00,$00,$00 : .db $00,$00 ; 5 noise (closed)
@@ -19,6 +19,13 @@ song_instrument_table:
 .dw env13 : .db $00,$00,$00,$88 : .db $00,$00 ; 13
 .dw env14 : .db $00,$04,$A3,$64 : .db $00,$00 ; 14
 .dw env2 : .db $00,$01,$28,$00 : .db $00,$00 ; 15
+
+; Keep the triangle and noise sustains on env0.
+pulse:
+.db $D0
+.db $00,$D0,$FF
+.db $D0,$00,$00
+.db $FF,$FF
 
 env0:
 .db $B0
@@ -70,14 +77,17 @@ env12:
 .db $00,$CF,$01
 .db $14,$00,$00
 .db $FF,$FF
+; Both pulse attacks rejoin the original decay after four ticks.
 env13:
-.db $AF
-.db $00,$AF,$01
+.db $CF
+.db $00,$CF,$01
+.db $14,$7F,$01
 .db $0C,$00,$00
 .db $FF,$FF
 env14:
-.db $AF
-.db $00,$AF,$01
+.db $CF
+.db $00,$CF,$01
+.db $1C,$5F,$01
 .db $14,$10,$00
 .db $18,$60,$00
 .db $08,$00,$00

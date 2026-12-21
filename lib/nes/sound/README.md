@@ -2,8 +2,8 @@
 
 This directory hosts the shared XORcyst 6502 NES sound engine, its build
 fragment (`../sound.mk`), and its repeatable verification harness (`tools/`)
-for the 57 tracked NES music projects under `music/` (53 visual ROM+NSF demos
-and 4 standalone NSF-only pieces, totaling 59 internal song entries).
+for the 58 tracked NES music projects under `music/` (54 visual ROM+NSF demos
+and 4 standalone NSF-only pieces, totaling 60 internal song entries).
 
 ## Public Caller Interface (`<sound/sound.h>`)
 
@@ -89,7 +89,7 @@ Bit 1 adds one tick to every fourth row of each active track. A biased
 row starts at tick `$FF` before advancing through ticks 0 to speed − 1.
 Live and Learn uses literal speed 5 with groove, giving 5, 5, 5, 6 ticks.
 Mega Jean Trooper, Welcome to Paradise and Wishmaster use literal speeds
-without groove. The other 53 projects add one tick to XM speeds.
+without groove. The other 54 projects add one tick to XM speeds.
 
 Every part uses 13-byte track, tonal and envelope states. While processing
 a track, `track_index` runs from 0 to 4 alongside the byte offsets 0, 13,
@@ -248,7 +248,7 @@ example under `../nesdev-worktrees/evidence/`).
 used by `verify_sound.py` and `test_nsf.py` (enumerating ROM/NSF targets,
 active fifth tracks, DMC usage, mute buttons, callbacks, and multi-song handoffs).
 
-[playback.json](tests/playback.json) records the approved playback of all 53
+[playback.json](tests/playback.json) records playback for all 54
 ROMs, and [nsf-playback.json](tests/nsf-playback.json) records the approved
 standalone PLAY/DMC digests for the 4 NSF-only projects (`deadlock`,
 `inferiority-complex`, `satellite-one`, `super-mario-land-ending`). The
@@ -260,7 +260,8 @@ interrupts during screen setup separately. The capture summary includes
 peak playback and startup cycle counts, observed stack use in `$01C0–$01FF`,
 RAM usage and the decoded part headers.
 
-Runtime timing changes the cycle positions of writes in all 53 ROMs.
+The runtime timing migration shifted write cycles in the 53 ROMs then
+in the collection.
 The 42 state hash changes relative to the initial header implementation
 are confined to frames 1–4, before startup clears relocated RAM. All
 projects preserve the order and values of APU writes, sample events and
@@ -272,7 +273,7 @@ and keeps the previous state after four conflicting reads. Mega Jean Trooper
 omits the unused second port. That RAM layout change affects four pre-reset
 frames in its state digest. The DMC decoder also checks the master volume
 before a sample trigger. Both changes shift write times, preserving ordered
-register values, DMC events and song lengths across all 53 standalone ROMs.
+register values, DMC events and song lengths across those 53 standalone ROMs.
 
 Ubuntu's packaged FCEUX runs under Xvfb with a separate configuration directory
 per instance. CI uses `--no-wav`. For a sound change, compare full captures

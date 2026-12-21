@@ -29,6 +29,7 @@ SONGS := a-day-in-the-life \
     live-and-learn \
     love-is-a-blue-bomber \
     mega-jean-trooper \
+    melting-pot-of-songs \
     melting-pot-of-songs-2 \
     merry-xmas-everybody \
     mr-brownstone \
@@ -61,6 +62,7 @@ SONGS := a-day-in-the-life \
 TITLE_eh-eh := Eh, Eh (Nothing Else)
 TITLE_harder-better-faster-stronger := Harder Better Faster Str.
 TITLE_legend-of-the-black-shawarma := Legend of Black Shawarma
+TITLE_melting-pot-of-songs := Melting Pot of Songs I
 TITLE_melting-pot-of-songs-2 := Melting Pot of Songs II
 TITLE_pyt := PYT (Pretty Young Thing)
 TITLE_super-castlevania-iv-stage-2 := Super Castlevania IV St. 2

@@ -89,7 +89,7 @@ jobs:
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-mixer-reset --root .
             xvfb-run -a python3 -u "$tools/verify_sound.py" test-controls --root .
           } 2>&1 | tee "$RUNNER_TEMP/nesdev-ci/sound.log"
-      - name: Compare playback of all 53 ROMs and 57 NSFs with the approved traces
+      - name: Compare playback of all 54 ROMs and 58 NSFs with the approved traces
         if: runner.os == 'Linux'
         env:
           FCEUX: ${{ github.workspace }}/scripts/ci/fceux

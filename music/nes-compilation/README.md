@@ -53,7 +53,7 @@ make -C music/nes-compilation test
 ```
 
 Edit [songs.mk](songs.mk) to choose the default album order. The initial list
-includes all 57 projects sorted by slug. Adding a standalone project to the
+includes all 58 projects sorted by slug. Adding a standalone project to the
 [registry](../../lib/nes/sound/tools/projects.json) makes it eligible without
 changing that list. Each slug selects one entire arrangement, including both
 parts of a medley. The four NSF-only projects are also eligible.
@@ -87,12 +87,13 @@ the verification tail of 120 ticks for NSF-only projects before applying
 the margin. A `TICKS_<slug>` override gives the exact number of active ticks
 for the whole arrangement. It replaces the default, including its margin.
 For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
-The full selection has 723,955 first-pass ticks and 720,535 automatic-mode
+The full selection has 732,915 first-pass ticks and 729,435 automatic-mode
 ticks. Menus, pauses and selection changes do not consume playback time.
 
 The Singles cursor and gap use two of the 28 safe columns. Eight display
 names in `songs.mk` are shortened to fit. The cartridge displays capitals.
-The standalone titles and source music remain unchanged.
+The menu labels the restored [Melting Pot of Songs](../melting-pot-of-songs/)
+as Part I to distinguish it from Part II. Standalone titles stay unchanged.
 
 ## Outputs and verification
 
@@ -286,8 +287,8 @@ registry and reference traces are independent of the chosen edition.
 
 Before release, run `./build-all.sh`, `./build-all.sh nsf` and
 `./build-all.sh clean-build` in `music/` on disposable baseline and candidate
-exports. Check the logs for failed builds and ensure only the 57 standalone
-directories were visited. Compare the 53 ROMs, 57 NSFs and 59 generated
+exports. Check the logs for failed builds and ensure only the 58 standalone
+directories were visited. Compare the 54 ROMs, 58 NSFs and 60 generated
 includes before cleanup, and run the standalone playback checks against
 the approved references.
 

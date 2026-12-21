@@ -36,15 +36,16 @@ class Catalog(unittest.TestCase):
         self.assertEqual(len(self.image), PRG_SIZE)
         totals = self.report["totals"]
         self.assertEqual((totals["selections"], totals["parts"], totals["ticks"]),
-                         (57, 59, 723955))
+                         (58, 60, 732915))
         self.assertEqual((totals["patterns"], totals["unique_patterns"], totals["fixups"]),
-                         (5038, 4734, 5933))
-        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (653, 62))
+                         (5102, 4791, 6010))
+        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (655, 63))
         self.assertEqual(totals["resident_bytes"] + totals["pattern_bytes"] + totals["free"],
                          62 * PAGE)
         self.assertEqual(self.lookup["wishmaster"].end_orders, (45, 39))
         self.assertEqual(self.lookup["mega-jean-trooper"].end_orders, (42, 34))
         self.assertEqual(self.lookup["inferiority-complex"].ticks, 12880)
+        self.assertEqual(self.lookup["melting-pot-of-songs"].ticks, 8960)
         print("Full selection", self.report["sha256"], totals, flush=True)
 
     def test_cartridge(self):

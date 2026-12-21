@@ -738,7 +738,9 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
 
             # Dry-run & query with changed flags / period must be non-destructive
             snap_n = verify_sound._snapshot_dir(ndir)
-            for margs in (["EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT"], ["NSF_NTSC_PERIOD=16639"]):
+            period = spec_n.get("ntsc_period", build_nsf.NSF_NTSC_PERIOD_US)
+            other_period = 16666 if period == 16639 else 16639
+            for margs in (["EXTRA_AFLAGS=-DNO_SPEED_ADJUSTMENT"], [f"NSF_NTSC_PERIOD={other_period}"]):
                 if _run(["make", "-n", "-o", "song.inc"] + margs, cwd=ndir).returncode != 0:
                     raise RuntimeError(f"{nsf_only_cand}: make -n failed for {margs}")
                 if _run(["make", "-q", "-o", "song.inc"] + margs, cwd=ndir).returncode != 1:

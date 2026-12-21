@@ -28,9 +28,14 @@ class Reader:
             key = (kind, bank if kind == "sample" else None, data)
             if self.shared.setdefault(key, start) != start:
                 raise ValueError(f"{owner}: duplicate {kind} payload")
-            if offset in page and (page[offset]["kind"], page[offset]["size"]) == (kind, size):
-                page[offset]["owners"].append(owner)
-                return data
+            existing = page.get(offset)
+            if existing and existing["kind"] == kind:
+                # The DMC may stop at different lengths from a common start.
+                # check_kit verifies each programmed range independently.
+                if kind == "sample" or existing["size"] == size:
+                    existing["size"] = max(existing["size"], size)
+                    existing["owners"].append(owner)
+                    return data
         if offset in page:
             raise ValueError(f"{owner}: overlapping {kind} in bank {bank}")
         page[offset] = dict(offset=offset, size=size, kind=kind, owners=[owner])

@@ -49,10 +49,10 @@ class Catalog(unittest.TestCase):
         self.assertEqual(len(self.image), PRG_SIZE)
         totals = self.report["totals"]
         self.assertEqual((totals["selections"], totals["parts"], totals["ticks"]),
-                         (61, 63, 756960))
+                         (62, 64, 760800))
         self.assertEqual((totals["patterns"], totals["unique_patterns"], totals["fixups"]),
-                         (5182, 4929, 6134))
-        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (697, 68))
+                         (5219, 4963, 6186))
+        self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (699, 70))
         self.assertEqual(totals["resident_bytes"] + totals["pattern_bytes"] + totals["free"],
                          62 * PAGE + totals["fixed_pattern_bytes"])
         self.assertEqual(self.lookup["wishmaster"].end_orders, (45, 39))
@@ -81,9 +81,10 @@ class Catalog(unittest.TestCase):
         self.assertTrue(all(n >= 0 for n in info["free"]))
 
     def test_fixed_bank_patterns(self):
-        # The full edition needs both pages. Corrupt actual pattern bytes
-        # in each linked page, including the one following the menu.
-        songs = [replace(song, title=f"Track {i}") for i, song in enumerate(self.songs)]
+        # The 61-song edition uses both pages before prefix sharing kicks in.
+        # Corrupt a pattern in each page, including the one after the menu.
+        songs = [replace(song, title=f"Track {i}") for i, song in enumerate(self.songs)
+                 if song.slug != "double-dragon-ii-vs-f1"]
         image = packing.pack(songs)
         report = verify(image, songs)
         rom, _ = cartridge.build(image, report)
@@ -100,7 +101,7 @@ class Catalog(unittest.TestCase):
                     cartridge.verify(bytes(bad), bytes(bad), songs, report)
         self.assertTrue(all(e["bank"] < 62 for e in report["selections"]))
 
-        smaller = [s for s in self.songs if s.slug != "moon-magic"]
+        smaller = [s for s in songs if s.slug != "moon-magic"]
         report = verify(packing.pack(smaller), smaller)
         self.assertNotIn("fixed_pattern_bytes", report["totals"])
         self.assertEqual(report["banks"][62]["used"], 0)
@@ -150,23 +151,41 @@ class Catalog(unittest.TestCase):
         self.assertNotIn("satellite-one", json.dumps(reduced))
         self.assertEqual(reduced["totals"]["sample_copies"], 2)
 
+    def test_sample_prefixes(self):
+        # Two candidates have the same prefix. Choose deterministically, and
+        # never share a near match or a substring at a nonzero offset.
+        short = bytes(17)
+        long = short + bytes(16)
+        other = short + b"a" * 16
+        different = bytes(16) + b"b"
+        shifted = b"x" * 16 + short
+        expected = {short: long, long: long, other: other,
+                    shifted: shifted, different: different}
+        self.assertEqual(packing.sample_hosts(expected), expected)
+        self.assertEqual(packing.sample_hosts(reversed(expected)), expected)
+
     def test_all_sample_tails(self):
-        entries = {s["slug"]: s for s in self.report["selections"]}
-        tested = 0
-        for bank in self.report["banks"]:
-            for extent in bank["ranges"]:
-                if extent["kind"] != "sample":
+        # A short fetch can end inside another sample. Exercise every distinct
+        # programmed end, including those not at the end of a stored block.
+        tested = set()
+        for entry in self.report["selections"]:
+            slug, bank = entry["slug"], entry["bank"]
+            song = self.lookup[slug]
+            table = bank * PAGE + entry["dmc_table"] - packing.R6
+            for i, source in enumerate(song.samples):
+                start = bank * PAGE + 64 * self.image[table + 4*i + 2]
+                last = start + len(source.payload) - 1
+                if (start, last) in tested:
                     continue
-                slug = extent["owners"][0].split("/")[0]
-                last = bank["bank"] * PAGE + extent["offset"] + extent["size"] - 1
                 image = bytearray(self.image)
                 image[last] ^= 1
-                with self.subTest(slug=slug, last=last):
+                with self.subTest(slug=slug, sample=i, last=last):
                     with self.assertRaisesRegex(ValueError, "changed DMC bytes"):
-                        Reader(bytes(image)).check_kit(self.lookup[slug], bank["bank"],
-                                                       entries[slug]["dmc_table"])
-                tested += 1
-        self.assertEqual(tested, self.report["totals"]["sample_copies"])
+                        Reader(bytes(image)).check_kit(song, bank, entry["dmc_table"])
+                tested.add((start, last))
+        starts = {start for start, last in tested}
+        self.assertEqual(len(starts), self.report["totals"]["sample_copies"])
+        self.assertGreater(len(tested), len(starts))
 
     def test_every_range_and_pointer_is_checked(self):
         locations = {}
@@ -317,7 +336,7 @@ class Builds(Sandbox):
             with self.subTest(song=slug):
                 full = standalone.duration(slug, projects.get_project(slug), clocks)
                 self.assertEqual(full - 60 - entry["ticks"], shortened.get(slug, 0))
-        self.assertEqual(report["totals"]["ticks"], 746120)
+        self.assertEqual(report["totals"]["ticks"], 749900)
 
     def test_automatic_gap(self):
         with self.sandbox("help") as (_, make):

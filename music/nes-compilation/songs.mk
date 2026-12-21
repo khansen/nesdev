@@ -8,6 +8,7 @@ SONGS := a-day-in-the-life \
     deadlock \
     desert-dream \
     dire-dire-docks \
+    double-dragon-ii-vs-f1 \
     eh-eh \
     eight-bit-or-not \
     end-of-a-long-road \

@@ -53,11 +53,10 @@ make -C music/nes-compilation test
 ```
 
 Edit [songs.mk](songs.mk) to choose the default album order. The default list
-includes 61 projects sorted by slug. Double Dragon II vs F1 is available
-for custom editions. Adding a standalone project to the
-[registry](../../lib/nes/sound/tools/projects.json) makes it eligible without
-changing that list. Each slug selects one entire arrangement, including both
-parts of a medley. The six NSF-only projects are also eligible.
+includes all 62 projects sorted by slug, including the six NSF-only songs.
+Adding a standalone project to the [registry](../../lib/nes/sound/tools/projects.json)
+makes it eligible without changing that list. Each slug selects one entire
+arrangement, including both parts of a medley.
 
 For a temporary edition, pass the same selection to the build and verifier.
 
@@ -121,10 +120,10 @@ The [manifest](songs.mk) advances 37 songs earlier to shorten long quiet
 endings. The target is 30 quiet ticks (about half a second) after the
 fade. Two songs keep their original advance points despite longer audible
 fades after rebalancing. Eh, Eh has 14 quiet ticks and Libertango has 26.
-The other 24 songs use the default margin, including songs that are
+The other 25 songs use the default margin, including songs that are
 still playing when the song changes. Singles and standalone loops
-ignore these overrides. The full selection has 756,960 first-pass ticks
-and 746,120 active ticks in Album or Shuffle. Menus, pauses and switches
+ignore these overrides. The full selection has 760,800 first-pass ticks
+and 749,900 active ticks in Album or Shuffle. Menus, pauses and switches
 do not consume playback ticks.
 
 After editing a song, check its full pass and margin with `make duration-report`.
@@ -214,15 +213,24 @@ the titles and offset `$1400` in page 63. The linker checks that the
 engine still ends before the screens at `$9000` and the player ends
 before the vectors at `$FFFA`. DMC samples stay in R6 on pages 0–61.
 
-The 61-song build places 4,193 pattern bytes in these two pages.
+When those layouts are full, the packer also tries sharing sample starts
+within each R6 bank. A shorter sample can share the address of a longer
+one only if every byte through the shorter sample’s final byte matches.
+Each record keeps its own rate, initial DAC value and length. The size
+report counts each stored sample once, at its longest programmed length.
+
+The 62-song build places 1,080 pattern bytes in bank 62. The edition
+without Double Dragon II vs F1 uses both fixed banks and keeps its
+original sample layout.
 `fixed_pattern_bytes` in the report counts this portion of `pattern_bytes`
 when used. The report's `free` total covers pages 0–61. Use `make size-report`
 for the remaining space in the linked cartridge.
 
 [Readback](readback.py) uses the emitted bank numbers and CPU addresses to
 fetch complete DMC ranges and reconstruct every standalone song object.
-It reverses the relocations, checks every byte, and rejects overlaps and
-unowned data. The same checks cover the two arrangements whose instruments
+It reverses the relocations and checks every byte, including the last
+byte of each shorter fetch. Only identical streams and sample prefixes
+at the same start may share storage. Unowned nonzero bytes fail verification. The same checks cover the two arrangements whose instruments
 follow the order data.
 
 

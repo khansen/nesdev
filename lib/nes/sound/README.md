@@ -2,8 +2,8 @@
 
 This directory hosts the shared XORcyst 6502 NES sound engine, its build
 fragment (`../sound.mk`), and its repeatable verification harness (`tools/`)
-for the 61 tracked NES music projects under `music/` (56 visual ROM+NSF demos
-and 5 standalone NSF-only pieces, totaling 63 internal song entries).
+for the 62 tracked NES music projects under `music/` (56 visual ROM+NSF demos
+and 6 standalone NSF-only pieces, totaling 64 internal song entries).
 
 ## Standalone starts
 
@@ -277,7 +277,8 @@ returns to order 4, after the one-time intro.
 
 [playback.json](tests/playback.json) records playback for all 56
 ROMs, and [nsf-playback.json](tests/nsf-playback.json) records the approved
-standalone PLAY/DMC digests for the 5 NSF-only projects (`deadlock`,
+standalone PLAY/DMC digests for the 6 NSF-only projects (`deadlock`,
+`double-dragon-ii-vs-f1`,
 `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`). The
 [CI workflow](../../../.github/workflows/ci.yml) compares
 each song's frame range and sample starts, plus hashes of the sequencer state,

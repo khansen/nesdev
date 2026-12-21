@@ -25,11 +25,23 @@ from standalone import ROOT, check_envelope, check_orders, check_stream, load, p
 PILOT = "wishmaster deadlock live-and-learn help"
 
 
+def default_selection():
+    """Read the curated album, which may omit registered projects."""
+    env = os.environ.copy()
+    for key in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES", "SONGS"):
+        env.pop(key, None)
+    return subprocess.check_output(
+        ["make", "-s", "--no-print-directory", "-f", "-"],
+        input="include songs.mk\nlist:\n\t@echo $(SONGS)\n",
+        cwd=ROOT / "music/nes-compilation", env=env, text=True,
+    ).split()
+
+
 class Catalog(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.songs = load(sorted(projects.ALL_PROJECTS))
-        cls.lookup = {s.slug: s for s in cls.songs}
+        cls.lookup = {s.slug: s for s in load(sorted(projects.ALL_PROJECTS))}
+        cls.songs = [cls.lookup[slug] for slug in default_selection()]
         cls.image = packing.pack(cls.songs)
         cls.report = verify(cls.image, cls.songs)
 
@@ -53,7 +65,7 @@ class Catalog(unittest.TestCase):
         print("Full selection", self.report["sha256"], totals, flush=True)
 
     def test_cartridge(self):
-        # This fixture bypasses songs.mk. Use short titles for the list.
+        # This fixture skips the title overrides. Use short titles for the list.
         songs = [replace(song, title=f"Track {i}") for i, song in enumerate(self.songs)]
         image = packing.pack(songs)
         report = verify(image, songs)
@@ -113,7 +125,8 @@ class Catalog(unittest.TestCase):
                 self.assertEqual([s["slug"] for s in report["selections"]], [s.slug for s in group])
                 self.assertEqual(report["totals"]["dmc_records"], sum(len(s.samples) for s in group))
         self.assertEqual(len(no_samples), 13)
-        self.assertEqual(len(nsf), 5)
+        self.assertEqual(len(nsf), 6)
+        self.assertEqual(self.lookup["double-dragon-ii-vs-f1"].ticks, 3840)
 
     def test_pattern_sharing(self):
         entries = self.report["selections"]
@@ -295,7 +308,7 @@ class Builds(Sandbox):
             "trojan-mashup": 97,
             "wanna-be-startin-somethin": 84,
         }
-        slugs = sorted(projects.ALL_PROJECTS)
+        slugs = default_selection()
         with self.sandbox(*slugs) as (_, make):
             report = json.loads(make(" ".join(slugs))[1])
         clocks = {}

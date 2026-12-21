@@ -52,11 +52,12 @@ make -C music/nes-compilation verify
 make -C music/nes-compilation test
 ```
 
-Edit [songs.mk](songs.mk) to choose the default album order. The initial list
-includes all 61 projects sorted by slug. Adding a standalone project to the
+Edit [songs.mk](songs.mk) to choose the default album order. The default list
+includes 61 projects sorted by slug. Double Dragon II vs F1 is available
+for custom editions. Adding a standalone project to the
 [registry](../../lib/nes/sound/tools/projects.json) makes it eligible without
 changing that list. Each slug selects one entire arrangement, including both
-parts of a medley. The five NSF-only projects are also eligible.
+parts of a medley. The six NSF-only projects are also eligible.
 
 For a temporary edition, pass the same selection to the build and verifier.
 
@@ -295,7 +296,7 @@ to expire, checking the first active tick after each change and the wrap
 back to the first song.
 
 `make test-editions` uses disposable builds. It covers single entries, the
-five NSF-only projects, all thirteen sample-free projects, 12 and 13 entries
+six NSF-only projects, all thirteen sample-free projects, 12 and 13 entries
 (one row on the last page), reordering, shared samples and an omitted song
 with broken inputs. Short countdown overrides exercise rapid changes with
 0, 1, 30 and 255 extra frames between songs. The static `make test` suite
@@ -347,8 +348,8 @@ registry and reference traces are independent of the chosen edition.
 
 Before release, run `./build-all.sh`, `./build-all.sh nsf` and
 `./build-all.sh clean-build` in `music/` on disposable baseline and candidate
-exports. Check the logs for failed builds and ensure only the 61 standalone
-directories were visited. Compare the 56 ROMs, 61 NSFs and 63 generated
+exports. Check the logs for failed builds and ensure only the 62 standalone
+directories were visited. Compare the 56 ROMs, 62 NSFs and 64 generated
 includes before cleanup, and run the standalone playback checks against
 the approved references.
 

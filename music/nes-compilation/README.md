@@ -74,7 +74,8 @@ build. No clean step is necessary. The PRG size stays fixed even for one song.
 Album and Shuffle can insert a fixed pause after each automatic change,
 including the change from the last song to the first. Set `AUTO_GAP_FRAMES`
 in `songs.mk` or pass it to Make. The default is zero extra frames. A value
-of 30 adds about half a second on an NTSC console. Valid values are 0–255.
+of 30 adds about half a second on an NTSC console. Use a decimal frame
+count from 0 to 255 without leading zeros.
 
 ```sh
 make -C music/nes-compilation AUTO_GAP_FRAMES=30

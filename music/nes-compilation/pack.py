@@ -137,8 +137,9 @@ def main():
     parser.add_argument("overrides", nargs="*", metavar="NAME=value")
     args = parser.parse_args()
     gap = os.environ.get("AUTO_GAP_FRAMES", "0")
-    if not gap.isascii() or not gap.isdecimal() or len(gap) > 3 or int(gap) > 255:
-        raise ValueError("AUTO_GAP_FRAMES must be 0..255")
+    # Match the decimal spellings accepted by ROM_START_DELAY in sound.mk.
+    if gap not in map(str, range(256)):
+        raise ValueError("AUTO_GAP_FRAMES must be 0..255 without leading zeros")
     gap = int(gap)
     values = parse_overrides(args.overrides)
     sources = standalone.load(os.environ.get("SONGS", "").split())

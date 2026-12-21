@@ -234,7 +234,7 @@ class Builds(Sandbox):
                 self.assertNotEqual(files[2], original[2])
                 self.assertEqual(json.loads(files[1])["auto_gap_frames"], gap)
                 self.assertEqual(make("help", option, "verify"), files)
-            for value in ("", "-1", "256", "1.5", "1x"):
+            for value in ("", "-1", "256", "1.5", "1x", "00", "01", "030"):
                 make("help", f"AUTO_GAP_FRAMES={value}", error="AUTO_GAP_FRAMES")
             self.assertEqual(make("help", "AUTO_GAP_FRAMES=0"), original)
 

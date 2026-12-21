@@ -8,10 +8,12 @@ and 4 standalone NSF-only pieces, totaling 60 internal song entries).
 ## Standalone starts
 
 A visual demo waits 30 NTSC frames (about half a second) after its first
-song load. Use `make ROM_START_DELAY=0` for immediate playback or set a
-decimal frame count from 0 to 255 in the project Makefile before including
-`sound.mk`. The ROM's NMI handler keeps the display and controller running
-while it defers the first music update. Reset starts the wait again. Loops,
+song load. Use `make ROM_START_DELAY=0` for immediate playback or set
+`ROM_START_DELAY` before including `sound.mk` in the project Makefile.
+Use a decimal frame count from 0 to 255 without leading zeros.
+
+The ROM's NMI handler keeps the display and controller running while it
+defers the first music update. Reset starts the wait again. Loops,
 second parts and resume keep playing without a new wait. NSF playback and
 [the compilation](../../../music/nes-compilation/README.md) have their own
 drivers and never inherit this setting.

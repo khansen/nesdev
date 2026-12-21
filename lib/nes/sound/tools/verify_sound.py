@@ -1418,7 +1418,7 @@ def check_rom_start_delay(root: str, fceux_path: str) -> None:
 
         make("clean-build")
         make("nsf")
-        for invalid in ("", "-1", "256", "1x", "1 2"):
+        for invalid in ("", "-1", "256", "1x", "1 2", "00", "01", "030"):
             make(f"ROM_START_DELAY={invalid}", expected=2)
         for delay in (30, 0, 1, 255):
             flags = [] if delay == 30 else [f"ROM_START_DELAY={delay}"]

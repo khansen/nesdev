@@ -62,6 +62,7 @@ class Selection:
     parts: tuple[Part, ...]
     samples: tuple[validate_dmc.Record, ...]
     nsf_sha256: str
+    credits: tuple[str, ...]
     visualizer: int = 0
 
 
@@ -235,6 +236,7 @@ def extract(directory, spec, objects, ticks):
     nsf = (directory / spec["nsf"]).read_bytes()
     meta = build_nsf.parse_nsf_header(nsf)
     if (len(nsf) != spec["nsf_bytes"] or meta["load_addr"] != spec["load_addr"]
+            or meta["artist"] != projects.nsf_artist(spec)
             or meta["title"] != spec["title"] or meta["magic"] != build_nsf.NSF_MAGIC):
         raise ValueError("NSF disagrees with the project registry")
     prg = nsf[build_nsf.NSF_HEADER_SIZE:]
@@ -267,7 +269,7 @@ def extract(directory, spec, objects, ticks):
             raise ValueError(f"invalid {prefix} threshold")
         ends.append(values[0] if values else 0)
     return Selection(directory.name, meta["title"], ticks, tuple(ends), parts,
-                     tuple(samples), hashlib.sha256(nsf).hexdigest())
+                     tuple(samples), hashlib.sha256(nsf).hexdigest(), tuple(spec["credits"]))
 
 
 def build_one(root, slug, spec, ticks):
@@ -279,7 +281,7 @@ def build_one(root, slug, spec, ticks):
     # include here, never in the caller's tree or from leftover objects.
     rules = ".PHONY: inputs\ninputs: nsf\n\t@echo $(NSF_OBJS) > input.objects\n"
     env = os.environ.copy()
-    for key in ("MAKEFLAGS", "MAKELEVEL", "MAKEOVERRIDES", "MFLAGS"):
+    for key in ("MAKEFLAGS", "MAKELEVEL", "MAKEOVERRIDES", "MFLAGS", "NSF_ARTIST"):
         env.pop(key, None)
     res = subprocess.run(["make", "-sB", "-f", "Makefile", "-f", "-", "inputs"],
                          input=rules, text=True, capture_output=True, cwd=dest, env=env)

@@ -13,6 +13,7 @@ import struct
 import tempfile
 
 import cartridge
+import font
 import pack
 from packing import PAGE, R6
 import readback
@@ -53,6 +54,19 @@ def run_lua(work, rom, info, name, setup, fceux, timeout=300):
     return lines
 
 
+def expected_panel(entry):
+    """Lua literal for all five credit rows, including their blank margins."""
+    data = bytearray(160)
+    rows = font.credit_rows(entry)
+    for y, label in rows.items():
+        x = (32 - len(label)) // 2
+        start = (y-20) * 32 + x
+        if y == min(rows):
+            label = label.translate(font.CREDIT_LABEL)
+        data[start:start+len(label)] = label.encode("ascii")
+    return '"' + ''.join(f'\\{v:03}' for v in data) + '"'
+
+
 def album(rom, info, report, fceux):
     durations = [item["ticks"] for item in report["selections"]]
     total = sum(durations)
@@ -78,6 +92,7 @@ def trace(rom, info, report, entry, count, fceux, fault=None):
     lua = f"""
 local choice, bank, limit = {entry['index']+1}, {entry['bank']}, {count}
 local visualizer = {entry['visualizer']}
+local credits = {expected_panel(entry)}
 local after_read, zp, sample_end = {pc+n+2}, {rom[offset+n+1]}, {end}
 local wrong_bank, skip_second = {str(fault == "bank").lower()}, {str(fault == "part").lower()}
 """
@@ -295,6 +310,7 @@ def controls(rom, info, report, fceux):
         lua = f"""
 local durations = {{{",".join(str(e["ticks"]) for e in report["selections"])}}}
 local titles = {{{",".join(json.dumps(e['title']) for e in report["selections"])}}}
+local last_credits = {expected_panel(report["selections"][-1])}
 local edition_date = {json.dumps(report["edition_date"])}
 local gap = {report["auto_gap_frames"]}
 local after_poll = {poll+start}

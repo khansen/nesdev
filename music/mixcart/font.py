@@ -35,6 +35,10 @@ fe0e1c3870e0fe00 000c0c00000c0c00 c0f0fcfefcf0c000 1c1c1c1c18001818
 """)
 
 
+# Alternate ink for headings, with the same letterforms as the normal font.
+CREDIT_LABEL = {ord(ch): i for i, ch in enumerate(dict.fromkeys("ORIGINALARTISTS"), 7)}
+
+
 def chr_rom():
     pixels = bytearray(8192)
     strokes = bytes.fromhex(" ".join(ROWS))
@@ -62,6 +66,9 @@ def chr_rom():
     tile(4, [0, 0, 0, 0, 0, 0, 126, 0], [0, 0, 0, 0, 0, 0, 126, 0])
     tile(5, [126] * 7 + [0])
     tile(6, bytes(8), [126] * 7 + [0])
+
+    for ch, index in CREDIT_LABEL.items():
+        tile(index, bytes(8), pixels[16*ch:16*ch+8])
 
     # MIXCART in tiles 128..247. Each cell is a 3x3 pixel block.
     wordmark = (
@@ -131,11 +138,53 @@ def screens(edition_date=DEFAULT_EDITION_DATE):
     ink(6, 8, 3)
     ink(8, 18, 2)
     ink(18, 20, 1)
-    ink(26, 28, 3)
     put(2, 2, "PLAY")
     put(2, 6, [3] * 28)
     for i, name in enumerate(("UP  PULSE 1", "DN  PULSE 2", "LT  TRI", "RT  NOISE", "SEL DMC")):
         put(2, 8+2*i, name)
     put(3, 18, "B -     MASTER VOL     + A")
-    put(10, 26, "START PAUSE")
-    return bytes(root + singles + play)
+
+    # At $9C00, copied over the five credit rows while paused.
+    pause = buf = bytearray(5 * 32)
+    for y, label in enumerate(("RESUME", "RESTART", "PREV SONG", "NEXT SONG", "QUIT")):
+        put(12, y, label)
+    return bytes(root + singles + play + pause)
+
+
+def credit_rows(song):
+    """Center artist names as whole units within the 28 overscan-safe columns."""
+    artists = song["credits"]
+    if not artists or any(not name.strip() or not name.isascii() or not name.isprintable()
+                          or len(name) > 28 for name in artists):
+        raise ValueError(f"{song['slug']}: invalid artist name or wider than 28 columns")
+    lines = []
+    for name in artists:
+        if len(artists) > 3 and lines and len(lines[-1]) + 2 + len(name) <= 28:
+            lines[-1] += ", " + name
+        else:
+            lines.append(name)
+    if len(lines) > 4:
+        raise ValueError(f"{song['slug']}: original credits exceed four rows")
+    label = "ORIGINAL ARTIST" if len(artists) == 1 else "ORIGINAL ARTISTS"
+    rows = {21 if len(lines) == 1 else 20: label}
+    positions = {1: (23,), 2: (22, 24), 3: (22, 23, 24), 4: (21, 22, 23, 24)}
+    rows.update(zip(positions[len(lines)], lines))
+    return rows
+
+
+def credit_data(selections):
+    """PPU $1000 holds a table of big-endian PPU addresses, then tile runs."""
+    data = bytearray(2 * len(selections))
+    for i, song in enumerate(selections):
+        data[2*i:2*i+2] = (0x1000 + len(data)).to_bytes(2, "big")
+        rows = credit_rows(song)
+        for row, line in rows.items():
+            # Offset within rows 20..24, byte count, and literal tile IDs.
+            data.extend(((row - 20) * 32 + (32 - len(line)) // 2, len(line)))
+            if row == min(rows):
+                line = line.translate(CREDIT_LABEL)
+            data.extend(line.encode("ascii"))
+        data.append(0)  # No run starts at column 0.
+        if len(data) > 4096:
+            raise ValueError("credits exceed the second CHR pattern table")
+    return data

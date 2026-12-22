@@ -21,14 +21,14 @@ override_args = $(foreach name,$(OVERRIDES),$(call quote,$(name)=$($(name))))
 
 # Re-evaluate the selected projects on every invocation, including overrides.
 # The packer replaces the verified outputs only when their contents change.
-.PHONY: all verify size-report duration-report test test-playback test-editions verify-diff clean clean-build
+.PHONY: all verify size-report duration-report credits test test-playback test-editions verify-diff clean clean-build
 all:
 	$(PYTHON) -B pack.py $(override_args)
 
 verify:
 	$(PYTHON) -B pack.py --verify $(override_args)
 
-size-report duration-report:
+size-report duration-report credits:
 	$(PYTHON) -B pack.py --$@ $(override_args)
 
 test:

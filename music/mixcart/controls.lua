@@ -105,7 +105,7 @@ end)
 local function screen_text(x,y,text)
     for i=1,#text do
         check(ppu.readbyte(0x2000+32*y+x+i-1)==string.byte(text,i),
-              "text at "..x..","..y.." expected "..text)
+              "tile at "..(x+i-1)..","..y.." expected "..string.byte(text,i))
     end
 end
 memory.registerexec(s.visual_frame,1,function()
@@ -198,6 +198,8 @@ press("start")
 frames(4)
 check(starts==1 and r(0xEE)==count and r(0x401)==2,"play highlighted song")
 screen_text(2,4,titles[count])
+screen_text(0,20,last_credits)
+screen_text(0,26,string.rep(string.char(0),32))
 screen_text(22,18,"F")
 clock(1)
 frames(4)
@@ -223,10 +225,13 @@ press("start")
 check(stops==off+1 and not sample_active(),"pause silence")
 frozen=true
 screen_text(10,19,string.rep(string.char(0),12))
-local options={" RESUME"," RESTART"," PREV SONG"," NEXT SONG"," QUIT"}
+local options={"RESUME","RESTART","PREV SONG","NEXT SONG","QUIT"}
 for i,label in ipairs(options) do
     local y=19+i
-    screen_text(11,y,label)
+    -- Check the full width to catch stale names on either side of the menu.
+    local cursor = i==1 and 1 or 0
+    screen_text(0,y,string.rep(string.char(0),10)..string.char(cursor,0)..label..
+        string.rep(string.char(0),32-12-#label))
     -- Both attribute rows must use palette 0 (white text, yellow cursor).
     for x=10,21,2 do
         local attr=ppu.readbyte(0x23C0+8*math.floor(y/4)+math.floor(x/4))
@@ -251,8 +256,8 @@ check(mix==mx+1 and resume_writes[0x4003] and resume_writes[0x4007],
       "missing pulse reload on first resumed tick")
 resume_writes=nil
 frames(1)
-for y=20,24 do screen_text(11,y,"           ") end
-screen_text(10,26,"START PAUSE")
+screen_text(0,20,last_credits)
+screen_text(0,26,string.rep(string.char(0),32))
 check(r(0x400)==2 and word(0xEB)==298 and seq==sq+2 and mix==mx+2
       and hits==notes and r(s.sound_status)==31 and r(s.mixer+120)==224,"resume")
 menu(1)

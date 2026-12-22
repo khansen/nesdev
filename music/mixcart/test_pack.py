@@ -137,7 +137,10 @@ class Catalog(unittest.TestCase):
                 lines.append(data[pos+2:pos+2+n].decode("ascii"))
                 pos += 2 + n
             pos += 1
-            self.assertEqual(", ".join(lines[1:]), ", ".join(song["credits"]), song["slug"])
+            if len(song["credits"]) <= 4:
+                self.assertEqual(lines[1:], list(song["credits"]), song["slug"])
+            else:
+                self.assertEqual(", ".join(lines[1:]), ", ".join(song["credits"]), song["slug"])
         self.assertEqual(pos, len(data))
         self.assertEqual(projects.nsf_artist({"credits": ["X"*31]}), "X"*31)
         with self.assertRaisesRegex(ValueError, "1-31"):

@@ -117,9 +117,10 @@ temporarily replaces their names. Resuming brings back the credits and
 continues the song from the same position.
 
 Edit the `credits` list in the [project registry](../../lib/nes/sound/tools/projects.json).
-Keep each name together, including spaces. The renderer centers up to three
-names on separate rows. With more names it groups whole names into up to
-four rows of 28 columns. A name or group that cannot fit fails the build.
+Keep each name together, including spaces. The renderer centers each artist
+on a separate row for up to four artists. With five or more artists it groups
+whole names into four rows of 28 columns or fewer. A name or group that
+cannot fit fails the build.
 Long collaborations can use a short `artist` byline for the standalone
 [NSF](../../lib/nes/sound/README.md) while keeping every full name on screen.
 

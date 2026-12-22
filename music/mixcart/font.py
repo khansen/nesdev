@@ -159,7 +159,7 @@ def credit_rows(song):
         raise ValueError(f"{song['slug']}: invalid artist name or wider than 28 columns")
     lines = []
     for name in artists:
-        if len(artists) > 3 and lines and len(lines[-1]) + 2 + len(name) <= 28:
+        if len(artists) > 4 and lines and len(lines[-1]) + 2 + len(name) <= 28:
             lines[-1] += ", " + name
         else:
             lines.append(name)

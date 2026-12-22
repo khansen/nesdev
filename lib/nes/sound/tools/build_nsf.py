@@ -313,7 +313,7 @@ def build_nsf(
     stamp_path: Optional[str] = None,
     xasm_cmd: str = "",
     ntsc_period_raw: Optional[str] = None,
-    artist_mode: str = "override",
+    registry_stamp: Optional[str] = None,
 ) -> dict:
     if not objects:
         raise ValueError("No input object files specified")
@@ -335,7 +335,9 @@ def build_nsf(
     layout = extract_link_layout(link_abs, [os.path.basename(o) for o in objects])
     ntsc_period = validate_ntsc_period(ntsc_period_raw)
     stamp_period_raw = str(NSF_NTSC_PERIOD_US) if ntsc_period_raw is None else ntsc_period_raw
-    header_artist = projects.default_nsf_artist(out_dir) if artist_mode == "registry" else artist
+    if registry_stamp == "":
+        raise ValueError("missing project registry checksum")
+    header_artist = projects.default_nsf_artist(out_dir) if registry_stamp is not None else artist
     header = pack_nsf_header(
         layout["prg_origin"], title, header_artist, copyright_str, ntsc_period=ntsc_period
     )
@@ -445,12 +447,12 @@ def build_nsf(
 
             stamp_text = format_nsf_stamp(
                 title or "",
-                header_artist or "",
+                registry_stamp if registry_stamp is not None else (artist or ""),
                 copyright_str or "",
                 xasm_cmd,
                 xlnk_cmd,
                 ntsc_period_raw=stamp_period_raw,
-                artist_mode=artist_mode,
+                artist_mode="registry" if registry_stamp is not None else "override",
             )
             staged_stamp_abs = os.path.join(stage_dir, "stamp.flags")
             with open(staged_stamp_abs, "w", encoding="utf-8") as f:
@@ -506,7 +508,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--output", required=True, help="Destination .nsf file path")
     ap.add_argument("--stamp", default=None, help="Optional Make flag/metadata stamp path")
     ap.add_argument("--xlnk", default=None, help="Linker command (defaults to NSF_XLNK or xlnk)")
-    ap.add_argument("--artist-mode", choices=("registry", "override"), default="override")
+    ap.add_argument("--registry-stamp", help="Use the project artist and stamp the registry checksum")
     ap.add_argument("--objects", nargs="+", required=True, help="Ordered audio object files")
     args = ap.parse_args(argv)
 
@@ -529,7 +531,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             stamp_path=args.stamp,
             xasm_cmd=xasm_cmd,
             ntsc_period_raw=ntsc_period_raw,
-            artist_mode=args.artist_mode,
+            registry_stamp=args.registry_stamp,
         )
     except Exception as exc:
         print(f"build_nsf: error: {exc}", file=sys.stderr)

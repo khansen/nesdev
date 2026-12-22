@@ -69,8 +69,3 @@ def default_nsf_artist(directory: str) -> str:
     """Use the original default for unregistered projects in progress."""
     spec = PROJECT_SPECS.get(os.path.basename(directory))
     return nsf_artist(spec) if spec is not None else "Kent Hansen"
-
-
-if __name__ == "__main__":
-    # Read-only query for nsf.mk when checking a previously linked NSF.
-    print(default_nsf_artist(os.getcwd()))

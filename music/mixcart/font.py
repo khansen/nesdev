@@ -166,8 +166,9 @@ def credit_rows(song):
     if len(lines) > 4:
         raise ValueError(f"{song['slug']}: original credits exceed four rows")
     label = "ORIGINAL ARTIST" if len(artists) == 1 else "ORIGINAL ARTISTS"
-    rows = {21 if len(lines) == 1 else 20: label}
-    positions = {1: (23,), 2: (22, 24), 3: (22, 23, 24), 4: (21, 22, 23, 24)}
+    # The panel starts on screen row 21, two blank rows below MASTER VOL.
+    rows = {0: label}
+    positions = {1: (2,), 2: (2, 4), 3: (2, 3, 4), 4: (1, 2, 3, 4)}
     rows.update(zip(positions[len(lines)], lines))
     return rows
 
@@ -179,9 +180,9 @@ def credit_data(selections):
         data[2*i:2*i+2] = (0x1000 + len(data)).to_bytes(2, "big")
         rows = credit_rows(song)
         for row, line in rows.items():
-            # Offset within rows 20..24, byte count, and literal tile IDs.
-            data.extend(((row - 20) * 32 + (32 - len(line)) // 2, len(line)))
-            if row == min(rows):
+            # Offset within the panel, byte count, and literal tile IDs.
+            data.extend((row * 32 + (32 - len(line)) // 2, len(line)))
+            if row == 0:
                 line = line.translate(CREDIT_LABEL)
             data.extend(line.encode("ascii"))
         data.append(0)  # No run starts at column 0.

@@ -60,8 +60,8 @@ def expected_panel(entry):
     rows = font.credit_rows(entry)
     for y, label in rows.items():
         x = (32 - len(label)) // 2
-        start = (y-20) * 32 + x
-        if y == min(rows):
+        start = y * 32 + x
+        if y == 0:
             label = label.translate(font.CREDIT_LABEL)
         data[start:start+len(label)] = label.encode("ascii")
     return '"' + ''.join(f'\\{v:03}' for v in data) + '"'

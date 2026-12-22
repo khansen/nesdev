@@ -355,7 +355,7 @@ song_text:
   + sta source+1
     lda #$22
     sta $2006
-    lda #$80
+    lda #$A0                  ; rows 21..25, below two blank rows
     sta $2006
   -
 .rept 16
@@ -378,9 +378,9 @@ song_text:
     rts
 .endp
 pause_hi:
-.db $22,$22,$22,$22,$23
+.db $22,$22,$22,$23,$23
 pause_lo:
-.db $8A,$AA,$CA,$EA,$0A
+.db $AA,$CA,$EA,$0A,$2A
 
 ; Supply a read-only snapshot to the selected visualizer. All currently
 ; unassigned visualizer IDs fall back to the generic five-strip renderer.

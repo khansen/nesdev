@@ -198,7 +198,8 @@ press("start")
 frames(4)
 check(starts==1 and r(0xEE)==count and r(0x401)==2,"play highlighted song")
 screen_text(2,4,titles[count])
-screen_text(0,20,last_credits)
+screen_text(0,19,string.rep(string.char(0),64))
+screen_text(0,21,last_credits)
 screen_text(0,26,string.rep(string.char(0),32))
 screen_text(22,18,"F")
 clock(1)
@@ -224,10 +225,10 @@ local sq,mx,off,tones,notes=seq,mix,stops,clicks,hits
 press("start")
 check(stops==off+1 and not sample_active(),"pause silence")
 frozen=true
-screen_text(10,19,string.rep(string.char(0),12))
+screen_text(0,19,string.rep(string.char(0),64))
 local options={"RESUME","RESTART","PREV SONG","NEXT SONG","QUIT"}
 for i,label in ipairs(options) do
-    local y=19+i
+    local y=20+i
     -- Check the full width to catch stale names on either side of the menu.
     local cursor = i==1 and 1 or 0
     screen_text(0,y,string.rep(string.char(0),10)..string.char(cursor,0)..label..
@@ -239,9 +240,9 @@ for i,label in ipairs(options) do
         check(math.floor(attr/2^shift)%4==0,"pause palette at "..x..","..y)
     end
 end
-check(ppu.readbyte(0x228A)==1,"Resume cursor")
+check(ppu.readbyte(0x22AA)==1,"Resume cursor")
 press("up")
-check(r(0x407)==4 and ppu.readbyte(0x230A)==1,"cursor up")
+check(r(0x407)==4 and ppu.readbyte(0x232A)==1,"cursor up")
 press("select")
 frames(64)
 frozen=false
@@ -256,7 +257,8 @@ check(mix==mx+1 and resume_writes[0x4003] and resume_writes[0x4007],
       "missing pulse reload on first resumed tick")
 resume_writes=nil
 frames(1)
-screen_text(0,20,last_credits)
+screen_text(0,19,string.rep(string.char(0),64))
+screen_text(0,21,last_credits)
 screen_text(0,26,string.rep(string.char(0),32))
 check(r(0x400)==2 and word(0xEB)==298 and seq==sq+2 and mix==mx+2
       and hits==notes and r(s.sound_status)==31 and r(s.mixer+120)==224,"resume")

@@ -118,6 +118,7 @@ class Catalog(unittest.TestCase):
         self.assertLessEqual(len(data), 4096)
         self.assertEqual(self.lookup["eight-bit-or-not"].credits, ("Michael Jackson", "Koji Kondo"))
         self.assertEqual(self.lookup["double-dragon-ii-vs-f1"].credits, ("Kazunaka Yamane", "Hans Zimmer"))
+        self.assertEqual(self.lookup["welcome-to-paradise"].credits, ("Green Day", "Hirokazu Tanaka"))
         self.assertEqual(projects.nsf_artist(projects.get_project("melting-pot-of-songs")),
                          "Lady Gaga/Terashima/Muraoka")
         pos = len(songs) * 2
@@ -129,6 +130,10 @@ class Catalog(unittest.TestCase):
                 n = data[pos+1]
                 self.assertTrue(0 <= y <= 4 and 2 <= x and x + n <= 30)
                 self.assertEqual(x, (32-n)//2)
+                if not lines:
+                    self.assertEqual(y, 0, song["slug"])
+                    heading = "ORIGINAL ARTIST" if len(song["credits"]) == 1 else "ORIGINAL ARTISTS"
+                    self.assertEqual(data[pos+2:pos+2+n], heading.translate(font.CREDIT_LABEL).encode("ascii"))
                 lines.append(data[pos+2:pos+2+n].decode("ascii"))
                 pos += 2 + n
             pos += 1

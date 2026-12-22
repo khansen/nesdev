@@ -55,8 +55,8 @@ def run_lua(work, rom, info, name, setup, fceux, timeout=300):
 
 
 def expected_panel(entry):
-    """Lua literal for all five credit rows, including their blank margins."""
-    data = bytearray(160)
+    """Lua literal for the heading and five artist rows, including blank margins."""
+    data = bytearray(6 * 32)
     rows = font.credit_rows(entry)
     for y, label in rows.items():
         x = (32 - len(label)) // 2

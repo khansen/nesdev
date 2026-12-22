@@ -144,8 +144,8 @@ def screens(edition_date=DEFAULT_EDITION_DATE):
         put(2, 8+2*i, name)
     put(3, 18, "B -     MASTER VOL     + A")
 
-    # At $9C00, copied over the five credit rows while paused.
-    pause = buf = bytearray(5 * 32)
+    # At $9C00. The blank last row clears the fifth name during pause.
+    pause = buf = bytearray(6 * 32)
     for y, label in enumerate(("RESUME", "RESTART", "PREV SONG", "NEXT SONG", "QUIT")):
         put(12, y, label)
     return bytes(root + singles + play + pause)
@@ -159,16 +159,16 @@ def credit_rows(song):
         raise ValueError(f"{song['slug']}: invalid artist name or wider than 28 columns")
     lines = []
     for name in artists:
-        if len(artists) > 4 and lines and len(lines[-1]) + 2 + len(name) <= 28:
+        if len(artists) > 5 and lines and len(lines[-1]) + 2 + len(name) <= 28:
             lines[-1] += ", " + name
         else:
             lines.append(name)
-    if len(lines) > 4:
-        raise ValueError(f"{song['slug']}: original credits exceed four rows")
+    if len(lines) > 5:
+        raise ValueError(f"{song['slug']}: original credits exceed five rows")
     label = "ORIGINAL ARTIST" if len(artists) == 1 else "ORIGINAL ARTISTS"
     # The panel starts on screen row 21, two blank rows below MASTER VOL.
     rows = {0: label}
-    positions = {1: (2,), 2: (2, 4), 3: (2, 3, 4), 4: (1, 2, 3, 4)}
+    positions = {1: (2,), 2: (2, 4), 3: (2, 3, 4), 4: (1, 2, 3, 4), 5: (1, 2, 3, 4, 5)}
     rows.update(zip(positions[len(lines)], lines))
     return rows
 

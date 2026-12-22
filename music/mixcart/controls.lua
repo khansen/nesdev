@@ -200,7 +200,7 @@ check(starts==1 and r(0xEE)==count and r(0x401)==2,"play highlighted song")
 screen_text(2,4,titles[count])
 screen_text(0,19,string.rep(string.char(0),64))
 screen_text(0,21,last_credits)
-screen_text(0,26,string.rep(string.char(0),32))
+screen_text(0,27,string.rep(string.char(0),32))
 screen_text(22,18,"F")
 clock(1)
 frames(4)
@@ -227,6 +227,7 @@ check(stops==off+1 and not sample_active(),"pause silence")
 frozen=true
 screen_text(0,19,string.rep(string.char(0),64))
 local options={"RESUME","RESTART","PREV SONG","NEXT SONG","QUIT"}
+screen_text(0,26,string.rep(string.char(0),32)) -- no fifth artist below Quit
 for i,label in ipairs(options) do
     local y=20+i
     -- Check the full width to catch stale names on either side of the menu.
@@ -259,7 +260,7 @@ resume_writes=nil
 frames(1)
 screen_text(0,19,string.rep(string.char(0),64))
 screen_text(0,21,last_credits)
-screen_text(0,26,string.rep(string.char(0),32))
+screen_text(0,27,string.rep(string.char(0),32))
 check(r(0x400)==2 and word(0xEB)==298 and seq==sq+2 and mix==mx+2
       and hits==notes and r(s.sound_status)==31 and r(s.mixer+120)==224,"resume")
 menu(1)

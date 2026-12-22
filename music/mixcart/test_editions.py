@@ -20,6 +20,8 @@ class Editions(Sandbox):
             pilot, pilot[::-1], pilot, ["wishmaster"], ["help"],
             ["deadlock", "satellite-one"], ["deadlock"], no_dmc,
             projects.NSF_ONLY_PROJECTS, slugs[:12], slugs[:13],
+            # Controls pause and resume the last song. Exercise all five artist rows.
+            ["help", "fort-boyard-mashup"],
         ]
         with self.sandbox(*sorted(set().union(*editions))) as (root, make):
             original = None

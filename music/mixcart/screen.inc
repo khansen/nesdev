@@ -302,17 +302,15 @@ song_text:
 ; require a dummy PPUDATA read to prime the PPU read buffer.
 .proc load_credits
     lda #0
-    ldx #20
-  - sta credit_buf-1,x
-    sta credit_buf+19,x
-    sta credit_buf+39,x
-    sta credit_buf+59,x
-    sta credit_buf+79,x
-    sta credit_buf+99,x
-    sta credit_buf+119,x
-    sta credit_buf+139,x
+    ldx #31
+  - sta credit_buf,x
+    sta credit_buf+32,x
+    sta credit_buf+64,x
+    sta credit_buf+96,x
+    sta credit_buf+128,x
+    sta credit_buf+160,x
     dex
-    bne -
+    bpl -
     lda #$10
     sta $2006
     lda selection
@@ -327,7 +325,7 @@ song_text:
     stx $2006
     bit $2007
 @@run:
-    ldx $2007                 ; offset in the five-row buffer, zero ends
+    ldx $2007                 ; offset in the six-row buffer, zero ends
     beq @@done
     ldy $2007
   - lda $2007
@@ -340,33 +338,40 @@ song_text:
     rts
 .endp
 
-; Replace the entire panel in one VBlank on pause/resume. The two
-; page-aligned sources keep each indirect read at five cycles.
+; Upload 16 tiles per iteration. Both sources are page-aligned, so
+; absolute indexed reads take four cycles throughout the six rows.
+.macro copy_panel base
+    ldy #0
+@@chunk:
+panel_column = 0
+.rept 16
+    lda base+panel_column,y
+    sta $2007
+panel_column = panel_column+1
+.endm
+    tya
+    clc
+    adc #16
+    tay
+    cpy #192
+    bne @@chunk
+.endm
+
+; Replace the entire panel in one VBlank on pause/resume.
 .proc draw_overlay
     lda #0
     sta overlay
-    sta source
-    tay
-    lda #$05
-    ldx state
-    cpx #PAUSE
-    bne +
-    lda #$9C
-  + sta source+1
     lda #$22
     sta $2006
-    lda #$A0                  ; rows 21..25, below two blank rows
+    lda #$A0                  ; rows 21..26, below two blank rows
     sta $2006
-  -
-.rept 16
-    lda [source],y
-    sta $2007
-    iny
-.endm
-    cpy #160
-    bne -
-    cpx #PAUSE
-    bne @@done
+    lda state
+    cmp #PAUSE
+    beq @@pause
+    copy_panel credit_buf
+    rts
+@@pause:
+    copy_panel $9C00
     ldx pause_cursor
     lda pause_hi,x
     sta $2006
@@ -374,7 +379,6 @@ song_text:
     sta $2006
     lda #1
     sta $2007
-@@done:
     rts
 .endp
 pause_hi:

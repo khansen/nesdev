@@ -24,7 +24,7 @@ memory.registerexec(s.nmi,1,function()
     nmi=nmi+1
     if nmi==1 then
         w(0x401,2) -- disable automatic advance for short-duration fixtures
-        w(0x5A0,0x6B)
+        w(0x5C0,0x6B)
         if dirty then target(candy) else target(live) end
     end
 end)
@@ -41,7 +41,7 @@ end)
 memory.registerexec(s.activate,1,function()
     if done then return end
     check(stopped and nmi==last_stop+1 and r(0xF1)==stopped_bank, "DMC drain window")
-    check(r(0x5A0)==0x6B,"outside player storage")
+    check(r(0x5C0)==0x6B,"outside player storage")
     if dirty and step==1 then
         -- A newer request during the drain interval supersedes the first.
         target(live)
@@ -65,7 +65,7 @@ memory.registerexec(s.start_part,1,function()
     if done then return end
     local expected=r(0xEE)==live and livebank or candybank
     check(r6==expected and r(0xF1)==expected,"wrong physical kit")
-    check(stopped and dac==1 and r(0x5A0)==0x6B,"activation")
+    check(stopped and dac==1 and r(0x5C0)==0x6B,"activation")
     check(r(0xF2)==255 and r(s.sound_status)==0 and r(s.mixer+120)==240,"stale player")
     stopped=false
     count=count+1

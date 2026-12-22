@@ -128,7 +128,7 @@ class Catalog(unittest.TestCase):
             while data[pos]:
                 y, x = divmod(data[pos], 32)
                 n = data[pos+1]
-                self.assertTrue(0 <= y <= 4 and 2 <= x and x + n <= 30)
+                self.assertTrue(0 <= y <= 5 and 2 <= x and x + n <= 30)
                 self.assertEqual(x, (32-n)//2)
                 if not lines:
                     self.assertEqual(y, 0, song["slug"])
@@ -137,7 +137,7 @@ class Catalog(unittest.TestCase):
                 lines.append(data[pos+2:pos+2+n].decode("ascii"))
                 pos += 2 + n
             pos += 1
-            if len(song["credits"]) <= 4:
+            if len(song["credits"]) <= 5:
                 self.assertEqual(lines[1:], list(song["credits"]), song["slug"])
             else:
                 self.assertEqual(", ".join(lines[1:]), ", ".join(song["credits"]), song["slug"])
@@ -145,7 +145,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual(projects.nsf_artist({"credits": ["X"*31]}), "X"*31)
         with self.assertRaisesRegex(ValueError, "1-31"):
             projects.nsf_artist({"title": "Test", "credits": ["X"*32]})
-        for invalid in ([], [""], ["X"*29], ["X"*28]*5, ["Å"]):
+        for invalid in ([], [""], ["X"*29], ["X"*28]*6, ["Å"]):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 font.credit_data([dict(slug="bad", credits=invalid)])
         with self.assertRaisesRegex(ValueError, "second CHR"):

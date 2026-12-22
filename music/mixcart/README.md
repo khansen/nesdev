@@ -118,8 +118,8 @@ continues the song from the same position.
 
 Edit the `credits` list in the [project registry](../../lib/nes/sound/tools/projects.json).
 Keep each name together, including spaces. The renderer centers each artist
-on a separate row for up to four artists. With five or more artists it groups
-whole names into four rows of 28 columns or fewer. A name or group that
+on a separate row for up to five artists. With six or more artists it groups
+whole names into at most five rows of 28 columns. A name or group that
 cannot fit fails the build.
 Long collaborations can use a short `artist` byline for the standalone
 [NSF](../../lib/nes/sound/README.md) while keeping every full name on screen.
@@ -364,7 +364,7 @@ Internal part changes keep R6, the mixer, mutes, volume and remaining time.
 | `$0200–$02FF` | Reserved for sprites |
 | `$0400–$0425` | Menus, transport, shuffle state, screen scratch and channel snapshot |
 | `$0480–$04E2` | Up to 99 one-based song IDs in the shuffle bag |
-| `$0500–$059F` | Five rows of centered credits for the current selection |
+| `$0500–$05BF` | Credit heading and five centered artist rows for the current selection |
 | `$0600–$064F` | Five strips of 16 tiles for the meter renderer |
 
 [Screen code](screen.inc) dispatches init, frame and teardown through fixed
@@ -443,7 +443,7 @@ the first handler instruction to the final RTI marker. The video timer
 ends at `video_done`. The `$2007` count covers live VBlank uploads and
 excludes full-screen draws with rendering disabled. The playback trace allows
 at most 81 tile writes per frame for meters and volume. The controls test
-also covers the separate 160-tile panel transfer on resume and 161 writes
+also covers the separate 192-tile panel transfer on resume and 193 writes
 including the cursor while paused. Both paths must stay below 2,200 cycles
 for video. A missed or overlapping NMI or a stack depth of 64 bytes fails
 the playback run.

@@ -30,7 +30,6 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
 
 PROGRAM = SuperMarioLandEnding
 NSF_TITLE = Super Mario Land Ending
-NSF_ARTIST = Hip Tanaka
 NSF_NTSC_PERIOD = 16666
 
 SCRIPTFILE = link.s

@@ -10,12 +10,18 @@
 #   XLNK          - linker invocation
 #
 # Optional overrides:
-#   NSF_ARTIST      - artist credit (default: Kent Hansen)
+#   NSF_ARTIST      - override the original artists from projects.json
 #   NSF_COPYRIGHT   - copyright field (default: empty)
 #   NSF_NTSC_PERIOD - NTSC PLAY period in microseconds (default: 16639)
 #   NSF_PYTHON      - Python 3 interpreter (default: python3)
 
-NSF_ARTIST ?= Kent Hansen
+# An explicit override (including an empty string) bypasses the registry.
+# Resolve the default in Python at link time, keeping make -n/-q read-only.
+ifeq ($(origin NSF_ARTIST),undefined)
+_NSF_ARTIST_MODE := registry
+else
+_NSF_ARTIST_MODE := override
+endif
 NSF_COPYRIGHT ?=
 NSF_NTSC_PERIOD ?= 16639
 NSF_PYTHON ?= python3
@@ -31,6 +37,7 @@ endif
 NSF_DRIVER_SRC := $(SHARED_SOUND_DIR)/nsf.asm
 NSF_DRIVER_OBJ := nsf.o
 NSF_HELPER := $(SHARED_SOUND_DIR)/tools/build_nsf.py
+NSF_CREDITS := $(SHARED_SOUND_DIR)/tools/projects.py $(SHARED_SOUND_DIR)/tools/projects.json
 NSF_XOROBJ2 := $(SHARED_SOUND_DIR)/tools/xorobj2.py
 
 NSF_SONG_OBJS := song.o $(filter song2.o,$(OBJS))
@@ -50,7 +57,7 @@ _NSF_COMMA := ,
 _NSF_LPAREN := (
 _NSF_RPAREN := )
 _NSF_ENC = $(subst $(_NSF_RPAREN),%29,$(subst $(_NSF_LPAREN),%28,$(subst $(_NSF_COMMA),%2C,$(subst |,%7C,$(subst %,%25,$(1))))))
-NSF_STAMP_KEY := v2|$(call _NSF_ENC,$(NSF_TITLE))|$(call _NSF_ENC,$(NSF_ARTIST))|$(call _NSF_ENC,$(NSF_COPYRIGHT))|$(call _NSF_ENC,$(NSF_NTSC_PERIOD))|$(call _NSF_ENC,$(SOUND_XASM_KEY))|$(call _NSF_ENC,$(XLNK))|end
+NSF_STAMP_KEY := v3|$(call _NSF_ENC,$(NSF_TITLE))|$(_NSF_ARTIST_MODE)|$(call _NSF_ENC,$(NSF_ARTIST))|$(call _NSF_ENC,$(NSF_COPYRIGHT))|$(call _NSF_ENC,$(NSF_NTSC_PERIOD))|$(call _NSF_ENC,$(SOUND_XASM_KEY))|$(call _NSF_ENC,$(XLNK))|end
 
 # Per-target flag/metadata checks: read-only at parse time and isolated from
 # $(BINFILE) so NSF-only option changes never force a ROM rebuild.
@@ -86,5 +93,5 @@ $(NSFFILE): export NSF_NTSC_PERIOD := $(NSF_NTSC_PERIOD)
 $(NSFFILE): export NSF_XASM := $(SOUND_XASM_KEY)
 $(NSFFILE): export NSF_XLNK := $(XLNK)
 
-$(NSFFILE): $(NSF_OBJS) $(SCRIPTFILE) Makefile $(SHARED_NES_LIB)/common.mk $(SHARED_NES_LIB)/sound.mk $(SHARED_NES_LIB)/nsf.mk $(NSF_HELPER) $(NSF_XOROBJ2)
-	$(NSF_PYTHON) $(NSF_HELPER) --link-script $(SCRIPTFILE) --output $@ --stamp $(NSF_STAMP_FILE) --objects $(NSF_OBJS)
+$(NSFFILE): $(NSF_OBJS) $(SCRIPTFILE) Makefile $(SHARED_NES_LIB)/common.mk $(SHARED_NES_LIB)/sound.mk $(SHARED_NES_LIB)/nsf.mk $(NSF_HELPER) $(NSF_XOROBJ2) $(NSF_CREDITS)
+	$(NSF_PYTHON) $(NSF_HELPER) --artist-mode $(_NSF_ARTIST_MODE) --link-script $(SCRIPTFILE) --output $@ --stamp $(NSF_STAMP_FILE) --objects $(NSF_OBJS)

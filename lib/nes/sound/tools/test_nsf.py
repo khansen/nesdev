@@ -112,7 +112,7 @@ def verify_nsf_binary(
         )
 
     title = spec["title"] if expected_title is None else expected_title
-    artist = spec.get("artist", "Kent Hansen") if expected_artist is None else expected_artist
+    artist = proj_reg.nsf_artist(spec) if expected_artist is None else expected_artist
     copyright_s = spec.get("copyright", "") if expected_copyright is None else expected_copyright
     ntsc_period = (
         spec.get("ntsc_period", build_nsf.NSF_NTSC_PERIOD_US)
@@ -336,6 +336,33 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             if verify_sound._snapshot_dir(bdir) != snap_before:
                 raise RuntimeError(f"make -n/-q modified files with {make_args}!")
         report["dry_run_and_query_nondestructive"] = "ok"
+
+        # Artist data lives outside the project. Changing only the registry
+        # must refresh just the NSF header, even in a mixed ROM/NSF build.
+        registry = os.path.join(sim_root_b, "lib", "nes", "sound", "tools", "projects.json")
+        with open(registry, encoding="utf-8") as f:
+            db = json.load(f)
+        if orig_nsf_bytes[46:78] != b"Koji Kondo / arr. Kent Hansen".ljust(32, b"\0"):
+            raise RuntimeError("missing Koji Kondo credit")
+        for name, expected in (("Test Band", "Test Band / arr. Kent Hansen"),
+                               ("Koji Kondo", "Koji Kondo / arr. Kent Hansen")):
+            db["projects"]["bob-omb-battlefield"]["credits"] = [name]
+            with open(registry, "w", encoding="utf-8") as f:
+                json.dump(db, f)
+            # Make 3.81 can only compare whole seconds.
+            older = os.stat(registry).st_mtime - 2
+            os.utime(nsf_b, (older, older))
+            _run(["make", "-o", "song.inc", spec_b["rom"], "nsf"], cwd=bdir, check=True)
+            changed = open(nsf_b, "rb").read()
+            if changed != orig_nsf_bytes[:46] + expected.encode().ljust(32, b"\0") + orig_nsf_bytes[78:]:
+                raise RuntimeError("registry-only edit did not isolate the NSF artist field")
+        _run(["make", "-o", "song.inc", "nsf", "NSF_ARTIST="], cwd=bdir, check=True)
+        if open(nsf_b, "rb").read()[46:78] != bytes(32):
+            raise RuntimeError("explicit blank artist override ignored")
+        _run(["make", "-o", "song.inc", "nsf"], cwd=bdir, check=True)
+        if open(nsf_b, "rb").read() != orig_nsf_bytes or os.stat(rom_b).st_mtime_ns != orig_rom_mtime:
+            raise RuntimeError("default credit recovery failed or updated ROM")
+        report["artist_credits"] = "ok"
 
         # NSF-only metadata override (spaces, commas, apostrophes + artist/copyright)
         # MUST update NSF and MUST NOT force a ROM rebuild!

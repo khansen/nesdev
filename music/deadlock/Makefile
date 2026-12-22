@@ -30,7 +30,6 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
 
 PROGRAM = Deadlock
 NSF_TITLE = Deadlock
-NSF_ARTIST = Elwood
 NSF_NTSC_PERIOD = 16666
 
 SCRIPTFILE = link.s

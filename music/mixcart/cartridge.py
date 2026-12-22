@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 import readback
-from font import DEFAULT_EDITION_DATE, chr_rom, screens
+from font import DEFAULT_EDITION_DATE, chr_rom, credit_data, screens
 from packing import CATALOG, PAGE, PRG_SIZE, SWITCHABLE
 from standalone import ROOT, xorobj2
 
@@ -72,17 +72,20 @@ def link(menu, gap, patterns, edition_date):
 def build(image, report, gap=0, edition_date=DEFAULT_EDITION_DATE):
     if len(report["selections"]) > 99:
         raise ValueError("display supports up to 99 entries")
-    tiles = chr_rom()
+    tiles = bytearray(chr_rom())
     for song in report["selections"]:
         if len(song["title"]) > 26:
             raise ValueError(f"{song['slug']}: Singles title exceeds 26 columns")
-        for char in song["title"]:
+        for char in song["title"] + "".join(song["credits"]):
             start = ord(char) * 16
             if not 32 <= ord(char) <= 126 or (char != " " and not any(tiles[start:start+16])):
                 raise ValueError(f"{song['slug']}: missing font glyph {char!r}")
+    credits = credit_data(report["selections"])
+    tiles[4096:4096+len(credits)] = credits
     used = report["banks"][63]["used"]
     prefix = image[FIXED:FIXED + report["banks"][62]["used"]]
     fixed, info = link(image[63*PAGE:63*PAGE+used], gap, prefix, edition_date)
+    info["credit_bytes"] = len(credits)
     return INES + image[:FIXED] + fixed + tiles, info
 
 

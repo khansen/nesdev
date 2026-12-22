@@ -46,3 +46,26 @@ def is_nsf_only(slug: str) -> bool:
 
 def has_rom(slug: str) -> bool:
     return bool(get_project(slug).get("rom"))
+
+
+def nsf_artist(spec: dict) -> str:
+    """Prefer original artists. Longer collaborations have an explicit short form."""
+    def printable(value):
+        return isinstance(value, str) and value.strip() and value.isascii() and value.isprintable()
+
+    names = spec["credits"]
+    if not isinstance(names, list) or not names or not all(map(printable, names)):
+        raise ValueError(f"{spec['title']}: expected printable ASCII artist credits")
+    original = spec.get("artist", ", ".join(names))
+    if not printable(original) or len(original) > 31:
+        raise ValueError(f"{spec['title']}: supply an NSF artist credit of 1-31 bytes")
+    for suffix in (" / arr. Kent Hansen", " / arr. K.Hansen"):
+        if len(original + suffix) <= 31:
+            return original + suffix
+    return original
+
+
+def default_nsf_artist(directory: str) -> str:
+    """Use the original default for unregistered projects in progress."""
+    spec = PROJECT_SPECS.get(os.path.basename(directory))
+    return nsf_artist(spec) if spec is not None else "Kent Hansen"

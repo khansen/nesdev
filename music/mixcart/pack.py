@@ -107,6 +107,7 @@ def size_report(report, info):
                      if name not in ("vectors.o", "player.o"))
     print(f"Bank 62 free before screens: {0x9000-engine_end}, after: "
           f"{0x1000-len(cartridge.screens())} bytes")
+    print(f"Credits: {info['credit_bytes']}/4096 bytes in the second CHR pattern table")
     # Ordinary allocations can also occupy zero page. Count actual placements.
     free = info["ram"]["free_blocks"]
     zp = 224 - sum(end - start for start, end in free if start < 256)
@@ -132,9 +133,11 @@ def duration_report(sources, songs, values):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify", action="store_true", help="read existing files without writing")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true", help="read existing files without writing")
     parser.add_argument("--size-report", action="store_true")
     parser.add_argument("--duration-report", action="store_true")
+    mode.add_argument("--credits", action="store_true", help="print the playlist credits without publishing")
     parser.add_argument("overrides", nargs="*", metavar="NAME=value")
     args = parser.parse_args()
     edition_date = os.environ.get("EDITION_DATE", cartridge.DEFAULT_EDITION_DATE)
@@ -158,6 +161,10 @@ def main():
     manifest = dict(result, auto_gap_frames=gap, edition_date=edition_date)
     report = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("ascii")
     expected, info = cartridge.build(image, result, gap, edition_date)
+    if args.credits:
+        for i, song in enumerate(songs, 1):
+            print(f"{i:2}  {song.title}  /  {', '.join(song.credits)}")
+        return
     rom = (OUT / cartridge.ROM).read_bytes() if args.verify else expected
     cartridge.verify(rom, expected, songs, result)
     if args.verify:

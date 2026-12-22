@@ -30,7 +30,6 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
 
 PROGRAM = InferiorityComplex
 NSF_TITLE = Inferiority Complex
-NSF_ARTIST = Elwood
 NSF_NTSC_PERIOD = 16666
 
 SCRIPTFILE = link.s

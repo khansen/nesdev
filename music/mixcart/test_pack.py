@@ -15,6 +15,7 @@ import unittest
 from unittest.mock import patch
 
 import cartridge
+import font
 import pack
 import packing
 import standalone
@@ -108,6 +109,47 @@ class Catalog(unittest.TestCase):
         self.assertNotIn("fixed_pattern_bytes", report["totals"])
         self.assertEqual(report["banks"][62]["used"], 0)
         self.assertFalse(any(r["kind"] == "pattern" for r in report["banks"][63]["ranges"]))
+
+    def test_credits(self):
+        # Include the three songs outside the full cartridge and exercise
+        # every credit at a different index from the default Album.
+        songs = [dict(slug=s.slug, credits=s.credits) for s in reversed(self.lookup.values())]
+        data = font.credit_data(songs)
+        self.assertLessEqual(len(data), 4096)
+        self.assertEqual(self.lookup["eight-bit-or-not"].credits, ("Michael Jackson", "Koji Kondo"))
+        self.assertEqual(self.lookup["double-dragon-ii-vs-f1"].credits, ("Kazunaka Yamane", "Hans Zimmer"))
+        self.assertEqual(self.lookup["welcome-to-paradise"].credits, ("Green Day", "Hirokazu Tanaka"))
+        self.assertEqual(projects.nsf_artist(projects.get_project("melting-pot-of-songs")),
+                         "Lady Gaga/Terashima/Muraoka")
+        pos = len(songs) * 2
+        for i, song in enumerate(songs):
+            self.assertEqual(int.from_bytes(data[2*i:2*i+2], "big"), 0x1000 + pos)
+            lines = []
+            while data[pos]:
+                y, x = divmod(data[pos], 32)
+                n = data[pos+1]
+                self.assertTrue(0 <= y <= 5 and 2 <= x and x + n <= 30)
+                self.assertEqual(x, (32-n)//2)
+                if not lines:
+                    self.assertEqual(y, 0, song["slug"])
+                    heading = "ORIGINAL ARTIST" if len(song["credits"]) == 1 else "ORIGINAL ARTISTS"
+                    self.assertEqual(data[pos+2:pos+2+n], heading.translate(font.CREDIT_LABEL).encode("ascii"))
+                lines.append(data[pos+2:pos+2+n].decode("ascii"))
+                pos += 2 + n
+            pos += 1
+            if len(song["credits"]) <= 5:
+                self.assertEqual(lines[1:], list(song["credits"]), song["slug"])
+            else:
+                self.assertEqual(", ".join(lines[1:]), ", ".join(song["credits"]), song["slug"])
+        self.assertEqual(pos, len(data))
+        self.assertEqual(projects.nsf_artist({"credits": ["X"*31]}), "X"*31)
+        with self.assertRaisesRegex(ValueError, "1-31"):
+            projects.nsf_artist({"title": "Test", "credits": ["X"*32]})
+        for invalid in ([], [""], ["X"*29], ["X"*28]*6, ["Å"]):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                font.credit_data([dict(slug="bad", credits=invalid)])
+        with self.assertRaisesRegex(ValueError, "second CHR"):
+            font.credit_data([dict(slug="large", credits=["X"*28]*4)] * 60)
 
     def test_title_tiles(self):
         tiles = cartridge.chr_rom()
@@ -285,7 +327,11 @@ class Sandbox(unittest.TestCase):
 class Builds(Sandbox):
     def test_reports(self):
         with self.sandbox(*PILOT.split()) as (_, make):
-            full = make(PILOT, "size-report", expect=("Bank 62 free", "Engine allocations"))
+            full = make(PILOT, "size-report", expect=("Bank 62 free", "Engine allocations", "Credits:"))
+            listing = make("help deadlock", "credits", "TITLE_help=Live",
+                           expect=(" 1  Live  /  The Beatles, Koji Kondo, Kinuyo Yamashita\n"
+                                   " 2  Deadlock  /  Elwood",))
+            self.assertEqual(listing, full)
             self.assertEqual(make(PILOT, "duration-report",
                                   expect=("Full passes 50543 ticks", "automatic 50113 ticks")), full)
             make("deadlock", "TICKS_deadlock=42", "duration-report",

@@ -61,6 +61,7 @@ and settings before the script saves a copy for recording.
   make -C music/mixcart MIXCART_SETTINGS="$edition/overrides.mk" SONGS="$songs" duration-report
   make -C music/mixcart MIXCART_SETTINGS="$edition/overrides.mk" SONGS="$songs" verify
   cp music/mixcart/build/Mixcart.nes "$edition/Mixcart-YouTube.nes"
+  make -s -C music/mixcart MIXCART_SETTINGS="$edition/overrides.mk" SONGS="$songs" credits > "$edition/Credits.txt"
 )
 ```
 
@@ -108,6 +109,24 @@ DMC plays at the authored level above zero. DMC mute or master zero immediately
 stops the reader and suppresses new hits while preserving speed commands.
 Already buffered bits can finish. Once both restrictions clear, playback
 waits for the next authored hit.
+
+## Artist credits
+
+The play screen credits the original artists or composers. The pause menu
+temporarily replaces their names. Resuming brings back the credits and
+continues the song from the same position.
+
+Edit the `credits` list in the [project registry](../../lib/nes/sound/tools/projects.json).
+Keep each name together, including spaces. The renderer centers each artist
+on a separate row for up to five artists. With six or more artists it groups
+whole names into at most five rows of 28 columns. A name or group that
+cannot fit fails the build.
+Long collaborations can use a short `artist` byline for the standalone
+[NSF](../../lib/nes/sound/README.md) while keeping every full name on screen.
+
+Run `make -s -C music/mixcart credits` to print the credits in playlist order.
+Use the same `SONGS` and `MIXCART_SETTINGS` as the recording. This target
+checks the selected inputs and leaves existing builds untouched.
 
 ## Build an edition
 
@@ -224,7 +243,7 @@ as Part I to distinguish it from Part II. Standalone titles stay unchanged.
   and 8 KiB CHR ROM.
 - `build/catalog.prg` holds 64 consecutive 8 KiB banks with zero-filled gaps.
 - `build/catalog.json` records the image digest, edition date, selected slugs in
-  menu order, effective metadata, automatic gap, source NSF hashes, bank usage
+  menu order, artist credits, automatic gap, source NSF hashes, bank usage
   and every allocated range.
   Offsets are relative to the start of a bank. Owners such as
   `wishmaster/part2/3` identify part 2, pattern ID 3. A shared range lists
@@ -234,7 +253,7 @@ as Part I to distinguish it from Part II. Standalone titles stay unchanged.
   cartridge too, and compares both fixed banks, the vectors and the CHR
   against a fresh link. It leaves all three outputs untouched.
 - `make size-report` builds the requested edition and prints the used and
-  free bytes in all 64 banks, the two separate gaps in bank 62 and the
+  free bytes in all 64 banks, both gaps in bank 62, CHR credit usage and the
   engine's RAM and zero-page allocations. The last two banks include
   linked code and graphics that are absent from the raw catalog.
 - `make duration-report` builds the edition and lists full and automatic
@@ -345,6 +364,7 @@ Internal part changes keep R6, the mixer, mutes, volume and remaining time.
 | `$0200–$02FF` | Reserved for sprites |
 | `$0400–$0425` | Menus, transport, shuffle state, screen scratch and channel snapshot |
 | `$0480–$04E2` | Up to 99 one-based song IDs in the shuffle bag |
+| `$0500–$05BF` | Credit heading and five centered artist rows for the current selection |
 | `$0600–$064F` | Five strips of 16 tiles for the meter renderer |
 
 [Screen code](screen.inc) dispatches init, frame and teardown through fixed
@@ -353,12 +373,18 @@ triple to `hooks` and its byte offset to `hook_offsets` for a new ID.
 Treat the four effective tonal levels, DMC activity and mute mask as
 read-only. Write only to the 80-byte meter buffer.
 Only the uploader selects PPU destinations (rows 8, 10, 12, 14 and 16).
-The pause overlay owns rows 19–27 at all times. Keep R6 stable during play.
+Keep rows 19–27 clear for the credits and pause menu. Keep R6 stable during play.
 Any future R7 borrower must restore the bank or invalidate the mapper cache.
 
 [Tile generation](font.py) uses the Game Boy compilation font as a mask,
 supplemented with punctuation and original NES artwork. It produces all
-three screen templates and the CHR image without a Game Boy checkout.
+three screen templates, a pause panel and the CHR image without a Game Boy
+checkout. The background uses the first pattern table. With no sprites, the
+other 4 KiB at PPU `$1000` hold one big-endian pointer per selection followed
+by runs of tile IDs. Each run starts with a panel offset and length. Offset
+zero ends the record. The player reads them only on song changes with
+rendering disabled and the DMC stopped. Pause and resume reuse the RAM
+copy and the fixed pause template at `$9C00` without switching banks.
 
 ## Emulator verification
 
@@ -415,8 +441,12 @@ the frame. The reported deltas are cartridge minus NSF in CPU cycles.
 Equal ordered writes do not imply identical PCM. The NMI timer runs from
 the first handler instruction to the final RTI marker. The video timer
 ends at `video_done`. The `$2007` count covers live VBlank uploads and
-excludes full-screen draws with rendering disabled. A missed or overlapping
-NMI, a stack depth of 64 bytes or a VBlank upload above 81 bytes fails the run.
+excludes full-screen draws with rendering disabled. The playback trace allows
+at most 81 tile writes per frame for meters and volume. The controls test
+also covers the separate 192-tile panel transfer on resume and 193 writes
+including the cursor while paused. Both paths must stay below 2,200 cycles
+for video. A missed or overlapping NMI or a stack depth of 64 bytes fails
+the playback run.
 
 The tests observe pattern fetches, mapper writes, controller edges and
 medley transitions. FCEUX builds with read hooks also

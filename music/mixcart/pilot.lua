@@ -81,6 +81,14 @@ memory.registerexec(s.music_frame,1,function()
     check(r6==bank and r(0xEE)==choice and r(0xF1)==bank, "wrong selection")
     active=true
     tick=tick+1
+    if tick==1 then
+        for a=0x2260,0x229F do
+            check(ppu.readbyte(a)==0,"expected two blank rows above credits")
+        end
+        for i=1,#credits do
+            check(ppu.readbyte(0x22A0+i-1)==credits:byte(i),"wrong credit tile "..i)
+        end
+    end
     writes={}
 end)
 memory.registerexec(s.start_part,1,function()

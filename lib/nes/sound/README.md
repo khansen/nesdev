@@ -180,10 +180,17 @@ make       # NSF-only project: builds Deadlock.nsf directly
   read RAM ranges, PRG bank geometry, and fixed DMC sample pads directly from
   each project's `link.s`, keeping graphics and demo objects out of the NSF
   (so `music/is-it-scary` builds `IsItScary.nsf` without `packchr` or `packnam`).
-- Stores `NSF_TITLE` in each project `Makefile` and defaults `NSF_ARTIST ?= Kent Hansen`
-  and `NSF_COPYRIGHT ?=` in `lib/nes/nsf.mk`. Override metadata on the command line
-  if needed (printable ASCII, at most 31 bytes per field):
-  `make nsf NSF_ARTIST="Custom Artist" NSF_COPYRIGHT="2026"`.
+- Stores `NSF_TITLE` in the project Makefile. The `credits` list in
+  [projects.json](tools/projects.json) supplies the original artists to
+  both Mixcart and the NSF. Each entry is a complete name. For a long
+  collaboration, set `artist` in the same record to a shorter NSF byline.
+  The builder appends ` / arr. Kent Hansen` or ` / arr. K.Hansen` when it fits.
+  Original names take priority. The builder rejects overlong fields.
+- The NSF uses up to 31 printable ASCII bytes per field followed by a NUL.
+  Unregistered projects default to Kent Hansen. Copyright defaults to empty.
+  An explicit `NSF_ARTIST` replaces the entire field for that build.
+  For example, run `make nsf NSF_ARTIST="Custom Artist" NSF_COPYRIGHT="2026"`.
+  A plain `make nsf` restores the registry defaults.
 - Two-part arrangements (`mega-jean-trooper` and `wishmaster`) expose one looping
   track that transitions seamlessly between parts 1 and 2 via `song-switch.inc`.
 

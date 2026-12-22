@@ -2,8 +2,8 @@
 """Build a standalone NTSC NSF v1 file from linked audio objects and a project link.s.
 
 Reuses xorobj2.parse_link_script so RAM ranges, PRG bank origin/size, and fixed
-DMC sample pads stay defined in one place (each project's link.s). Metadata is
-read strictly from environment variables (NSF_TITLE, NSF_ARTIST, NSF_COPYRIGHT)
+DMC sample pads stay defined in one place (each project's link.s). Metadata overrides
+come from environment variables (NSF_TITLE, NSF_ARTIST, NSF_COPYRIGHT)
 so titles with spaces, commas, apostrophes, or other printable ASCII characters
 are never interpolated into shell commands or assembly source.
 """
@@ -25,6 +25,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
+import projects
 import xorobj2
 
 NSF_HEADER_FMT = "<5sBBBHHH32s32s32sH8xH6x"
@@ -74,11 +75,12 @@ def format_nsf_stamp(
     xasm_cmd: str,
     xlnk_cmd: str,
     ntsc_period_raw: str = str(NSF_NTSC_PERIOD_US),
+    artist_mode: str = "override",
 ) -> str:
     return (
-        "v2|"
+        "v3|"
         f"{encode_stamp_field(title)}|"
-        f"{encode_stamp_field(artist)}|"
+        f"{artist_mode}|{encode_stamp_field(artist)}|"
         f"{encode_stamp_field(copyright_str)}|"
         f"{encode_stamp_field(ntsc_period_raw)}|"
         f"{encode_stamp_field(xasm_cmd)}|"
@@ -311,6 +313,7 @@ def build_nsf(
     stamp_path: Optional[str] = None,
     xasm_cmd: str = "",
     ntsc_period_raw: Optional[str] = None,
+    registry_stamp: Optional[str] = None,
 ) -> dict:
     if not objects:
         raise ValueError("No input object files specified")
@@ -332,8 +335,11 @@ def build_nsf(
     layout = extract_link_layout(link_abs, [os.path.basename(o) for o in objects])
     ntsc_period = validate_ntsc_period(ntsc_period_raw)
     stamp_period_raw = str(NSF_NTSC_PERIOD_US) if ntsc_period_raw is None else ntsc_period_raw
+    if registry_stamp == "":
+        raise ValueError("missing project registry checksum")
+    header_artist = projects.default_nsf_artist(out_dir) if registry_stamp is not None else artist
     header = pack_nsf_header(
-        layout["prg_origin"], title, artist, copyright_str, ntsc_period=ntsc_period
+        layout["prg_origin"], title, header_artist, copyright_str, ntsc_period=ntsc_period
     )
 
     resolved_objs: List[Tuple[str, str]] = []  # (basename, link_path_rel_to_out_dir)
@@ -441,11 +447,12 @@ def build_nsf(
 
             stamp_text = format_nsf_stamp(
                 title or "",
-                artist or "",
+                registry_stamp if registry_stamp is not None else (artist or ""),
                 copyright_str or "",
                 xasm_cmd,
                 xlnk_cmd,
                 ntsc_period_raw=stamp_period_raw,
+                artist_mode="registry" if registry_stamp is not None else "override",
             )
             staged_stamp_abs = os.path.join(stage_dir, "stamp.flags")
             with open(staged_stamp_abs, "w", encoding="utf-8") as f:
@@ -501,6 +508,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--output", required=True, help="Destination .nsf file path")
     ap.add_argument("--stamp", default=None, help="Optional Make flag/metadata stamp path")
     ap.add_argument("--xlnk", default=None, help="Linker command (defaults to NSF_XLNK or xlnk)")
+    ap.add_argument("--registry-stamp", help="Use the project artist and stamp the registry checksum")
     ap.add_argument("--objects", nargs="+", required=True, help="Ordered audio object files")
     args = ap.parse_args(argv)
 
@@ -523,6 +531,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             stamp_path=args.stamp,
             xasm_cmd=xasm_cmd,
             ntsc_period_raw=ntsc_period_raw,
+            registry_stamp=args.registry_stamp,
         )
     except Exception as exc:
         print(f"build_nsf: error: {exc}", file=sys.stderr)

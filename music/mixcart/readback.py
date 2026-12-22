@@ -132,7 +132,7 @@ class Reader:
             selections.append(dict(index=index, slug=song.slug, title=song.title, bank=bank,
                                    headers=pointers, end_orders=song.end_orders, ticks=ticks,
                                    visualizer=vis, dmc_table=kit, dmc_records=len(song.samples),
-                                   nsf_sha256=song.nsf_sha256))
+                                   nsf_sha256=song.nsf_sha256, credits=list(song.credits)))
         return selections
 
     def bank_report(self, bank):

@@ -30,7 +30,6 @@ OBJS = $(COMMON_OBJS) $(SOUND_OBJS) \
 
 PROGRAM = SatelliteOne
 NSF_TITLE = Satellite One
-NSF_ARTIST = Purple Motion
 NSF_NTSC_PERIOD = 16666
 
 SCRIPTFILE = link.s

@@ -8,6 +8,7 @@ channel    .equ $414
 vol_digit  .equ $415
 levels     .equ $420
 mute_mask  .equ $425
+credit_buf .equ $500
 meter_buf  .equ $600
 visual_id  .equ item+11
 
@@ -42,7 +43,7 @@ palette:
     beq @@list
     lda overlay
     beq +
-    jsr draw_pause
+    jsr draw_overlay
     jmp @@show
   + lda state
     cmp #PLAY
@@ -276,7 +277,9 @@ title_low:
     sta text
     lda title_ptr+1
     sta text+1
-    jmp put_text
+    jsr put_text
+    jsr load_credits
+    jmp draw_overlay
 .endp
 mode_offsets:
 .db 0,6,14
@@ -294,68 +297,94 @@ song_text:
   + rts
 .endp
 
-; Only this renderer owns the lower menu rows, even during playback.
-.proc draw_pause
+; Rendering is off and the DMC reader is stopped during activation. Use
+; the unused sprite half of CHR ROM for credits. Both address changes
+; require a dummy PPUDATA read to prime the PPU read buffer.
+.proc load_credits
+    lda #0
+    ldx #31
+  - sta credit_buf,x
+    sta credit_buf+32,x
+    sta credit_buf+64,x
+    sta credit_buf+96,x
+    sta credit_buf+128,x
+    sta credit_buf+160,x
+    dex
+    bpl -
+    lda #$10
+    sta $2006
+    lda selection
+    sec
+    sbc #1
+    asl
+    sta $2006
+    bit $2007
+    lda $2007
+    ldx $2007
+    sta $2006
+    stx $2006
+    bit $2007
+@@run:
+    ldx $2007                 ; offset in the six-row buffer, zero ends
+    beq @@done
+    ldy $2007
+  - lda $2007
+    sta credit_buf,x
+    inx
+    dey
+    bne -
+    beq @@run
+@@done:
+    rts
+.endp
+
+; Upload 16 tiles per iteration. Both sources are page-aligned, so
+; absolute indexed reads take four cycles throughout the six rows.
+.macro copy_panel base
+    ldy #0
+@@chunk:
+panel_column = 0
+.rept 16
+    lda base+panel_column,y
+    sta $2007
+panel_column = panel_column+1
+.endm
+    tya
+    clc
+    adc #16
+    tay
+    cpy #192
+    bne @@chunk
+.endm
+
+; Replace the entire panel in one VBlank on pause/resume.
+.proc draw_overlay
     lda #0
     sta overlay
-    tax
-    tay
-@@line:
+    lda #$22
+    sta $2006
+    lda #$A0                  ; rows 21..26, below two blank rows
+    sta $2006
+    lda state
+    cmp #PAUSE
+    beq @@pause
+    copy_panel credit_buf
+    rts
+@@pause:
+    copy_panel $9C00
+    ldx pause_cursor
     lda pause_hi,x
     sta $2006
     lda pause_lo,x
     sta $2006
-    lda #0
-    cpx pause_cursor
-    bne +
-    ldy state
-    cpy #PAUSE
-    bne +
     lda #1
-  + sta $2007
-    ldy pause_index,x
-    lda state
-    cmp #PAUSE
-    beq @@print
-    ldy #55
-@@print:
-.rept 11
-    lda pause_text,y
     sta $2007
-    iny
-.endm
-    inx
-    cpx #5
-    bne @@line
-    lda #$23
-    sta $2006
-    lda #$4A
-    sta $2006
-    ldy #0
-    lda state
-    cmp #PAUSE
-    bne +
-    ldy #11
-  +
-.rept 11
-    lda hint,y
-    sta $2007
-    iny
-.endm
     rts
 .endp
-; Column 10, rows 20 through 24 share the white/yellow palette.
-; Row 19 separates the menu from the master volume indicator.
 pause_hi:
-.db $22,$22,$22,$22,$23
+.db $22,$22,$22,$23,$23
 pause_lo:
-.db $8A,$AA,$CA,$EA,$0A
-pause_index:
-.db 0,11,22,33,44
-pause_text:
-.db " RESUME    "," RESTART   "," PREV SONG "," NEXT SONG "," QUIT      ","           "
-hint:
-.db "START PAUSE","           "
+.db $AA,$CA,$EA,$0A,$2A
 
 ; Supply a read-only snapshot to the selected visualizer. All currently
 ; unassigned visualizer IDs fall back to the generic five-strip renderer.

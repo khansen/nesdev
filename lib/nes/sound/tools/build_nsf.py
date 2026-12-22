@@ -335,11 +335,7 @@ def build_nsf(
     layout = extract_link_layout(link_abs, [os.path.basename(o) for o in objects])
     ntsc_period = validate_ntsc_period(ntsc_period_raw)
     stamp_period_raw = str(NSF_NTSC_PERIOD_US) if ntsc_period_raw is None else ntsc_period_raw
-    header_artist = artist
-    if artist_mode == "registry":
-        # Unregistered work in progress can still use the original default.
-        spec = projects.PROJECT_SPECS.get(os.path.basename(out_dir))
-        header_artist = projects.nsf_artist(spec) if spec is not None else "Kent Hansen"
+    header_artist = projects.default_nsf_artist(out_dir) if artist_mode == "registry" else artist
     header = pack_nsf_header(
         layout["prg_origin"], title, header_artist, copyright_str, ntsc_period=ntsc_period
     )
@@ -449,7 +445,7 @@ def build_nsf(
 
             stamp_text = format_nsf_stamp(
                 title or "",
-                artist or "",
+                header_artist or "",
                 copyright_str or "",
                 xasm_cmd,
                 xlnk_cmd,

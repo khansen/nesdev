@@ -37,7 +37,8 @@ endif
 NSF_DRIVER_SRC := $(SHARED_SOUND_DIR)/nsf.asm
 NSF_DRIVER_OBJ := nsf.o
 NSF_HELPER := $(SHARED_SOUND_DIR)/tools/build_nsf.py
-NSF_CREDITS := $(SHARED_SOUND_DIR)/tools/projects.py $(SHARED_SOUND_DIR)/tools/projects.json
+NSF_PROJECTS := $(SHARED_SOUND_DIR)/tools/projects.py
+NSF_CREDITS := $(NSF_PROJECTS) $(SHARED_SOUND_DIR)/tools/projects.json
 NSF_XOROBJ2 := $(SHARED_SOUND_DIR)/tools/xorobj2.py
 
 NSF_SONG_OBJS := song.o $(filter song2.o,$(OBJS))
@@ -57,7 +58,6 @@ _NSF_COMMA := ,
 _NSF_LPAREN := (
 _NSF_RPAREN := )
 _NSF_ENC = $(subst $(_NSF_RPAREN),%29,$(subst $(_NSF_LPAREN),%28,$(subst $(_NSF_COMMA),%2C,$(subst |,%7C,$(subst %,%25,$(1))))))
-NSF_STAMP_KEY := v3|$(call _NSF_ENC,$(NSF_TITLE))|$(_NSF_ARTIST_MODE)|$(call _NSF_ENC,$(NSF_ARTIST))|$(call _NSF_ENC,$(NSF_COPYRIGHT))|$(call _NSF_ENC,$(NSF_NTSC_PERIOD))|$(call _NSF_ENC,$(SOUND_XASM_KEY))|$(call _NSF_ENC,$(XLNK))|end
 
 # Per-target flag/metadata checks: read-only at parse time and isolated from
 # $(BINFILE) so NSF-only option changes never force a ROM rebuild.
@@ -74,6 +74,15 @@ endif
 endef
 $(foreach obj,$(filter-out $(NSF_DRIVER_OBJ),$(NSF_OBJS)),$(eval $(call _NSF_CHECK_OBJ_FLAGS,$(obj))))
 
+# Make 3.81 can miss a registry edit in the same second as the last link.
+# Compare the actual byline written by build_nsf.py, even when mtimes tie.
+_NSF_STAMP_ARTIST := $(NSF_ARTIST)
+ifeq ($(_NSF_ARTIST_MODE),registry)
+ifneq ($(wildcard $(NSF_STAMP_FILE)),)
+_NSF_STAMP_ARTIST := $(shell $(NSF_PYTHON) $(NSF_PROJECTS))
+endif
+endif
+NSF_STAMP_KEY := v3|$(call _NSF_ENC,$(NSF_TITLE))|$(_NSF_ARTIST_MODE)|$(call _NSF_ENC,$(_NSF_STAMP_ARTIST))|$(call _NSF_ENC,$(NSF_COPYRIGHT))|$(call _NSF_ENC,$(NSF_NTSC_PERIOD))|$(call _NSF_ENC,$(SOUND_XASM_KEY))|$(call _NSF_ENC,$(XLNK))|end
 ifneq ($(shell cat $(NSF_STAMP_FILE) 2>/dev/null),$(NSF_STAMP_KEY))
 $(NSFFILE): .sound_flags_force
 endif

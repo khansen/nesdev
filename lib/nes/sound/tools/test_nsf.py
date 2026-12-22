@@ -344,14 +344,19 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
             db = json.load(f)
         if orig_nsf_bytes[46:78] != b"Koji Kondo / arr. Kent Hansen".ljust(32, b"\0"):
             raise RuntimeError("missing Koji Kondo credit")
+        query = ["make", "-q", "-o", "song.inc", spec_b["nsf"]]
         for name, expected in (("Test Band", "Test Band / arr. Kent Hansen"),
                                ("Koji Kondo", "Koji Kondo / arr. Kent Hansen")):
+            _run(query, cwd=bdir, check=True)
             db["projects"]["bob-omb-battlefield"]["credits"] = [name]
             with open(registry, "w", encoding="utf-8") as f:
                 json.dump(db, f)
-            # Make 3.81 can only compare whole seconds.
-            older = os.stat(registry).st_mtime - 2
-            os.utime(nsf_b, (older, older))
+            # Reproduce Make 3.81's same-second timestamp tie on every platform.
+            # Keep the NSF newer than its objects so only the byline can invalidate it.
+            stamp = os.stat(nsf_b).st_mtime_ns
+            os.utime(registry, ns=(stamp, stamp))
+            if _run(query, cwd=bdir).returncode != 1:
+                raise RuntimeError("same-timestamp artist edit did not invalidate the NSF")
             _run(["make", "-o", "song.inc", spec_b["rom"], "nsf"], cwd=bdir, check=True)
             changed = open(nsf_b, "rb").read()
             if changed != orig_nsf_bytes[:46] + expected.encode().ljust(32, b"\0") + orig_nsf_bytes[78:]:

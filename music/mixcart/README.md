@@ -1,6 +1,6 @@
 # Mixcart
 
-Mixcart puts 62 songs on one NTSC NES cartridge. With the
+Mixcart builds an NTSC NES cartridge from a playlist. With the
 [build tools](#build-an-edition) installed, run `make -C music/mixcart`
 from the repository root and open `music/mixcart/build/Mixcart.nes` in
 an emulator that supports MMC3 (mapper 4).
@@ -141,17 +141,11 @@ make -C music/mixcart verify
 make -C music/mixcart test
 ```
 
-Edit [songs.mk](songs.mk) to choose the default album order. The default list
-includes 62 projects sorted by slug. Custom editions can also include
-[I Like It Mega Man Style](../i-like-it-mega-man-style/),
-[My Baby Just Cares for Wii](../my-baby-just-cares-for-wii/) and
-[Open Plains](../open-plains/).
-Adding a standalone project to the [registry](../../lib/nes/sound/tools/projects.json)
-makes it eligible without changing that list. Each slug selects one entire
-arrangement, including both parts of a medley.
-
-Use a [custom playlist](#create-a-custom-playlist) for a temporary edition.
-No clean step is necessary. The PRG size stays fixed even for one song.
+Edit [songs.mk](songs.mk) to change the default playlist.
+A [custom playlist](#create-a-custom-playlist) can use any song in the
+[project registry](../../lib/nes/sound/tools/projects.json), including
+songs outside the default selection. No clean step is necessary.
+The PRG size stays fixed even for one song.
 
 ### Title screen date
 
@@ -216,15 +210,9 @@ the margin. A `TICKS_<slug>` override gives the exact number of active ticks
 for the whole arrangement. It replaces the default, including its margin.
 For example, `TICKS_deadlock=9728` plays Deadlock to the measured loop.
 
-The [manifest](songs.mk) advances 37 songs earlier to shorten long quiet
-endings. The target is 30 quiet ticks (about half a second) after the
-fade. Two songs keep their original advance points despite longer audible
-fades after rebalancing. Eh, Eh has 14 quiet ticks and Libertango has 26.
-The other 25 songs use the default margin, including songs that are
-still playing when the song changes. Singles and standalone loops
-ignore these overrides. The full selection has 760,800 first-pass ticks
-and 749,900 active ticks in Album or Shuffle. Menus, pauses and switches
-do not consume playback ticks.
+The [manifest](songs.mk) shortens long quiet endings, aiming for about
+half a second of silence after the fade. Singles and standalone loops
+ignore these overrides. Menus, pauses and switches consume no playback ticks.
 
 After editing a song, check its full pass and margin with `make duration-report`.
 The cutoffs are absolute. If a fade or loop point moves, check the ending
@@ -232,10 +220,9 @@ again before updating `songs.mk` and the expected trim in `test_pack.py`.
 For WAV measurements, set all five FCEUX channel gains to 256. At 255,
 integer scaling can silence the quietest pulse and noise notes.
 
-The Singles cursor and its adjacent space use two of the 28 safe columns. Eight display
-names in `songs.mk` are shortened to fit. The cartridge displays capitals.
-The menu labels the restored [Melting Pot of Songs](../melting-pot-of-songs/)
-as Part I to distinguish it from Part II. Standalone titles stay unchanged.
+Singles reserves two columns for the cursor and spacing. Use `TITLE_<slug>`
+to fit a title in the remaining 26 columns without changing the standalone title.
+The cartridge displays titles in uppercase.
 
 ## Outputs and verification
 
@@ -320,19 +307,16 @@ one only if every byte through the shorter sample’s final byte matches.
 Each record keeps its own rate, initial DAC value and length. The size
 report counts each stored sample once, at its longest programmed length.
 
-The 62-song build places 1,080 pattern bytes in bank 62. The edition
-without Double Dragon II vs F1 uses both fixed banks and keeps its
-original sample layout.
-`fixed_pattern_bytes` in the report counts this portion of `pattern_bytes`
-when used. The report's `free` total covers pages 0–61. Use `make size-report`
-for the remaining space in the linked cartridge.
+Run `make size-report` to check the remaining space. The report's `free`
+total covers pages 0–61. `fixed_pattern_bytes` counts the portion of
+`pattern_bytes` stored in the fixed banks.
 
 [Readback](readback.py) uses the emitted bank numbers and CPU addresses to
 fetch complete DMC ranges and reconstruct every standalone song object.
 It reverses the relocations and checks every byte, including the last
 byte of each shorter fetch. Only identical streams and sample prefixes
-at the same start may share storage. Unowned nonzero bytes fail verification. The same checks cover the two arrangements whose instruments
-follow the order data.
+at the same start may share storage. Unowned nonzero bytes fail verification.
+The same checks cover arrangements with instruments after the order data.
 
 
 ## Reset and transport
@@ -406,13 +390,13 @@ check of an existing build.
 `make verify-diff` rebuilds the selected edition and compares every selection
 in Singles against its freshly linked standalone NSF. Each starts at full
 volume and runs for its full standalone pass plus 120 ticks, regardless of
-duration overrides. Both medleys must change parts and return to part 1.
+duration overrides. Medleys must change parts and return to part 1.
 A separate run starts Album from the menu and waits for each actual countdown
 to expire, checking the first active tick after each change and the wrap
 back to the first song.
 
-`make test-editions` uses disposable builds. It covers single entries, the
-seven NSF-only projects, all fourteen sample-free projects, 12 and 13 entries
+`make test-editions` uses disposable builds. It covers single entries,
+NSF-only and sample-free playlists, 12 and 13 entries
 (one row on the last page), reordering, shared samples and an omitted song
 with broken inputs. Short countdown overrides exercise rapid changes with
 0, 1, 30 and 255 extra frames between songs. The static `make test` suite
@@ -420,7 +404,7 @@ also compares clean and incremental builds and flips
 the last byte of every distinct stored sample copy.
 
 The controller tests boot both mapper modes, exercise the on-screen list,
-two shuffle bags, pause with a pending duty change, both medleys and a
+two shuffle bags, pause with a pending duty change, medley handoffs and a
 forced controller disagreement under looping fast DMC. They run in
 one-song editions too. Candy Shop provides the active-sample tests for
 DMC mute and master zero, separately and together.
@@ -466,15 +450,14 @@ on both systems and a short playback check on Ubuntu. A manual workflow
 run also executes `verify-diff` and `test-editions` on Ubuntu. The standalone
 registry and reference traces are independent of the chosen edition.
 
-Before release, run `./build-all.sh`, `./build-all.sh nsf` and
-`./build-all.sh clean-build` in `music/` on disposable baseline and candidate
-exports. Check the logs for failed builds and ensure only the 65 standalone
-directories were visited. Compare the 58 ROMs, 65 NSFs and 67 generated
-includes before cleanup, and run the standalone playback checks against
-the approved references.
+Before release, run `./build-all.sh` and `./build-all.sh nsf` in `music/` on
+disposable baseline and candidate exports. Check that every standalone
+project built successfully and the script skipped Mixcart. Compare ROMs,
+NSFs and generated song includes, then check playback against the approved
+references before running `./build-all.sh clean-build`.
 
 Record a separate listening pass for starts, pause and resume, skips, DMC
-levels, loop points, both medley transitions and automatic changes. On a
+levels, loop points, medley transitions and automatic changes. On a
 physical NTSC NES with an MMC3 cartridge or compatible flashcart, exercise
 cold boot, reset, bank changes, all three modes and controller input during
 fast DMC playback. Record the ROM hash, equipment and any untested cases.

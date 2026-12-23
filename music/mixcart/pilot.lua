@@ -68,6 +68,19 @@ memory.registerexec(s.nmi,1,function()
     end
     last=frame
 end)
+-- PPUMASK is write-only. A DMC fetch can corrupt a PPUDATA read even
+-- when the emulator happens to return the correct credit tiles.
+local rendering, loading_credits
+memory.registerwrite(0x2001,1,function(addr,size,v)
+    rendering = v % 32 >= 8
+    check(not (loading_credits and rendering), "rendering during credit load")
+end)
+memory.registerexec(s.load_credits,1,function()
+    check(rendering == false, "rendering during credit load")
+    check(r(0x4015) % 32 < 16, "DMC active during credit load")
+    loading_credits = true
+end)
+memory.registerexec(s.draw_overlay,1,function() loading_credits = false end)
 memory.registerwrite(0x2007,1,function()
     if uploading then writes_this_blank=writes_this_blank+1 end
 end)
@@ -132,6 +145,9 @@ memory.registerexec(s.play_dmc_sample,1,function()
     if not done then note=reg("a") end
 end)
 memory.registerwrite(0x4000,0x16,function(addr,size,v)
+    if addr==0x4015 and loading_credits then
+        check(v % 32 < 16, "DMC start during credit load")
+    end
     if done or not active or addr==0x4014 then return end
     trace_write()
     if addr==0x4012 then address_latch=0xC000+64*v end

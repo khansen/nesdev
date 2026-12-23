@@ -52,7 +52,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual((totals["selections"], totals["parts"], totals["ticks"]),
                          (62, 64, 760800))
         self.assertEqual((totals["patterns"], totals["unique_patterns"], totals["fixups"]),
-                         (5219, 4963, 6186))
+                         (5219, 4964, 6186))
         self.assertEqual((totals["dmc_records"], totals["unique_samples"]), (699, 70))
         self.assertEqual(totals["resident_bytes"] + totals["pattern_bytes"] + totals["free"],
                          62 * PAGE + totals["fixed_pattern_bytes"])

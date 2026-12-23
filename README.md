@@ -6,7 +6,10 @@
 - Install `xm2nes`: https://github.com/khansen/xm2nes
 - For Is It Scary ROM builds, install [packchr](https://github.com/khansen/packchr) and [packnam](https://github.com/khansen/packnam)
 - For NSF builds (`make nsf`), install Python 3
-- In a project folder (e.g., `music/welcome-to-paradise/`), run `make` for the NES ROM (`$(PROGRAM).nes`) or `make nsf` for a standalone looping NTSC NSF v1 file (`$(PROGRAM).nsf`). For the seven NSF-only projects (`deadlock`, `double-dragon-ii-vs-f1`, `i-like-it-mega-man-style`, `inferiority-complex`, `satellite-one`, `save-your-tears`, `super-mario-land-ending`), both `make` and `make nsf` build `$(PROGRAM).nsf`.
+
+In a standalone [music project](music/), run `make` to build the NES ROM
+or `make nsf` to build the NSF. For NSF-only projects, both commands
+build the NSF.
 
 ## Tear Rescue
 
@@ -28,13 +31,9 @@ or `make -C music/mixcart size-report` to check bank usage.
 
 ## Continuous integration
 
-[CI](.github/workflows/ci.yml) builds pinned [development tools](scripts/ci/build-tools.sh),
-regenerates all 67 song includes across the 65 music projects, builds all 58 ROMs and 65 NSFs, packs and verifies the MMC3 catalog,
-and checks NSF headers, metadata and build hygiene on Ubuntu and macOS. Ubuntu also runs the
-[sound engine and playback checks](lib/nes/sound/README.md#ci-playback-reference)
-for both ROMs and NSFs (including the seven standalone NSF-only pieces) under FCEUX.
-Manually starting the workflow also runs the [full compilation checks](music/mixcart/README.md#emulator-verification)
-on Ubuntu, including a complete Album playthrough and alternate editions.
+The [CI workflow](.github/workflows/ci.yml) checks builds and
+[playback](lib/nes/sound/README.md#ci-playback-reference). Run it manually
+for the [full Mixcart checks](music/mixcart/README.md#emulator-verification).
 
 ## Video recordings
 

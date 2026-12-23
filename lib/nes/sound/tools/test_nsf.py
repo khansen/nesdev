@@ -30,6 +30,14 @@ import xorobj2
 
 EXPECTED_PROJECTS: Dict[str, dict] = proj_reg.PROJECT_SPECS
 
+# Independent checks for the bylines previously set in project Makefiles.
+NSF_BYLINES = {
+    "deadlock": "Elwood / arr. Kent Hansen",
+    "inferiority-complex": "Elwood / arr. Kent Hansen",
+    "satellite-one": "Purple Motion / arr. K.Hansen",
+    "super-mario-land-ending": "Hip Tanaka / arr. Kent Hansen",
+}
+
 # Linked gaps before each pad in link.s. The last pad is always the vectors.
 EXPECTED_ROM_GAPS = {
     "dire-dire-docks": [61, 67],
@@ -285,7 +293,8 @@ def run_build_and_header_tests(root: str, projects: List[str]) -> dict:
                 raise RuntimeError(f"{proj}: plain `make -q` reported stale after fresh NSF-only build")
             if _run(["make", "-q", "-o", "song.inc", spec["nsf"]], cwd=pdir).returncode != 0:
                 raise RuntimeError(f"{proj}: `make -q {spec['nsf']}` reported stale after fresh NSF-only build")
-            info = verify_nsf_binary(proj, nsf_path, rom_dir=pdir)
+            info = verify_nsf_binary(proj, nsf_path, rom_dir=pdir,
+                                     expected_artist=NSF_BYLINES.get(proj))
             _run(["make", "clean-build"], cwd=pdir, check=True)
             _run(["make", "-j4", "-o", "song.inc", "nsf"], cwd=pdir, check=True)
             rebuilt_sha = verify_sound.sha256_file(nsf_path)

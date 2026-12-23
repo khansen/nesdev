@@ -1,4 +1,4 @@
-; Generated from song.xm by xm2nes 6.0.1
+; Generated from song.xm by xm2nes 6.0.2
 song_chn0_ptn0:
 .db $40,$FF,$D6,$E3,$0A,$F3,$D2,$F3,$D1,$F3,$D0,$F3,$D2,$B2,$E2,$0A
 .db $3D,$D1,$E3,$0A,$25,$D1,$F3,$D0,$F3,$07,$D0,$F3,$D0,$F3,$E0,$F3

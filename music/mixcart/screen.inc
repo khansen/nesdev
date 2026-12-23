@@ -300,6 +300,8 @@ song_text:
 ; Rendering is off and the DMC reader is stopped during activation. Use
 ; the unused sprite half of CHR ROM for credits. Both address changes
 ; require a dummy PPUDATA read to prime the PPU read buffer.
+.public load_credits
+.public draw_overlay
 .proc load_credits
     lda #0
     ldx #31

@@ -32,43 +32,93 @@ last tick.
 
 ## NES and Game Boy playback differences
 
-Keep the accepted NES phrasing for these songs. The comparison below
-records the behavior of the [shared Game Boy player at `7776494`](https://github.com/khansen/gbdev/blob/77764947018835439d2d188ae957f272e302e42d/lib/gb/sound-engine.s#L525-L583).
-Matching its new-note rule would change nine NES songs. The reset
-alternatives above remain available for future listening tests.
+When porting an XM, preserve the rhythm, note cuts and volume changes of
+the source arrangement. Keep each platform's existing arpeggio phrasing
+and vibrato behavior unless the change has been auditioned. Check each
+build against its own playback reference.
 
-The two shared players agree on [volume envelope timing](envelope.md#game-boy-compatibility),
-including the first step on a new point and release during a hold.
+### Reproduce the comparison
+
+Run [the pulse test](tools/test_player_compat.py) from the nesdev root.
+It needs the [NES test tools](README.md#prerequisites), xm2nes 6.0.2,
+xm2gb 5.0.1, RGBDS, PyBoy (tested with 2.9.1) and a [gbdev checkout](https://github.com/khansen/gbdev/tree/869a3e1235b97a4c8674b103f2f39fb51f62d644).
+
+```sh
+python3 lib/nes/sound/tools/test_player_compat.py --gbdev ~/dev/gbdev
+```
+
+The test runs the same XM through FCEUX and PyBoy. It compares timer
+values and channel levels in the players, including the GB volume shadows.
+These checks cannot establish identical audio.
+
+### Pitch
+
+Match the key by ear or frequency before comparing arpeggios. Both
+converters emit `$24` for note 36 without transposition. On pulse channels
+that gives about 439 Hz on NTSC NES and 524 Hz on GB. The GB table starts
+three semitones higher. When porting a pulse from NES to GB, subtract
+three semitones if the instrument mapping has no other pitch correction.
+Check the playable range after transposing.
+
+### Speed and row timing
+
+For matching tempos, enable `SONG_EXTRA_TICK` on NES and define
+`NO_SONG_SPEED_ADJUSTMENT` on GB. With these settings the test starts
+at six ticks per row and plays `F0F`, `F10` and `F05` at 16, 17 and 6 ticks.
+
+| XM input | xm2nes | xm2gb |
+| --- | --- | --- |
+| Initial speed 5 | 5 | 6 |
+| `F0F` | `CF` | `CF` |
+| `F10` | `F2 10` | `F2 11` |
+| `F05` | `C5` | `C5` |
+
+The NES [header flag](README.md#runtime-timing) adds one tick to all
+three speed forms. The GB player adds one to compact speeds and uses
+extended speeds as written. Its flag affects only the initial speed.
+
+For five initial ticks, clear the NES flag and omit the GB define.
+The same three commands then play at 15, 16 and 5 ticks on NES, but
+16, 17 and 6 on GB. Check in-song speed changes even if the intros match.
+Recreate NES groove explicitly on GB. For example, Live and Learn uses
+`5, 5, 5, 6` ticks on NES.
+
+GB [SetSpeed](https://github.com/khansen/gbdev/blob/869a3e1235b97a4c8674b103f2f39fb51f62d644/lib/gb/sound-engine.s#L1494-L1504)
+overwrites the `$FF` speed that disables a track. With only the first
+pulse in this test, the other three tracks would read outside the order
+list after a speed change. Supply valid order data on all four GB tracks
+when changing speed. A zero-volume command keeps the test wave track silent.
 
 ### Effect state
 
-| Event | NES (7b-1) | Game Boy |
+| Event | NES | Game Boy |
 | --- | --- | --- |
-| New note with arpeggio, same instrument | Continue the cycle. | Restart on the root. |
-| Repeat `$E5` on a held note | Continue the cycle. | Continue the cycle. |
-| Select an instrument without a new note | Clear the arpeggio position. | Keep the shared position. |
-| Return from vibrato to arpeggio on a held note | Resume the saved arpeggio position. | Inherit the vibrato position, which can exceed 5. |
-| Instrument vibrato delay | Read the delay at offset 2 on new notes and vibrato commands. | Skip offset 2 and begin vibrato immediately. |
-| Held note cut after a slide | Start the cut counter at zero. | Inherit the slide control byte, which can trigger an early cut. |
+| New note, same instrument | Continue arpeggio | Restart on the root |
+| Repeated arpeggio on a held note | Continue | Continue |
+| Instrument selection without a note | Clear arpeggio phase | Keep shared phase |
+| Held vibrato to arpeggio | Resume saved arpeggio phase | Inherit vibrato phase |
+| Vibrato delay on a new note or held command | Wait the instrument delay | Start immediately |
+| Held `EC4` after portamento | Clear pulse timer on tick 4 | Clear track volume on tick 4 |
 
-GB is closest to 7b-2 for new notes and repeated arpeggios. However,
-GB shares [one byte](https://github.com/khansen/gbdev/blob/77764947018835439d2d188ae957f272e302e42d/lib/gb/sound-engine.inc#L14-L20)
-between vibrato, arpeggio, portamento control and cuts. None of the NES
-trials reproduces all those interactions. In a separate test, a slide
-left `$80` in that byte. A held `$E8 $04 $F3` then cut the note on tick 0
-on GB and on tick 4 on NES.
+Both players now count a cut from the command itself, including on a held
+note. The [GB player](https://github.com/khansen/gbdev/blob/869a3e1235b97a4c8674b103f2f39fb51f62d644/lib/gb/sound-engine.s#L553-L564)
+resets the counter even when portamento left a direction bit set.
+Both engines also agree on [volume envelope timing](envelope.md#game-boy-compatibility).
+
+A cut need not last until the next note. After `EC2` on the second pulse,
+held vibrato or arpeggio restores the NES timer while GB stays muted.
+A volume command can restore the GB level while the NES timer stays zero.
+On NES noise, a zero timer selects the fastest rate and leaves the level
+unchanged. GB clears the level. Use explicit zero volume for a sustained
+mute and restore it on the next attack.
 
 ### A common test pattern
 
-Play the first five rows of the
-[`VIBRATO_AND_ARP_HARNESS_ASM` test](tools/test_effects.py) on a single
-pulse channel with zero vibrato delay. To get five ticks per row on
-both players, replace the first `$C5` with `$F2 $05`, set
-`NO_SPEED_ADJUSTMENT` on NES and set `NO_SONG_SPEED_ADJUSTMENT` on GB.
-The table shows decimal positions measured in FCEUX and PyBoy
-**before** the first effect tick of each row.
+The first five rows use a pulse with zero vibrato delay. At five ticks per
+row, the table shows the arpeggio position before the first effect tick.
+The two alternate NES policies are historical trials.
 
-| Row | Pattern bytes after speed | Event | NES 7b-1 | NES 7b-2 | NES 7b-3 | GB |
+| Row | Pattern bytes | Event | NES 7b-1 | NES 7b-2 | NES 7b-3 | GB |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | 0 | `B0 E5 37 24` | New instrument and note | 0 | 0 | 0 | 0 |
 | 1 | `E4 73 F3` | Held vibrato, speed 7 | 5 | 5 | 5 | 5 |
@@ -76,47 +126,29 @@ The table shows decimal positions measured in FCEUX and PyBoy
 | 3 | `E5 49 F3` | Repeat on held note | 4 | 5 | 0 | 4 |
 | 4 | `E5 38 24` | New note, same instrument | 3 | 0 | 0 | 0 |
 
-GB vibrato advances its shared byte from 5 to 40 in five ticks.
-[The GB arpeggio routine](https://github.com/khansen/gbdev/blob/77764947018835439d2d188ae957f272e302e42d/lib/gb/sound-engine.s#L1694-L1747)
-uses that value to select the upper note once, then wraps to zero.
-On NES the table shows the arpeggio position throughout. Vibrato has
-its own phase.
+On GB the shared phase advances from 5 to 40 during vibrato. Row 2 plays
+the upper note once before wrapping. Row 4 starts three semitones above
+the NES root and on the GB root, so both sound near 524 Hz. At six ticks per row, row 2 starts
+on the root on NES and eight semitones above it on GB.
 
-### Speed and row timing
-
-The same XM speed can play at different tempos. Check the converter and
-the active part's timing settings when comparing a port. The NES player
-reads the extra tick from [header byte 6](README.md#runtime-timing).
-Defining `NO_SPEED_ADJUSTMENT` clears bit 0 for standalone parts.
-
-| Input to the player | NES | Game Boy |
-| --- | --- | --- |
-| Initial speed `n` in the song descriptor | `n` with `NO_SPEED_ADJUSTMENT`, otherwise `n + 1` | `n` with `NO_SONG_SPEED_ADJUSTMENT`, otherwise `n - 1` |
-| Compact pattern speed `$Cx` | `x` with the flag, otherwise `x + 1` | Always `x + 1` |
-| Extended pattern speed `$F2 n` | `n` with the flag, otherwise `n + 1` | Always `n` |
-
-[`xm2nes`](https://github.com/khansen/xm2nes/blob/1af4812c1ee745f71d032a7a1e9a38f1e9be4980/xm2nes.c#L487-L495)
-writes literal speeds. [`xm2gb`](https://github.com/khansen/xm2nes/blob/816269d3758fc72cd2bacb32d6341e98ca1bd191/xm2gb.c#L359-L366)
-writes the compact value unchanged and adds one to extended and initial
-speeds. For example, XM speed 5 produces `$C5` in a compact command on
-both platforms. That gives six ticks on GB and either five or six on NES.
-
-53 NES projects add the extra tick. Live and Learn, Mega Jean Trooper,
-Welcome to Paradise and Wishmaster use literal speeds. Live and Learn
-also stretches every fourth row by one tick with `SOUND_TICK_BIAS`.
+Vibrato direction also differs. For `473` on the new note in row 9,
+the first pitch change goes down about 20 cents on NES and up about
+21 cents on GB. Both timers increase by three. Check the resulting pitch
+and slide rate when porting, even if the effect counters agree.
 
 ### Commands and channel support
 
-Both players use `$B0`–`$BF` for compact instruments, `$D0`–`$DF` for
-volume and `$F0`–`$F3` for extended instrument, release, speed and end
-of row. The same byte can have a different meaning in an order list.
+Both players support compact instruments and volume, release, speed,
+slides, portamento, vibrato, arpeggio and note cuts. Check the destination
+player before copying any other command. A converter can emit an effect
+that a player ignores.
 
-| Context | NES | Game Boy |
-| --- | --- | --- |
-| Pattern commands `$F4`–`$F7` | Outside the [tonal command table](tonal.asm). | [Left, center, right and global volume](https://github.com/khansen/gbdev/blob/77764947018835439d2d188ae957f272e302e42d/lib/gb/sound-engine.s#L1227-L1238). |
-| Effects `$E7`, `$E8`, `$E9` | [Tremolo, note cut and pulse modulation](effect.asm). | [Dispatches cut at `$E8`](https://github.com/khansen/gbdev/blob/77764947018835439d2d188ae957f272e302e42d/lib/gb/sound-engine.s#L1494-L1507) despite the header constant of 7. Tremolo and pulse modulation are stubs. |
-| Order list | The [sequencer](sequencer.asm) handles track speed (`$FA`), loops (`$FB`/`$FC`), transpose (`$FD`), jump (`$FE`) and stop (`$FF`). | The [music order reader](https://github.com/khansen/gbdev/blob/77764947018835439d2d188ae957f272e302e42d/lib/gb/sound-engine.s#L467-L471) treats special entries as jumps. Only `$FE` has the same meaning among those commands. |
-| Music channels | Two pulses, triangle, noise and optional [DMC sample track](dmc.asm). The sample track has its own command decoder. | Two pulses, wave and noise. No DMC track. |
+| Feature | Porting rule |
+| --- | --- |
+| Panning and global volume (`$F4`–`$F7`) | GB only. Omit panning on NES and arrange level changes per channel. |
+| Tremolo and pulse modulation (`$E7`, `$E9`) | The [GB handlers](https://github.com/khansen/gbdev/blob/869a3e1235b97a4c8674b103f2f39fb51f62d644/lib/gb/sound-engine.s#L1814-L1840) are stubs. Write explicit changes where possible. |
+| Order list | Only `$FE` jumps are shared. Expand NES loops, transposition and speed commands for GB. Do not copy an NES `$FF` stop into a GB order list. |
+| Channels | Both have two pulses and noise. Revoice triangle and wave parts and arrange a substitute for NES DMC samples on GB. |
 
 ### Smaller alternative for matching GB on new notes
 
@@ -124,14 +156,13 @@ A separate NES trial reset the position on each new note without a
 reset on held effect commands. To reproduce it from 7b-1, insert
 `sta mixer.tonals.effect.arpeggio.pos,x` immediately after the store
 that clears `vibrato.pos` in `is_note` in [tonal.asm](tonal.asm). At that
-point the accumulator is zero. This costs three bytes and leaves two
-bytes before the Dire, Dire Docks samples without changing the linker
-script.
+point the accumulator is zero. In the original trial the change cost three bytes
+and left two bytes before the Dire, Dire Docks samples.
 
 The trial matched 7b-2's ordered APU register writes, sequencer state
 and DMC events for all eleven songs. CPU cycle timing differed. Compared
 with 7b-1, nine songs changed across 27,695 frames with different register
-values. The current songs alone cannot distinguish the two reset rules.
+values. The original eleven songs alone cannot distinguish the two reset rules.
 
 The five-row test above **does** distinguish them. The smaller trial
 enters rows 2, 3 and 4 at positions `5, 4, 0`. It keeps the isolated
@@ -146,7 +177,7 @@ Bash commands use their last [source revision](https://github.com/khansen/nesdev
 in a temporary directory. Run from the repository root with the
 [verification tools](README.md#prerequisites) installed.
 
-Dire, Dire Docks has five bytes free before the samples at `$F600` under
+At that revision, Dire, Dire Docks had five bytes free before the samples at `$F600` under
 7b-1. Both reset trials need more room. The temporary link script puts
 the 150-byte period table after the samples in the 233-byte gap at
 `$FF11`–`$FFF9`. The sample base stays fixed. The two output directories

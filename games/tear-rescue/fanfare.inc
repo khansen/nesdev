@@ -1,4 +1,4 @@
-; Generated from fanfare.xm by xm2nes 6.0.3
+; Generated from fanfare.xm by xm2nes 7.0.0
 fanfare_chn0_ptn0:
 .db $3C,$FF,$B1,$27,$29,$2B,$2D,$2E,$D8,$F3,$2E,$DC,$F3,$F5,$D8,$F3
 .db $D4,$F3,$29,$D8,$F3,$29,$DC,$F3,$F5,$D8,$F3,$D4,$F3,$32,$DC,$F3

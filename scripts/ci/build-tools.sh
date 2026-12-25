@@ -37,8 +37,8 @@ build_tool() {
     install -m 755 "$root/$name/$name" "$prefix/bin/$name"
 }
 
-build_tool xm2nes 2e910ee2dd35eedac035998ca8c2ad0d06a7f69a \
-    e69b9d0a6ce7d6e822e6a6bf8d828f302253acdb0adb079fa0b45417cdf314b3
+build_tool xm2nes refs/tags/v7.0.0 \
+    21565b01f8e3cd204f7d26023b7c3a7b592a4c214bfb6d606dcb07caecde889c
 build_tool packchr d97242ea7c0691e5bb7b6e00290ea742bb094703 \
     fb7dbfdb20fe03317951aa81e88b57a25629e106d8b46a736d3bb9e7935e3e52
 build_tool packnam fd1dd88194cf82e0dc4943333c44bb4a864dc67e \

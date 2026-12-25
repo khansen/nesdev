@@ -1,4 +1,4 @@
-; Generated from death.xm by xm2nes 6.0.3
+; Generated from death.xm by xm2nes 7.0.0
 death_chn0_ptn0:
 .db $40,$FF,$B1,$29,$2D,$2E,$30,$31,$D8,$F3,$31,$DC,$F3,$F5,$D8,$F3
 .db $D4,$F3,$2E,$D8,$F3,$2E,$DC,$F3,$F5,$D8,$F3,$D4,$F3,$35,$DC,$F3

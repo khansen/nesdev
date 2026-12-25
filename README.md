@@ -3,7 +3,7 @@
 ## How to build the projects
 
 - Install XORcyst (6502 assembler and linker): https://github.com/khansen/xorcyst
-- Install `xm2nes`: https://github.com/khansen/xm2nes
+- Install [xm2nes 7](https://github.com/khansen/xm2nes/releases/tag/v7.0.0).
 - For Is It Scary ROM builds, install [packchr](https://github.com/khansen/packchr) and [packnam](https://github.com/khansen/packnam)
 - For NSF builds (`make nsf`), install Python 3
 

@@ -40,8 +40,8 @@ build against its own playback reference.
 ### Reproduce the comparison
 
 Run [the pulse test](tools/test_player_compat.py) from the nesdev root.
-It needs the [NES test tools](README.md#prerequisites), xm2nes 6.0.2,
-xm2gb 5.0.1, RGBDS, PyBoy (tested with 2.9.1) and a [gbdev checkout](https://github.com/khansen/gbdev/tree/869a3e1235b97a4c8674b103f2f39fb51f62d644).
+It needs the [NES test tools](README.md#prerequisites), [xm2nes and xm2gb 7](https://github.com/khansen/xm2nes/releases/tag/v7.0.0),
+RGBDS, PyBoy (tested with 2.9.1) and a [gbdev checkout](https://github.com/khansen/gbdev/tree/869a3e1235b97a4c8674b103f2f39fb51f62d644).
 
 ```sh
 python3 lib/nes/sound/tools/test_player_compat.py --gbdev ~/dev/gbdev

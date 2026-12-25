@@ -1,4 +1,4 @@
-; Generated from title.xm by xm2nes 6.0.3
+; Generated from title.xm by xm2nes 7.0.0
 title_chn0_ptn0:
 .db $78,$55,$B1,$33,$DC,$F3,$D8,$F3,$D4,$F3,$55,$30,$DC,$F3,$D8,$F3
 .db $D4,$F3,$FF,$37,$DC,$F3,$D8,$F3,$D4,$F3,$35,$D8,$F3,$33,$D8,$F3
